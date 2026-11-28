@@ -1086,10 +1086,12 @@ html { touch-action: pan-x pan-y; }
   .say { width: 36px; height: 36px; }
 }
 
-/* ============ v33: touch devices scroll inside the main column, not the document ============ */
-/* iPadOS / iOS 26 blur whatever document content sits under the status bar and draw a line under a
-   sticky header. Like Fernweh: html/body never scroll, #view is the scroller, bars are plain grid cells. */
-@media (pointer: coarse) {
+/* ============ v33: tablets scroll inside the main column, not the document ============ */
+/* iPadOS 26 blurs document content under the status bar and draws a line under a sticky header.
+   Tablets: html/body never scroll, #view is the scroller, bars are plain grid cells.
+   NOT on phones: a home-screen app whose document can't scroll gets a too-short viewport on iOS
+   (empty band under the bottom tab bar). Phones keep document scrolling. */
+@media (pointer: coarse) and (min-width: 701px) {
   html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
   html { scrollbar-gutter: auto; }
   .shell { height: 100vh; height: 100dvh; min-height: 0; }
@@ -1098,6 +1100,15 @@ html { touch-action: pan-x pan-y; }
 }
 /* the brand mark and nav sit below the status bar */
 @media (min-width: 701px) { .sidebar { padding-top: calc(20px + var(--st)); } }
+/* tablets: iPadOS blurs a band below the status bar; keep the stats and the logo clear of it */
+@media (pointer: coarse) and (min-width: 701px) and (max-width: 1180px) {
+  .topbar { padding-top: calc(26px + var(--st)); }
+  .sidebar { padding-top: calc(16px + var(--st)); }
+}
+@media (pointer: coarse) and (min-width: 1181px) { .sidebar, .rail { padding-top: calc(26px + var(--st)); } }
+/* the sticky chapter banner hides the path scrolling through the gap above it */
+.section-banner { box-shadow: 0 4px 0 var(--cd), 0 -12px 0 var(--bg); }
+.section-banner:active { box-shadow: 0 1px 0 var(--cd), 0 -12px 0 var(--bg); }
 
 /* ============ v34: motion polish ============ */
 /* the enlarged tap areas (::before, inset -10px) must stay inside the scrollable feedback text,
