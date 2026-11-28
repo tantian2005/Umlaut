@@ -762,7 +762,10 @@
           b.disabled = true;
           if (opts[j].ok) b.classList.add('ok');
           else if (j === sel) b.classList.add('bad');
+          if (j === sel) b.classList.add('hit');
         });
+        var good = sel >= 0 && opts[sel].ok;
+        wrap.querySelectorAll('.gap').forEach(function (g) { g.classList.add(good ? 'ok' : 'bad'); });
       },
       key: function (k) {
         var n = parseInt(k, 10);
@@ -1014,12 +1017,16 @@
           sel = { l: null, r: null };
           if (a.dataset.i === c.dataset.i) {
             G.sound.tap();
-            [a, c].forEach(function (x) { x.setAttribute('aria-pressed', 'false'); x.classList.add('gone'); x.disabled = true; });
+            // flash green, then fade out
+            [a, c].forEach(function (x) {
+              x.setAttribute('aria-pressed', 'false'); x.disabled = true; x.classList.add('matched');
+              setTimeout(function () { x.classList.remove('matched'); x.classList.add('gone'); }, 420);
+            });
             done++;
             if (done === ex.pairs.length) setTimeout(function () {
               var r = view.grade();
               answer(r.ok, false);
-            }, 250);
+            }, 480);
           } else {
             miss++;
             G.sound.bad();

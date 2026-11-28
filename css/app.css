@@ -1085,4 +1085,53 @@ html { touch-action: pan-x pan-y; }
   .info { width: 24px; height: 24px; }
   .say { width: 36px; height: 36px; }
 }
-.btn-col { display: flex; flex-direction: column; gap: 10px; }
+
+/* ============ v33: touch devices scroll inside the main column, not the document ============ */
+/* iPadOS / iOS 26 blur whatever document content sits under the status bar and draw a line under a
+   sticky header. Like Fernweh: html/body never scroll, #view is the scroller, bars are plain grid cells. */
+@media (pointer: coarse) {
+  html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  html { scrollbar-gutter: auto; }
+  .shell { height: 100vh; height: 100dvh; min-height: 0; }
+  @media (max-width: 1180px) { .shell { grid-template-rows: auto minmax(0, 1fr); } }
+  .view { --tb: 0px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+}
+/* the brand mark and nav sit below the status bar */
+@media (min-width: 701px) { .sidebar { padding-top: calc(20px + var(--st)); } }
+
+/* ============ v34: motion polish ============ */
+/* the enlarged tap areas (::before, inset -10px) must stay inside the scrollable feedback text,
+   otherwise it gets a few px of scroll and a scrollbar */
+.fb-text { padding: 0 10px 10px 0; margin: 0 -10px -10px 0; }
+
+/* choice: the blank takes the result colour; picked option pops (right) or shakes (wrong) */
+.gap { transition: color .2s, border-color .2s, background .2s; border-radius: 6px 6px 0 0; }
+.gap.ok { color: var(--ok-deep); border-bottom-color: var(--ok); background: var(--ok-soft); }
+.gap.bad { color: var(--bad-deep); border-bottom-color: var(--bad); background: var(--bad-soft); text-decoration: line-through; text-decoration-thickness: 2px; }
+.answers .opt.ok.hit { animation: okpop .34s cubic-bezier(.3,1.6,.5,1); }
+.answers .opt.bad.hit { animation: shake .35s; }
+@keyframes okpop { 40% { transform: scale(1.04); } }
+
+/* match: a found pair flashes green before it fades */
+.match .opt.matched { border-color: var(--ok); background: var(--ok-soft); box-shadow: 0 3px 0 var(--ok); color: var(--ok-deep); animation: okpop .34s cubic-bezier(.3,1.6,.5,1); }
+.match .opt.gone { transition: opacity .25s, background .25s, border-color .25s, color .25s; }
+
+/* page switch */
+.view.enter > * { animation: viewin .26s cubic-bezier(.2,.8,.3,1) both; }
+@keyframes viewin { from { opacity: 0; transform: translateY(8px); } }
+
+/* lesson end: badge bounces in, cards follow one after another */
+.done-badge { animation: badgein .5s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes badgein { from { transform: scale(.3) rotate(-14deg); opacity: 0; } }
+.result-cards .rc { animation: up2 .3s cubic-bezier(.2,.9,.3,1) both; }
+.result-cards .rc:nth-child(1) { animation-delay: .15s; }
+.result-cards .rc:nth-child(2) { animation-delay: .25s; }
+.result-cards .rc:nth-child(3) { animation-delay: .35s; }
+.done-extra > * { animation: up2 .3s .45s cubic-bezier(.2,.9,.3,1) both; }
+
+/* stats: week bars grow from the baseline */
+.week .bar i { transform-origin: 50% 100%; animation: grow .5s cubic-bezier(.2,.8,.3,1) both; }
+.week .bar:nth-child(2) i { animation-delay: .04s; } .week .bar:nth-child(3) i { animation-delay: .08s; }
+.week .bar:nth-child(4) i { animation-delay: .12s; } .week .bar:nth-child(5) i { animation-delay: .16s; }
+.week .bar:nth-child(6) i { animation-delay: .2s; }  .week .bar:nth-child(7) i { animation-delay: .24s; }
+@keyframes grow { from { transform: scaleY(0); } }

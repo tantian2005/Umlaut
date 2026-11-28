@@ -522,7 +522,7 @@
   function wireNotebook() {
     wireSpeak(view);
     var more = view.querySelector('[data-act="nb-more"]');
-    if (more) more.onclick = function () { nbShown += NB_PAGE; var y = window.scrollY; viewReview(); window.scrollTo(0, y); };
+    if (more) more.onclick = function () { nbShown += NB_PAGE; var y = scroller().scrollTop; viewReview(); scroller().scrollTop = y; };
   }
 
   function viewStats() {
@@ -642,7 +642,7 @@
     wireSpeak(view);
     var go = view.querySelector('[data-act="words-go"]'); if (go) go.onclick = startWords;
     var more = view.querySelector('[data-act="w-more"]');
-    if (more) more.onclick = function () { wf.shown += 200; var y = window.scrollY; viewWords(); window.scrollTo(0, y); };
+    if (more) more.onclick = function () { wf.shown += 200; var y = scroller().scrollTop; viewWords(); scroller().scrollTop = y; };
     view.querySelectorAll('[data-wf]').forEach(function (b) {
       b.onclick = function () { wf[b.dataset.wf] = b.dataset.v; wf.shown = 120; viewWords(); };
     });
@@ -714,20 +714,8 @@
       var file = null;
       try { file = new File([json], name, { type: 'application/json' }); if (!(touch && navigator.canShare && navigator.canShare({ files: [file] }))) file = null; } catch (e) { file = null; }
       if (!file) return download(name, json);
-      // phones: share sheet straight away
-      if (window.matchMedia('(max-width: 700px)').matches) return shareFile(file, name, json);
-      // tablets: iPad anchors its share popover to the button, but miscalculates it on a scrolled page
-      // (it ended up at the top edge). Offer the choice in a fixed sheet and share with the page at scroll 0.
-      var sh = openSheet(
-        '<div class="sheet-head"><h2>' + t('Exportieren') + '</h2><button class="icon-btn" data-close aria-label="' + t('Schließen') + '">' + UI.close + '</button></div>' +
-        '<div class="btn-col"><button class="btn block" data-x="share">' + t('Teilen') + '</button>' +
-        '<button class="btn ghost block" data-x="file">' + t('Datei herunterladen') + '</button></div>');
-      sh.el.querySelector('[data-x="file"]').onclick = function () { sh.close(); download(name, json); };
-      sh.el.querySelector('[data-x="share"]').onclick = function () {
-        var y = window.scrollY;
-        window.scrollTo(0, 0);
-        shareFile(file, name, json).then(function () { window.scrollTo(0, y); sh.close(); });
-      };
+      // phones and tablets: system share sheet (on iPad a popover next to the button)
+      shareFile(file, name, json);
     };
     function shareFile(f, name, json) {
       return navigator.share({ files: [f] }).catch(function (e) { if (!e || e.name !== 'AbortError') download(name, json); });
@@ -795,10 +783,23 @@
     renderChrome(nav);
     return r;
   }
+  // touch devices scroll #view (see css v33); desktops scroll the document
+  function scroller() {
+    var v = document.getElementById('view');
+    return getComputedStyle(v).overflowY === 'auto' ? v : (document.scrollingElement || document.documentElement);
+  }
   var lastRoute = null;
   function onHash() {
     var r = route();
-    if (r !== lastRoute) { window.scrollTo(0, 0); lastRoute = r; }
+    if (r !== lastRoute) {
+      scroller().scrollTop = 0;
+      // fade the new page in (only on navigation, not on re-renders of the same page)
+      if (lastRoute !== null) {
+        view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter');
+        clearTimeout(onHash._t); onHash._t = setTimeout(function () { view.classList.remove('enter'); }, 320);
+      }
+      lastRoute = r;
+    }
   }
   function refresh() { route(); }
 
@@ -822,7 +823,7 @@
   function home() {
     viewLearn._scrolled = false;
     if (location.hash.replace(/^#\/?/, '') !== '') location.replace('#/');
-    else { refresh(); window.scrollTo(0, 0); }
+    else { refresh(); scroller().scrollTop = 0; }
   }
   G.app = { refresh: refresh, toast: toast, home: home };
   // phones: while the keyboard is open, newer iOS shrinks the page and fixed bars ride up on top of it.
