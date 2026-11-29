@@ -125,7 +125,15 @@
     return u.ids.length ? ok / u.ids.length : 0;
   }
   function validIds() { return itemIndex; }
-  function dueCount() { return S.dueIds(validIds()).length; }
+  // memory reviews: no matching (little to recall), dictation only where German speech works
+  function knownOK(id) {
+    var info = itemIndex[id];
+    if (!info || info.ex.t === 'm') return false;
+    return info.ex.t !== 'd' || (S.state.settings.tts && G.sound.canSpeak() && G.sound.hasGermanVoice());
+  }
+  function dueMistakes() { return S.dueIds(validIds()); }
+  function dueKnown() { return S.knownDueIds(knownOK); }
+  function dueCount() { return dueMistakes().length + dueKnown().length; }
   function currentUnit() {
     var last = S.state.settings.lastUnit && unitById[S.state.settings.lastUnit];
     if (last && unitState(last) !== 'done') return last;
@@ -306,8 +314,10 @@
     G.lesson.start({ kind: 'test', level: lv, ids: G.shuffle(picks.slice(0, TEST_SIZE)) });
   }
 
+  // mistakes first, then items that are due again to stay in memory
   function startReview() {
-    var ids = S.dueIds(validIds()).slice(0, 10);
+    var ids = dueMistakes().slice(0, 10);
+    dueKnown().forEach(function (id) { if (ids.length < 10) ids.push(id); });
     if (!ids.length) return;
     G.lesson.start({ kind: 'review', ids: G.shuffle(ids) });
   }
@@ -376,7 +386,7 @@
     rail.innerHTML =
       '<div class="chip-row">' + chips() + '</div>' +
       '<div class="card"><h3>' + t('Tagesziel') + '</h3><div class="goal-line"><div class="meter' + (today >= goal ? ' ok' : '') + '"><i style="width:' + Math.min(100, 100 * today / goal) + '%"></i></div><b>' + Math.min(today, goal) + ' / ' + goal + ' XP</b></div></div>' +
-      (due ? '<div class="card"><h3>' + t('{n} Fehler fällig', { n: due }) + '</h3><button class="btn bad block small" data-act="review">' + t('Wiederholen') + '</button></div>' : '') +
+      (due ? '<div class="card"><h3>' + t('{n} zu wiederholen', { n: due }) + '</h3><button class="btn bad block small" data-act="review">' + t('Wiederholen') + '</button></div>' : '') +
       '<div class="card"><h3>' + t('Fortschritt') + '</h3><div class="prog-list">' +
         chapters.map(function (c) { return progressRow(c.id, doneOf(c.units), c.units.length, c.level); }).join('') +
       '</div></div>' +
@@ -464,20 +474,36 @@
     wireSpeak(view);
   }
 
+  // practice rows under the review card: mixed training, dictation
+  var PR_ICON = {
+    mix: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zm.3 9.4-1.4 1.4 3.1 3.1-2 2.1H20v-5.5l-2 2z"/></svg>',
+    dict: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a9 9 0 0 0-9 9v7a3 3 0 0 0 3 3h3v-8H5v-2a7 7 0 0 1 14 0v2h-4v8h3a3 3 0 0 0 3-3v-7a9 9 0 0 0-9-9z"/></svg>',
+    go: '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6z"/></svg>'
+  };
+  function practiceHTML(started) {
+    if (!started.length) return '';
+    function prRow(act, ic, title, sub) {
+      return '<button class="row" data-act="' + act + '"><span class="row-ic ' + ic + '">' + PR_ICON[ic] + '</span>' +
+        '<span class="grow"><span class="t">' + title + '</span><span class="s">' + sub + '</span></span>' + PR_ICON.go + '</button>';
+    }
+    var rows = [prRow('mixed', 'mix', t('Gemischtes Training'), t(started.length === 1 ? '{n} Einheit' : '{n} Einheiten', { n: started.length }))];
+    if (G.sound.canSpeak() && G.sound.hasGermanVoice() && dictationPool().length) rows.push(prRow('dict', 'dict', t('Diktat'), t('{n} Sätze', { n: 10 })));
+    return '<div class="list practice">' + rows.join('') + '</div>';
+  }
+
   function viewReview() {
-    var due = dueCount();
+    var due = dueCount(), dm = dueMistakes().length;
     var weak = S.weakIds(validIds()).length;
     var started = units.filter(function (u) { return S.unit(u.id).lessons > 0; });
     var html =
       '<div class="page-head"><h1>' + t('Wiederholen') + '</h1></div>' +
       '<div class="hero">' +
         '<div class="num' + (due ? '' : ' zero') + '">' + (due ? due : UI.check.replace('<svg', '<svg width="48" height="48" fill="currentColor"')) + '</div>' +
-        '<div class="grow"><h2>' + t(due ? 'Fehler fällig' : 'Alles erledigt') + '</h2>' +
-        (weak > due ? '<div class="sub">' + t('{n} später', { n: weak - due }) + '</div>' : '') + '</div>' +
+        '<div class="grow"><h2>' + t(due ? 'Zu wiederholen' : 'Alles erledigt') + '</h2>' +
+        (weak > dm ? '<div class="sub">' + t('{n} später', { n: weak - dm }) + '</div>' : '') + '</div>' +
         (due ? '<button class="btn bad" data-act="review">' + t('Start') + '</button>' : '') +
       '</div>' +
-      (started.length ? '<button class="row" data-act="mixed"><span class="grow"><span class="t">' + t('Gemischtes Training') + '</span><span class="s" style="display:block">' + t(started.length === 1 ? '{n} Einheit' : '{n} Einheiten', { n: started.length }) + '</span></span><span class="btn small">' + t('Start') + '</span></button>' : '') +
-      (started.length && G.sound.canSpeak() && G.sound.hasGermanVoice() && dictationPool().length ? '<button class="row" data-act="dict"><span class="grow"><span class="t">' + t('Diktat') + '</span><span class="s" style="display:block">' + t('{n} Sätze', { n: 10 }) + '</span></span><span class="btn small">' + t('Start') + '</span></button>' : '') +
+      practiceHTML(started) +
       (started.length ? '<h2 class="section-title">' + t('Einheiten') + '</h2><div class="list">' + started.map(function (u) {
         var m = Math.round(mastery(u) * 100);
         return '<button class="row" data-u="' + u.id + '"><span class="tag' + lvc(u.level) + '">' + u.ch + '</span>' +

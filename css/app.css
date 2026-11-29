@@ -1146,3 +1146,16 @@ html { touch-action: pan-x pan-y; }
 .week .bar:nth-child(4) i { animation-delay: .12s; } .week .bar:nth-child(5) i { animation-delay: .16s; }
 .week .bar:nth-child(6) i { animation-delay: .2s; }  .week .bar:nth-child(7) i { animation-delay: .24s; }
 @keyframes grow { from { transform: scaleY(0); } }
+
+/* ============ v35: review page practice rows ============ */
+.list.practice .row { padding: 12px 14px 12px 12px; }
+.list.practice .t, .list.practice .s { display: block; }
+.row-ic {
+  flex: none; width: 44px; height: 44px; border-radius: 12px;
+  display: grid; place-items: center;
+  color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--surface));
+}
+.row-ic svg { width: 24px; height: 24px; fill: currentColor; }
+.row-ic.mix { --c: var(--primary); }
+.row-ic.dict { --c: var(--b2); }
+.row .go { flex: none; width: 24px; height: 24px; fill: var(--ink-3); margin-right: -4px; }

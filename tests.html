@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Umlaut 测试</title>
+<script>
+/* Isolation – must run before any app script:
+   1. progress lives in memory only, the real localStorage (grammatik.v1) is never read or written;
+   2. no auto-backup (otherwise the test run would be written into the user's backup file);
+   3. no service-worker registration. */
+(function () {
+  var mem = {};
+  var P = Storage.prototype;
+  P.getItem = function (k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; };
+  P.setItem = function (k, v) { mem[k] = String(v); };
+  P.removeItem = function (k) { delete mem[k]; };
+  P.clear = function () { mem = {}; };
+  try { delete window.showSaveFilePicker; } catch (e) {}
+  window.showSaveFilePicker = undefined;
+  if ('serviceWorker' in navigator) {
+    try { Object.defineProperty(navigator, 'serviceWorker', { value: { register: function () { return Promise.resolve(); } } }); } catch (e) {}
+  }
+})();
+</script>
+<style>
+  #report {
+    position: fixed; inset: 0; z-index: 1000; overflow: auto;
+    background: #f6f7fb; color: #1d2433; padding: 20px 16px 60px;
+    font: 15px/1.5 -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  #report .in { max-width: 860px; margin: 0 auto; }
+  #report h1 { font-size: 22px; margin: 0 0 4px; }
+  #report h2 { font-size: 17px; margin: 22px 0 8px; }
+  #report .sum { color: #5b6478; margin: 0 0 12px; }
+  #report .row { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid #e3e6ee; }
+  #report .tag { flex: none; min-width: 44px; text-align: center; font-weight: 700; font-size: 12px; border-radius: 6px; padding: 1px 6px; color: #fff; }
+  #report .pass { background: #18a058; } #report .fail { background: #e03e4f; } #report .warn { background: #d89a00; } #report .info { background: #8a93a6; }
+  #report .name { flex: 1; }
+  #report .n { font-variant-numeric: tabular-nums; color: #5b6478; }
+  #report details { margin: 2px 0 0 54px; }
+  #report summary { cursor: pointer; color: #3b5bdb; font-size: 13px; }
+  #report pre { white-space: pre-wrap; font: 12px/1.45 ui-monospace, Consolas, monospace; background: #fff; border: 1px solid #e3e6ee; border-radius: 8px; padding: 8px; max-height: 320px; overflow: auto; }
+  #report .bar { height: 8px; border-radius: 4px; background: #e3e6ee; overflow: hidden; margin: 6px 0; }
+  #report .bar i { display: block; height: 100%; width: 0; background: #3b5bdb; }
+  #report table { border-collapse: collapse; font-size: 13px; }
+  #report td, #report th { padding: 3px 10px 3px 0; text-align: right; }
+  #report td:first-child, #report th:first-child { text-align: left; }
+  #report button { font: inherit; padding: 6px 14px; border-radius: 8px; border: 1px solid #c7cddb; background: #fff; cursor: pointer; }
+  @media (prefers-color-scheme: dark) {
+    #report { background: #12141a; color: #e6e9f0; }
+    #report .row { border-color: #2a2f3b; }
+    #report pre { background: #1b1e26; border-color: #2a2f3b; color: #e6e9f0; }
+    #report .bar { background: #2a2f3b; }
+    #report button { background: #1b1e26; color: #e6e9f0; border-color: #2a2f3b; }
+  }
+</style>
+</head>
+<body>
+<!-- Copies of index.html's page skeleton and script list, for opening this file by double-click
+     (a file:// page may not read index.html). Served over http the page compares them with index.html. -->
+<template id="shell">
+<div id="app" class="shell">
+  <nav class="sidebar" aria-label="Navigation" data-i18n-label="Navigation">
+    <a class="brand" href="#/" aria-label="Umlaut">
+      <img class="brand-mark" src="icons/icon-192.png" alt="" width="36" height="36">
+      <span class="brand-name">Umlaut</span>
+    </a>
+    <a class="nav-link" href="#/" data-nav="learn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+      <span data-i18n="Lernen">Lernen</span>
+    </a>
+    <a class="nav-link" href="#/review" data-nav="review">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 1-7.4 5H2l3.5-4L9 9H6.7A6 6 0 1 0 12 6z"/><path d="M11 8h2v4.4l3 1.8-1 1.7-4-2.4z"/></svg>
+      <span data-i18n="Wiederholen">Wiederholen</span>
+      <b class="nav-badge" data-badge="review" hidden></b>
+    </a>
+    <a class="nav-link" href="#/stats" data-nav="stats">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h4v10zm6 0V4h4v16zm6 0v-7h4v7z"/></svg>
+      <span data-i18n="Statistik">Statistik</span>
+    </a>
+    <a class="nav-link" href="#/words" data-nav="words">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5C5.5 4 8.5 4 11 5.5V20c-2.5-1.5-5.5-1.5-8 0zm10 0c2.5-1.5 5.5-1.5 8 0V20c-2.5-1.5-5.5-1.5-8 0z"/></svg>
+      <span data-i18n="Wörter">Wörter</span>
+    </a>
+    <a class="nav-link" href="#/settings" data-nav="settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
+      <span data-i18n="Einstellungen">Einstellungen</span>
+    </a>
+  </nav>
+
+  <header class="topbar" id="topbar"></header>
+
+  <main id="view" class="view" tabindex="-1"></main>
+
+  <aside class="rail" id="rail" aria-label="Fortschritt" data-i18n-label="Fortschritt"></aside>
+</div>
+
+<div id="lesson" class="lesson" hidden></div>
+<div id="sheet-root"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div class="statusbar-bg" aria-hidden="true"></div>
+</template>
+<script type="application/json" id="scripts">["js/data/dsl.js","js/data/b1.js","js/data/b2.js","js/data/b1x.js","js/data/b2x.js","js/data/more-b1.js","js/data/more-b2.js","js/data/c1.js","js/data/context.js","js/data/tips-plus.js","js/data/chapters.js","js/data/words.js","js/data/why.js","js/data/c1-plus.js","js/data/match-notes.js","js/data/sent-zh.js","js/store.js","js/i18n.js","js/sound.js","js/backup.js","js/lesson.js","js/vocab.js","js/app.js"]</script>
+<div id="report"><div class="in">
+  <h1>Umlaut 测试</h1>
+  <p class="sum" id="sum">加载中…</p>
+  <div id="out"></div>
+</div></div>
+<script>
+(async function () {
+  'use strict';
+  var out = document.getElementById('out'), sum = document.getElementById('sum');
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+  var totals = { fail: 0, warn: 0 };
+
+  function section(title) { var h = document.createElement('h2'); h.textContent = title; out.appendChild(h); }
+  // level: pass | fail | warn | info
+  function row(level, name, n, list) {
+    if (level === 'fail') totals.fail++;
+    if (level === 'warn') totals.warn++;
+    var d = document.createElement('div');
+    d.innerHTML = '<div class="row"><span class="tag ' + level + '">' + { pass: '通过', fail: '失败', warn: '注意', info: '信息' }[level] + '</span>' +
+      '<span class="name">' + esc(name) + '</span><span class="n">' + (n == null ? '' : esc(n)) + '</span></div>' +
+      (list && list.length ? '<details><summary>查看 ' + list.length + ' 条</summary><pre>' + esc(list.join('\n')) + '</pre></details>' : '');
+    out.appendChild(d);
+    return d;
+  }
+  function check(name, list, level) { row(list.length ? (level || 'fail') : 'pass', name, list.length || '', list); }
+
+  // ---------- load the real app ----------
+  // over http: skeleton and script list straight from index.html;
+  // opened by double-click (file://): the built-in copies above, since such a page may not read index.html
+  var shell = document.getElementById('shell').content;
+  var srcs = JSON.parse(document.getElementById('scripts').textContent);
+  var drift = null;
+  if (/^https?:$/.test(location.protocol)) {
+    var doc = new DOMParser().parseFromString(await (await fetch('index.html', { cache: 'no-store' })).text(), 'text/html');
+    var real = Array.prototype.map.call(doc.querySelectorAll('script[src]'), function (s) { return s.getAttribute('src'); });
+    var norm = function (h) { return h.replace(/\s+/g, ' ').trim(); };
+    var realShell = Array.prototype.filter.call(doc.body.children, function (n) { return n.tagName !== 'SCRIPT' && n.tagName !== 'NOSCRIPT'; })
+      .map(function (n) { return n.outerHTML; }).join('');
+    var copyShell = Array.prototype.map.call(shell.children, function (n) { return n.outerHTML; }).join('');
+    drift = [];
+    if (real.join() !== srcs.join()) drift.push('脚本列表：index.html 有 ' + real.length + ' 个，tests.html 里的副本有 ' + srcs.length + ' 个');
+    if (norm(realShell) !== norm(copyShell)) drift.push('页面骨架（<body> 里的结构）不一样');
+    srcs = real;
+    shell = doc.body;
+  }
+  var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/app.css';
+  document.head.appendChild(css);
+  Array.prototype.forEach.call(shell.children, function (n) {
+    if (n.tagName !== 'SCRIPT' && n.tagName !== 'NOSCRIPT') document.body.appendChild(document.importNode(n, true));
+  });
+  var bust = /^https?:$/.test(location.protocol) ? '?t=' + Date.now() : '';
+  for (var i = 0; i < srcs.length; i++) {
+    await new Promise(function (res, rej) {
+      var s = document.createElement('script');
+      s.src = srcs[i] + bust;
+      s.onload = res; s.onerror = function () { rej(new Error('加载失败：' + srcs[i])); };
+      document.body.appendChild(s);
+    });
+  }
+  // silent, and dictation always available
+  ['speak', 'stop', 'tap', 'ok', 'bad', 'done', 'haptic', 'combo'].forEach(function (k) { if (typeof G.sound[k] === 'function') G.sound[k] = function () {}; });
+  G.sound.canSpeak = function () { return true; };
+  G.sound.hasGermanVoice = function () { return true; };
+  var S = G.store;
+  S.state.settings.tts = true; S.state.settings.autoSpeak = false; S.state.settings.sound = false;
+  if ('vibration' in S.state.settings) S.state.settings.vibration = false;
+
+  var idx = G.itemIndex, ids = Object.keys(idx);
+  var base = ids.filter(function (id) { return idx[id].ex.t !== 'd'; });
+  var dict = ids.filter(function (id) { return idx[id].ex.t === 'd'; });
+  var label = function (id) { var ex = idx[id].ex; return id + '  ' + (ex.q || ex.a || ex.zh || (ex.pairs && ex.pairs.map(function (p) { return p.join('='); }).join('; ')) || ''); };
+
+  // ---------- overview ----------
+  section('题库概况');
+  var byLevel = {}, byType = {};
+  base.forEach(function (id) {
+    var lv = idx[id].unit.level || '?', t = idx[id].ex.t;
+    byLevel[lv] = (byLevel[lv] || 0) + 1; byType[t] = (byType[t] || 0) + 1;
+  });
+  var tbl = '<table><tr><th>级别</th><th>题数</th></tr>' + Object.keys(byLevel).sort().map(function (k) { return '<tr><td>' + k + '</td><td>' + byLevel[k] + '</td></tr>'; }).join('') + '</table>';
+  var names = { c: '选择', i: '填空', o: '组句 / 翻译', m: '配对' };
+  var tbl2 = '<table><tr><th>题型</th><th>题数</th></tr>' + Object.keys(byType).map(function (k) { return '<tr><td>' + (names[k] || k) + '</td><td>' + byType[k] + '</td></tr>'; }).join('') + '<tr><td>听写</td><td>' + dict.length + '</td></tr></table>';
+  var ov = document.createElement('div'); ov.style.cssText = 'display:flex;gap:40px;flex-wrap:wrap';
+  ov.innerHTML = '<div>' + tbl + '</div><div>' + tbl2 + '</div>';
+  out.appendChild(ov);
+  row('info', G.units.length + ' 个单元，' + base.length + ' 道练习，' + dict.length + ' 道听写');
+  if (drift) check('tests.html 里的页面副本和 index.html 一致（双击打开时要用）', drift);
+  else row('info', '双击打开：用的是内置的页面副本。用本地服务器打开时会核对它是否和 index.html 一致');
+
+  // ---------- data checks ----------
+  section('数据检查');
+  var keyOf = function (ex) { return ex.t + '|' + (ex.q || ex.a || '') + '|' + (ex.pairs ? ex.pairs.map(function (p) { return p.join('='); }).join(';') : ''); };
+  var seen = {}, dups = [];
+  base.forEach(function (id) { var k = keyOf(idx[id].ex); (seen[k] = seen[k] || []).push(id); });
+  Object.keys(seen).forEach(function (k) { if (seen[k].length > 1) dups.push(seen[k].join('  =  ') + '   ' + k.slice(0, 80)); });
+  check('同一道题出现了不止一次', dups);
+
+  var badOpts = [], noWhy = [], shortWhy = [];
+  base.forEach(function (id) {
+    var ex = idx[id].ex; if (ex.t !== 'c') return;
+    var o = ex.o || [];
+    var low = o.map(function (x) { return x.trim().toLowerCase(); });
+    if (o.length < 2 || low.some(function (x, i) { return !x || low.indexOf(x) !== i; })) badOpts.push(label(id) + '   [' + o.join(' | ') + ']');
+    var w = G.WHY && G.WHY[ex.q + '|' + o[0]];
+    if (!w) noWhy.push(label(id));
+    else if (w.filter(Boolean).length < o.length - 1) shortWhy.push(label(id) + '   (' + w.filter(Boolean).length + '/' + (o.length - 1) + ')');
+  });
+  check('选择题选项为空、重复或少于两个', badOpts);
+  check('选择题缺少错误选项解析', noWhy, 'warn');
+  check('选择题的错误选项解析不全', shortWhy, 'warn');
+
+  var noAns = [];
+  base.forEach(function (id) {
+    var ex = idx[id].ex;
+    if ((ex.t === 'i' || ex.t === 'o') && !String(Array.isArray(ex.a) ? ex.a[0] : ex.a || '').trim()) noAns.push(label(id));
+    if (ex.t === 'i' && ex.q && (ex.q.match(/___/g) || []).length === 0) noAns.push(label(id) + '   （题目里没有 ___）');
+    if (ex.t === 'm' && (!ex.pairs || ex.pairs.length < 2)) noAns.push(label(id) + '   （配对少于两组）');
+  });
+  check('答案缺失或题目格式不对', noAns);
+
+  var noE = [], noZh = [], noNote = [];
+  base.forEach(function (id) {
+    var ex = idx[id].ex;
+    if (ex.t === 'm') { if (!(G.MATCH_NOTES && G.MATCH_NOTES[(ex.p || '') + '|' + ex.pairs[0][0]]) && !ex.e) noNote.push(label(id)); return; }
+    if (!ex.e) noE.push(label(id));
+    if (ex.t !== 'o') { var full = G.fullSentence(ex); if (!ex.zh && !(G.SENT_ZH && G.SENT_ZH[full])) noZh.push(id + '  ' + full); }
+  });
+  check('缺少简短解析', noE, 'warn');
+  check('句子缺少中文翻译（翻译题除外）', noZh, 'warn');
+  check('配对题缺少要点', noNote, 'warn');
+
+  var used = {};
+  base.forEach(function (id) { G.vocab.of(id).forEach(function (w) { used[w.id] = true; }); });
+  var unused = (typeof G.vocab.list === 'function' ? G.vocab.list() : G.vocab.list).filter(function (w) { return !used[w.id]; }).map(function (w) { return (w.lv || '') + '  ' + w.de + '  ' + (w.zh || ''); });
+  check('考试词汇没有出现在任何练习里', unused, 'warn');
+
+  // ---------- translation grader ----------
+  section('翻译判分');
+  var gr = G.lesson._gradeTr;
+  // [answer, accepted, expected]
+  //   ok     = correct
+  //   part   = partly right, hint + "count it as correct" button (typo, missing word …)
+  //   strict = partly right but a clear grammar error: hint, no override button (word order)
+  //   wrong  = wrong
+  var CASES = [
+    ['Ich fahre morgen nach Berlin.', ['Ich fahre morgen nach Berlin.'], 'ok'],
+    ['ich fahre morgen nach Berlin', ['Ich fahre morgen nach Berlin.'], 'ok'],
+    ['Ich fahre morgen nach Berlin.', ['Morgen fahre ich nach Berlin.'], 'ok'],
+    ['Morgen fahre ich nach Berlin.', ['Ich fahre morgen nach Berlin.'], 'ok'],
+    ['Ich morgen fahre nach Berlin.', ['Ich fahre morgen nach Berlin.'], 'strict'],
+    ['Ich habe meinen gestern Freund getroffen.', ['Ich habe gestern meinen Freund getroffen.'], 'strict'],
+    ['Ich habe getroffen gestern meinen Freund.', ['Ich habe gestern meinen Freund getroffen.'], 'strict'],
+    ['Ich fahre morgen nach Berlinn.', ['Ich fahre morgen nach Berlin.'], 'part'],
+    ['Ich fahre morgen Berlin.', ['Ich fahre morgen nach Berlin.'], 'part'],
+    ['Wir gehen ins Kino.', ['Ich fahre morgen nach Berlin.'], 'wrong']
+  ];
+  var grFails = [], grLog = [];
+  CASES.forEach(function (c) {
+    var r = gr(c[0], c[1]) || {};
+    var got = r.ok ? 'ok' : r.partial ? (r.strict ? 'strict' : 'part') : 'wrong';
+    grLog.push((got === c[2] ? '✓ ' : '✗ ') + c[0] + '   →  ' + got + (got === c[2] ? '' : '（应为 ' + c[2] + '）') + (r.note ? '   ' + r.note : ''));
+    if (got !== c[2]) grFails.push(c[0] + '   得到 ' + got + '，应为 ' + c[2]);
+  });
+  var gd = row(grFails.length ? 'fail' : 'pass', '语序容错和明显错误识别（' + CASES.length + ' 例）', grFails.length || '', grFails.length ? grFails : null);
+  var det = document.createElement('details'); det.innerHTML = '<summary>全部用例</summary><pre>' + esc(grLog.join('\n')) + '</pre>'; gd.appendChild(det);
+
+  // ---------- review schedule (store.js), with a fake clock ----------
+  section('复习计划');
+  (function () {
+    var DAY = 86400000, realNow = Date.now, now = realNow();
+    Date.now = function () { return now; };
+    var saved = S.exportJSON(), errs = [];
+    function expect(name, cond) { if (!cond) errs.push(name); }
+    try {
+      S.reset();
+      var st = S.state, it = function (id) { return st.items[id]; };
+      // 1. new item answered correctly -> first memory review in 3 days
+      S.markItem('t:a', true);
+      expect('答对新题后 3 天复习', it('t:a').k === 1 && it('t:a').kd === now + 3 * DAY);
+      expect('还没到期时不在复习里', S.knownDueIds().indexOf('t:a') < 0);
+      // 2. answered again early (in a lesson): same step, clock restarts
+      now += DAY; S.markItem('t:a', true);
+      expect('提前答对：阶段不变，重新计时', it('t:a').k === 1 && it('t:a').kd === now + 3 * DAY);
+      // 3. due -> listed; answered -> 10 days, 30 days, 90 days, then learned
+      now += 3 * DAY;
+      expect('到期后出现在复习里', S.knownDueIds().indexOf('t:a') >= 0);
+      S.markItem('t:a', true);
+      expect('第二次间隔 10 天', it('t:a').k === 2 && it('t:a').kd === now + 10 * DAY);
+      now += 10 * DAY; S.markItem('t:a', true);
+      expect('第三次间隔 30 天', it('t:a').k === 3 && it('t:a').kd === now + 30 * DAY);
+      now += 30 * DAY; S.markItem('t:a', true);
+      expect('第四次间隔 90 天', it('t:a').k === 4 && it('t:a').kd === now + 90 * DAY);
+      now += 90 * DAY; S.markItem('t:a', true);
+      expect('90 天后答对算掌握，不再复习', S.learned('t:a') && S.knownDueIds().indexOf('t:a') < 0);
+      // 4. a wrong answer turns it into a mistake again
+      S.markItem('t:a', false);
+      expect('答错：回到错题复习', it('t:a').box === 1 && it('t:a').k === 0 && S.dueIds().indexOf('t:a') >= 0 && S.knownDueIds().indexOf('t:a') < 0);
+      // 5. a fixed mistake joins the memory reviews at the 10-day step
+      var gaps = [0, DAY, 3 * DAY, 7 * DAY, 16 * DAY];
+      for (var g = 0; g < gaps.length; g++) { now += gaps[g]; S.markItem('t:a', true); }
+      expect('错题改正后进入 10 天复习', it('t:a').box === 0 && it('t:a').k === 2 && it('t:a').kd === now + 10 * DAY);
+      // 6. daily cap: 25 due, at most 20 a day
+      S.reset(); st = S.state;
+      for (var n = 0; n < 25; n++) S.markItem('t:c' + n, true);
+      now += 3 * DAY;
+      expect('每天最多 20 道（25 道到期）', S.knownDueIds().length === 20);
+      S.knownDueIds().slice(0, 5).forEach(function (id) { S.markItem(id, true); });
+      expect('当天做了 5 道后还剩 15 道', S.knownDueIds().length === 15);
+      expect('最早到期的先出现', (function () { var l = S.knownDueIds(); for (var i = 1; i < l.length; i++) if (st.items[l[i]].kd < st.items[l[i - 1]].kd) return false; return true; })());
+      // 7. progress from before this feature is upgraded on import
+      var T = now - 10 * DAY;
+      S.importJSON(JSON.stringify({ settings: {}, totals: { answered: 2, correct: 1, lessons: 1, ms: 0 }, items: {
+        'old:ok': { c: 1, w: 0, box: 0, due: 0, last: T }, 'old:bad': { c: 0, w: 1, box: 1, due: T, last: T } } }));
+      expect('旧进度：答对过的题 3 天后复习', S.state.items['old:ok'].k === 1 && S.state.items['old:ok'].kd === T + 3 * DAY);
+      expect('旧进度：错题不进记忆复习', S.state.items['old:bad'].k === 0 && S.dueIds().indexOf('old:bad') >= 0);
+      expect('旧进度：已到期的题出现在复习里', S.knownDueIds().indexOf('old:ok') >= 0);
+    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
+    Date.now = realNow;
+    S.importJSON(saved);
+    row(errs.length ? 'fail' : 'pass', '答对的题按 3 / 10 / 30 / 90 天复习，答错回到错题，每天最多 20 道，旧进度自动升级（16 项）', errs.length || '', errs);
+  })();
+
+  // ---------- items answered correctly through the real lesson UI ----------
+  // smoke test by default: per unit the first item of each type plus one dictation (~200 items, seconds);
+  // the full run (every item, a few minutes) on the button or with ?full
+  var L = document.getElementById('lesson');
+  function first(ex) { return (Array.isArray(ex.a) ? ex.a[0] : String(ex.a)).split(';')[0]; }
+  function fill(el, v) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); }
+  async function solve(id) {
+    var ex = idx[id].ex;
+    G.lesson.start({ kind: 'practice', ids: [id] });
+    await sleep(20);
+    if (ex.t === 'c') {
+      var b = Array.prototype.find.call(L.querySelectorAll('.answers .opt'), function (b) { return b.querySelector('span').textContent === ex.o[0]; });
+      if (!b) throw '找不到正确选项';
+      b.click();
+    } else if (ex.t === 'i') {
+      var parts = first(ex).split(/\s*\/\s*/);
+      var gaps = L.querySelectorAll('.gap-input');
+      if (!gaps.length) throw '没有输入框';
+      gaps.forEach(function (g, k) { fill(g, parts[k] || parts[0]); });
+    } else if (ex.t === 'o' || ex.t === 'd') {
+      var ta = L.querySelector('.tr-input');
+      if (ta) fill(ta, ex.a);
+      else {
+        var words = ex.a.replace(/[,.!?]/g, ' ').split(/\s+/).filter(Boolean);
+        for (var w = 0; w < words.length; w++) {
+          var tile = Array.prototype.find.call(L.querySelectorAll('.bank .tile'), function (b) { return !b.classList.contains('ghost') && b.textContent.replace(/[,.!?]/g, '') === words[w]; });
+          if (!tile) throw '找不到词块：' + words[w];
+          tile.click();
+        }
+      }
+    } else if (ex.t === 'm') {
+      for (var p = 0; p < ex.pairs.length; p++) {
+        L.querySelector('.opt[data-s="l"][data-i="' + p + '"]').click();
+        L.querySelector('.opt[data-s="r"][data-i="' + p + '"]').click();
+      }
+      await sleep(560);
+    }
+    if (ex.t !== 'm') {
+      var ck = L.querySelector('[data-act="check"]');
+      if (!ck || ck.disabled) throw '「检查」按钮不可用';
+      ck.click();
+    }
+    await sleep(5);
+    var foot = L.querySelector('.lesson-foot');
+    if (!foot || !/(^|\s)ok(\s|$)/.test(foot.className)) {
+      var note = L.querySelector('.fb-text');
+      throw '没有判为正确' + (note ? '：' + note.textContent.replace(/\s+/g, ' ').slice(0, 120) : '');
+    }
+  }
+  async function runSolver(list, title) {
+    section(title);
+    var prog = document.createElement('div');
+    prog.innerHTML = '<div class="bar"><i></i></div><div class="n"></div>';
+    out.appendChild(prog);
+    var bar = prog.querySelector('i'), pn = prog.querySelector('.n');
+    var fails = [], t0 = Date.now();
+    for (var k = 0; k < list.length; k++) {
+      try { await solve(list[k]); } catch (e) { fails.push(label(list[k]) + '\n    → ' + e); }
+      if (k % 10 === 0 || k === list.length - 1) {
+        bar.style.width = (100 * (k + 1) / list.length) + '%';
+        pn.textContent = (k + 1) + ' / ' + list.length + '，失败 ' + fails.length;
+        await sleep(0);
+      }
+    }
+    L.hidden = true;
+    prog.remove();
+    row(fails.length ? 'fail' : 'pass', '按正确答案作答都判为正确（' + list.length + ' 道，用时 ' + Math.round((Date.now() - t0) / 1000) + ' 秒）', fails.length || '', fails);
+    return fails.length;
+  }
+  function summary(extra) {
+    sum.textContent = (totals.fail ? '有 ' + totals.fail + ' 项失败，' + totals.warn + ' 项需要注意' : (totals.warn ? '全部通过，' + totals.warn + ' 项需要注意' : '全部通过')) + extra;
+    sum.style.color = totals.fail ? '#e03e4f' : '#18a058';
+  }
+
+  var full = /[?&]full\b/.test(location.search), smoke = [];
+  G.units.forEach(function (u) {
+    var got = {};
+    u.ids.forEach(function (id) { var t = idx[id].ex.t; if (!got[t]) { got[t] = 1; smoke.push(id); } });
+    if (u.dIds && u.dIds.length) smoke.push(u.dIds[0]);
+  });
+  var solverFails = await runSolver(full ? ids : smoke, full ? '全部题目自动作答' : '快速检查（每个单元每种题型各 1 道）');
+  if (full) summary('（完整检查）');
+  else {
+    summary('（快速检查）');
+    var more = document.createElement('p');
+    more.innerHTML = '<button id="full">检查全部 ' + ids.length + ' 道题（约 4 分钟）</button>';
+    out.appendChild(more);
+    more.querySelector('button').onclick = async function () {
+      more.remove();
+      solverFails += await runSolver(ids, '全部题目自动作答');
+      summary('（完整检查）');
+      window.__done = { fail: totals.fail, warn: totals.warn, solverFails: solverFails, full: true };
+    };
+  }
+  window.__done = { fail: totals.fail, warn: totals.warn, solverFails: solverFails, full: full, n: full ? ids.length : smoke.length };
+})().catch(function (e) {
+  var s = document.getElementById('sum'); s.textContent = '测试页出错：' + (e && e.message || e); s.style.color = '#e03e4f';
+  window.__done = { error: String(e && e.message || e) };
+});
+</script>
+</body>
+</html>

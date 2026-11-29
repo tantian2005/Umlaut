@@ -18,7 +18,7 @@
     'Abschnittstest': '阶段测试', '{n} Fragen': '{n} 题', 'ab {p}%': '{p}% 及格', 'Bestwert {n}%': '最高 {n}%',
     'Test starten': '开始测试',
     // review
-    'Fehler fällig': '道错题待复习', 'Alles erledigt': '全部完成', '{n} später': '{n} 道稍后复习',
+    'Fehler fällig': '道错题待复习', 'Zu wiederholen': '道题待复习', '{n} zu wiederholen': '{n} 道题待复习', 'Alles erledigt': '全部完成', '{n} später': '{n} 道稍后复习',
     'Gemischtes Training': '综合练习', '{n} Einheit': '{n} 个单元', '{n} Einheiten': '{n} 个单元',
     'Einheiten': '单元', 'Fehlerheft': '错题本', 'Mehr anzeigen': '显示更多',
     'Rot: noch in der Wiederholung. Grün: inzwischen richtig beantwortet.': '红色：仍在复习中。绿色：之后已答对。',

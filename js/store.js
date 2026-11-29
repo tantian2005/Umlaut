@@ -3,8 +3,12 @@
   'use strict';
   var KEY = 'grammatik.v1';
   var DAY = 86400000;
-  // Leitner box -> next interval
+  // mistakes: Leitner box -> next interval (box 0 = not a mistake / fixed)
   var INTERVALS = [0, 0, DAY, 3 * DAY, 7 * DAY, 16 * DAY];
+  // items already answered correctly come back to keep them in memory: step k -> next interval.
+  // k = 0: not scheduled; after the last step the item counts as learned (k = KNOWN.length, no more reviews)
+  var KNOWN = [0, 3 * DAY, 10 * DAY, 30 * DAY, 90 * DAY];
+  var KNOWN_PER_DAY = 20;
   var LESSONS_PER_UNIT = 3;
 
   function blank() {
@@ -16,7 +20,8 @@
       units: {},         // unitId -> { lessons, perfect }
       tests: {},         // chapter -> best score %
       words: {},         // vocabulary lemma -> times met in an answered exercise
-      items: {},         // itemId -> { c, w, box, due, last }
+      items: {},         // itemId -> { c, w, box, due, last, k, kd }  (k/kd: memory review step and due time)
+      review: { day: null, n: 0 },  // memory reviews done today (daily cap)
       totals: { answered: 0, correct: 0, lessons: 0, ms: 0 },
       settings: {
         goal: 20, sound: true, tts: true, autoSpeak: true, haptic: true, reviewBadge: true, theme: 'auto',
@@ -42,7 +47,7 @@
       if (!Object.prototype.hasOwnProperty.call(saved, k)) continue;
       var v = saved[k];
       if (v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object') {
-        if (k === 'days' || k === 'units' || k === 'items' || k === 'tests' || k === 'words') base[k] = v;
+        if (k === 'days' || k === 'units' || k === 'items' || k === 'tests' || k === 'words' || k === 'review') base[k] = v;
         else merge(base[k], v);
       } else {
         base[k] = v;
@@ -51,10 +56,22 @@
     return base;
   }
 
+  // progress from before memory reviews: items answered correctly get their first review 3 days after
+  // they were last answered (the daily cap spreads a large backlog over several days)
+  function upgrade(st) {
+    for (var id in st.items) {
+      var it = st.items[id];
+      if (it.k != null) continue;
+      if (it.box === 0 && it.c > 0) { it.k = 1; it.kd = (it.last || Date.now()) + KNOWN[1]; }
+      else { it.k = 0; it.kd = 0; }
+    }
+    return st;
+  }
+
   var state = blank();
   try {
     var raw = localStorage.getItem(KEY);
-    if (raw) state = merge(blank(), JSON.parse(raw));
+    if (raw) state = upgrade(merge(blank(), JSON.parse(raw)));
   } catch (e) { /* storage unavailable: run in-memory */ }
 
   var saveTimer = null;
@@ -96,20 +113,36 @@
     item: function (id) { return state.items[id]; },
 
     markItem: function (id, correct) {
-      var it = state.items[id] || (state.items[id] = { c: 0, w: 0, box: 0, due: 0, last: 0 });
+      var it = state.items[id] || (state.items[id] = { c: 0, w: 0, box: 0, due: 0, last: 0, k: 0, kd: 0 });
       var now = Date.now();
       it.last = now;
       if (correct) {
         it.c++;
         if (it.box > 0) {
           it.box++;
-          if (it.box >= INTERVALS.length) { it.box = 0; it.due = 0; }
+          // a fixed mistake joins the memory reviews one step in
+          if (it.box >= INTERVALS.length) { it.box = 0; it.due = 0; it.k = 2; it.kd = now + KNOWN[2]; }
           else it.due = now + INTERVALS[it.box];
+        } else if (!it.k) {
+          it.k = 1; it.kd = now + KNOWN[1];
+        } else if (it.k < KNOWN.length) {
+          if (it.kd <= now) {
+            // a due memory review: next step (counts against today's cap)
+            var t = dayKey();
+            if (state.review.day !== t) { state.review.day = t; state.review.n = 0; }
+            state.review.n++;
+            it.k++;
+            it.kd = it.k < KNOWN.length ? now + KNOWN[it.k] : 0;
+          } else {
+            // answered again before it was due (in a lesson): same step, clock restarts
+            it.kd = now + KNOWN[it.k];
+          }
         }
       } else {
         it.w++;
         it.box = 1;
         it.due = now;
+        it.k = 0; it.kd = 0;
       }
       state.totals.answered++;
       if (correct) state.totals.correct++;
@@ -130,6 +163,21 @@
       out.sort(function (a, b) { return state.items[a].due - state.items[b].due; });
       return out;
     },
+
+    // items answered correctly earlier that are due again, oldest first, at most what today's cap leaves
+    // (filter: optional function(id) -> bool, e.g. to leave out matching or dictation)
+    knownDueIds: function (filter) {
+      var now = Date.now(), out = [];
+      for (var id in state.items) {
+        var it = state.items[id];
+        if (it.box === 0 && it.k > 0 && it.k < KNOWN.length && it.kd <= now && (!filter || filter(id))) out.push(id);
+      }
+      out.sort(function (a, b) { return state.items[a].kd - state.items[b].kd; });
+      var done = state.review.day === dayKey() ? state.review.n : 0;
+      return out.slice(0, Math.max(0, KNOWN_PER_DAY - done));
+    },
+    learned: function (id) { var it = state.items[id]; return !!it && it.box === 0 && it.k >= KNOWN.length; },
+    KNOWN_STEPS: KNOWN.length,
 
     weakIds: function (validIds) {
       var out = [];
@@ -181,7 +229,7 @@
     importJSON: function (text) {
       var data = JSON.parse(text);
       if (!data || typeof data !== 'object' || !data.settings || !data.totals) throw new Error('format');
-      state = merge(blank(), data);
+      state = upgrade(merge(blank(), data));
       flush(); emit();
     },
     reset: function () {
