@@ -3,6 +3,7 @@
      i <sentence with ___> | <answer>;<other accepted answer> | <hint> # <explanation>
      o <Chinese meaning> | <German sentence> | <alternative order>;<…> # <explanation>
      m <prompt> | left=right;left=right;… # <explanation>
+     u {<task>} <sentence to rewrite> | <rewritten>;<other accepted version> | <Chinese meaning> # <explanation>
    An optional {prompt} right after the type letter replaces the default instruction.
    Lines starting with // are comments. */
 (function () {
@@ -41,6 +42,13 @@
           return [s.slice(0, j).trim(), s.slice(j + 1).trim()];
         }) };
         p = null;
+      }
+      else if (t === 'u') {
+        ex = { t: 'u', q: f[0], a: '' };
+        var ua = f[1].split(';').map(function (s) { return s.trim(); });
+        ex.a = ua[0];
+        if (ua.length > 1) ex.alt = ua.slice(1);
+        if (f[2]) ex.zh = f[2];
       }
       else throw new Error('Unknown exercise line: ' + line);
       if (p) ex.p = p;

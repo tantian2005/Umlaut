@@ -83,7 +83,13 @@
     'Fast richtig: Artikel oder Endung prüfen.': '差一点：检查冠词或词尾。',
     'Alle Wörter stimmen, nur die Wortstellung nicht.': '单词都对，只是语序不同。德语语序有时比较灵活，如果你确定也通顺，可以点右上角的“我的答案也对”。', 'Indirekte Rede (Schriftsprache): Was passt?': '间接引语（书面语）：哪个正确？',
     'Indirekte Rede, Konjunktiv I': '间接引语（第一虚拟式）', 'Übersetze ins Deutsche.': '翻译成德语', 'Ich hatte recht': '我的答案也对',
-    'Deine Übersetzung': '你的译文', 'Lernkalender': '学习日历', '{n} Lerntage im letzten Jahr': '过去一年学习 {n} 天',
+    'Deine Übersetzung': '你的译文',
+    'Forme den Satz um.': '改写句子', 'Satz übernehmen': '填入原句', 'Mit {w}': '用 {w} 改写',
+    'Passiv': '改成被动', 'Passiv mit Modalverb': '改成带情态动词的被动', 'Aktiv': '改成主动',
+    'Nominalstil': '改成名词化表达', 'Verbalstil': '改成从句（动词化）',
+    'Partizipialattribut': '改成分词定语', 'Relativsatz': '改成关系从句',
+    'Indirekte Rede': '改成间接引语', 'Ohne wenn': '去掉 wenn 改写', 'Irrealer Wunsch': '改成非现实愿望',
+    'Mit Modalverb': '用情态动词改写', 'Mit Pronominaladverb': '用代副词改写', 'Lernkalender': '学习日历', '{n} Lerntage im letzten Jahr': '过去一年学习 {n} 天',
     'Weniger': '少', 'Mehr': '多', 'Nur neue': '只看未学',
     'Alle': '全部', 'Neu': '未学', 'Gelernt': '已学', 'Keine Treffer': '无结果'
   };
@@ -108,7 +114,7 @@
   function lang() { return (G.store && G.store.state.settings.lang) === 'zh' ? 'zh' : 'de'; }
 
   var GENRE = { 'Zeitungsmeldung': '新闻短讯', 'E-Mail': '邮件', 'Forum': '论坛帖子', 'Ratgeber': '生活指南', 'Uni-Info': '大学通知',
-    'Studie': '研究报告', 'Wohnungsanzeige': '租房广告', 'Stellenanzeige': '招聘广告', 'Grafikbeschreibung': '图表描述', 'Stellungnahme': '议论文' };
+    'Studie': '研究报告', 'Wohnungsanzeige': '租房广告', 'Stellenanzeige': '招聘广告', 'Grafikbeschreibung': '图表描述', 'Stellungnahme': '议论文', 'Langer Satz': '长句' };
   var PREFIX = { 'Auflösen: ': '改写为关系从句：', 'Nominalstil: ': '改为名词化表达：', 'Verbalstil: ': '改为动词句：' };
   function t(key, vars) {
     var s = (lang() === 'zh' && ZH[key]) || key;
@@ -132,6 +138,8 @@
     lang: lang,
     t: t,
     unitZh: function (id) { return UNIT_ZH[id] || ''; },
+    // text genres ("Zeitungsmeldung" …) shown as a label; null for other words
+    genre: function (k) { return GENRE[k] ? (lang() === 'zh' ? GENRE[k] : k) : null; },
     weekdays: function () { return WEEKDAYS[lang()]; },
     applyStatic: applyStatic
   };

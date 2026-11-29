@@ -49,8 +49,8 @@
 
   // ---------- picking ----------
   // difficulty grows lesson by lesson: choice/matching → gap filling & sentence building → translation
-  var STAGE_BONUS = [{ c: 3, m: 2, i: 1, o: 0 }, { c: 1, m: 0.5, i: 2.5, o: 2.5 }, { c: 0, m: 0, i: 2.5, o: 3 }];
-  var RANK = { m: 0, c: 1, i: 2, o: 3, d: 3.5 };
+  var STAGE_BONUS = [{ c: 3, m: 2, i: 1, o: 0, u: -2 }, { c: 1, m: 0.5, i: 2.5, o: 2.5, u: 2 }, { c: 0, m: 0, i: 2.5, o: 3, u: 3 }];
+  var RANK = { m: 0, c: 1, i: 2, o: 3, u: 3.2, d: 3.5 };
   function stageOf(unit) { return Math.min(S.unit(unit.id).lessons, 2); }
   function pickForUnit(unit) {
     var ids = unit.ids.slice();
@@ -68,15 +68,15 @@
     });
     scored.sort(function (a, b) { return b.s - a.s; });
     // per-stage mix: how many of each type at most (filled by priority, then topped up freely)
-    var CAPS = [{ c: 4, m: 1, i: 2, o: 1 }, { c: 3, m: 1, i: 3, o: 2 }, { c: 2, m: 0, i: 3, o: 3 }][stageOf(unit)];
-    var size = Math.min(LESSON_SIZE, ids.length), used = { c: 0, m: 0, i: 0, o: 0 }, pick = [];
+    var CAPS = [{ c: 4, m: 1, i: 2, o: 1, u: 0 }, { c: 3, m: 1, i: 2, o: 1, u: 2 }, { c: 2, m: 0, i: 2, o: 2, u: 3 }][stageOf(unit)];
+    var size = Math.min(LESSON_SIZE, ids.length), used = { c: 0, m: 0, i: 0, o: 0, u: 0 }, pick = [];
     scored.forEach(function (x) {
       var t = G.itemIndex[x.id].ex.t;
       if (pick.length < size && used[t] < CAPS[t]) { pick.push(x.id); used[t]++; }
     });
     scored.forEach(function (x) {
       var t = G.itemIndex[x.id].ex.t;
-      if (pick.length < size && pick.indexOf(x.id) < 0 && t !== 'm') pick.push(x.id);
+      if (pick.length < size && pick.indexOf(x.id) < 0 && t !== 'm' && (t !== 'u' || stageOf(unit) > 0)) pick.push(x.id);
     });
     // dictation: from the second lesson on, sentences of this unit that were already answered correctly
     var nD = stageOf(unit) === 0 || !canDictate() ? 0 : stageOf(unit);
@@ -216,6 +216,18 @@
     body.innerHTML = '';
     body.appendChild(L.view.el);
     body.scrollTop = 0;
+    var qs = L.view.el.querySelector('.q-skip'), qt = L.view.el.querySelector('.q-title');
+    if (qs) {
+      // floats beside the title's first line; the question area is a flex column, so both go into a plain block
+      if (qt) {
+        var qh = document.createElement('div');
+        qh.className = 'q-head';
+        qt.parentNode.insertBefore(qh, qt);
+        qh.appendChild(qs); qh.appendChild(qt);
+      }
+      qs.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      qs.onclick = function () { if (!L.answered) answer(false, true); };
+    }
     footIdle();
     if (L.view.focus) setTimeout(L.view.focus, 60);
   }
@@ -262,6 +274,7 @@
   function answer(ok, skipped, note) {
     if (L.answered) return;
     L.answered = true;
+    var qs = root.querySelector('.q-skip'); if (qs) qs.hidden = true;
     // phones: close the keyboard so the result panel gets the whole bottom of the screen
     if (touchUI.matches && isField(document.activeElement)) document.activeElement.blur();
     var e = L.cur, info = G.itemIndex[e.id], ex = info.ex;
@@ -269,6 +282,7 @@
     L.attempted[e.id] = true;
     e.tries++;
     if (skipped) ok = false;
+    L.skipped = !!skipped;
     L.view.reveal(ok);
 
     var isMatch = ex.t === 'm';
@@ -323,7 +337,7 @@
       ? '<button class="say" data-act="say" aria-label="' + tr('Vorlesen') + '">' + ICON.speak + '</button>' : '';
     var head = tr(ok ? PRAISE[Math.floor(Math.random() * PRAISE.length)] : part ? 'Teilweise richtig' : (softWrong ? 'Fast!' : 'Richtige Lösung:'));
     if (part) { var pta = root.querySelector('.tr-input'); if (pta) { pta.classList.remove('bad'); pta.classList.add('part'); } }
-    var ovr = !ok && !softWrong && L.view.override && !(L.partial && L.partial.strict) ? '<button class="ovr" data-act="ovr">' + tr('Ich hatte recht') + '</button>' : '';
+    var ovr = !ok && !softWrong && !L.skipped && L.view.override && !(L.partial && L.partial.strict) ? '<button class="ovr" data-act="ovr">' + tr('Ich hatte recht') + '</button>' : '';
     var ans = '';
     if (!ok && !softWrong && ex.t === 'm') { head = tr('Fast!'); ans = briefOf(ex) ? '<p class="exp brief">' + briefOf(ex) + '</p>' : ''; }
     else if (!ok && !softWrong) ans = '<p class="ans">' + esc(answerText(ex)) + speak + '</p>';
@@ -410,7 +424,7 @@
   function answerText(ex) {
     if (ex.t === 'c') return ex.q && ex.q.indexOf('___') >= 0 ? fillGaps(ex.q, ex.o[0]) : ex.o[0];
     if (ex.t === 'i') return fillGaps(ex.q, arr(ex.a)[0]);
-    if (ex.t === 'o' || ex.t === 'd') return ex.a;
+    if (ex.t === 'o' || ex.t === 'd' || ex.t === 'u') return ex.a;
     if (ex.t === 'm') return ex.pairs.map(function (p) { return p[0] + ' – ' + p[1]; }).join(' · ');
     return '';
   }
@@ -428,15 +442,28 @@
   G.fillGaps = fillGaps;
 
   // ---------- views ----------
-  function kindLabel(ex, unit) {
-    if (L && L.kind === 'test') return '<p class="q-kind"><span class="tag' + G.lvc(unit.level) + '">' + tr('{lv} · Test', { lv: L.level }) + '</span></p>';
-    var lv = '<span class="tag' + G.lvc(unit.level) + '">' + esc(unit.title) + '</span>';
-    return '<p class="q-kind">' + lv + '</p>';
+  // labels above the question: unit (or chapter test), and the text genre when the prompt names one
+  // "Zeitungsmeldung: Was passt?" → a genre label + the plain instruction; "Konnektor: Ergänze." → just the instruction (the unit label says it)
+  function promptParts(p) {
+    var m = /^(.+): (Was passt\?|Ergänze\.)$/.exec(p || '');
+    return m ? { genre: G.i18n.genre(m[1]), plain: true } : null;
   }
+  function kindLabel(ex, unit) {
+    var name = L && L.kind === 'test' ? tr('{lv} · Test', { lv: L.level }) : unit.title;
+    var pp = promptParts(ex.p);
+    return '<div class="q-kind">' +
+      '<span class="tag tg-u' + G.lvc(unit.level) + '">' + esc(name) + '</span>' +
+      (pp && pp.genre ? '<span class="tag tg-g">' + esc(pp.genre) + '</span>' : '') +
+      '</div><button type="button" class="q-skip">' + tr('Überspringen') + '</button>';
+  }
+  // a specific prompt is the title; "Genre: Was passt?" and "Topic: Ergänze." fall back to the plain instruction
   function titleFor(ex, unit) {
-    if (ex.p) return tr(ex.p);
-    if (unit && unit.cPrompt && ex.t === 'c') return tr(unit.cPrompt);
+    var p = ex.p || (unit && unit.cPrompt && ex.t === 'c' ? unit.cPrompt : '');
+    if (p && !promptParts(p)) return tr(p);
     return tr({ c: 'Wähle die richtige Antwort.', i: 'Ergänze die Lücke.', o: 'Bilde den Satz.', m: 'Finde die Paare.', d: 'Schreib, was du hörst.' }[ex.t]);
+  }
+  function headHTML(ex, unit, title, zh) {
+    return kindLabel(ex, unit) + '<h2 class="q-title">' + esc(title) + (zh ? '<br><span class="zh">' + esc(zh) + '</span>' : '') + '</h2>';
   }
 
   function sentenceHTML(q, gapFn) {
@@ -452,17 +479,17 @@
   function makeView(ex, unit, entry) {
     var wrap = document.createElement('div');
     wrap.className = 'q-wrap';
-    var head = kindLabel(ex, unit) + '<h2 class="q-title">' + esc(titleFor(ex, unit)) +
-      (ex.t === 'o' ? '<br><span class="zh">' + esc(ex.zh) + '</span>' : '') + '</h2>';
+    var head = headHTML(ex, unit, titleFor(ex, unit), ex.t === 'o' ? ex.zh : '');
     if (ex.t === 'c') return viewChoice(wrap, head, ex);
     if (ex.t === 'i') return viewInput(wrap, head, ex);
     if (ex.t === 'o' && translateMode(entry.id)) {
-      head = kindLabel(ex, unit) + '<h2 class="q-title">' + esc(tr('Übersetze ins Deutsche.')) + '<br><span class="zh">' + esc(ex.zh) + '</span></h2>';
+      head = headHTML(ex, unit, tr('Übersetze ins Deutsche.'), ex.zh);
       return viewTranslate(wrap, head, ex);
     }
     if (ex.t === 'o') return viewOrder(wrap, head, ex);
     if (ex.t === 'm') return viewMatch(wrap, head, ex);
     if (ex.t === 'd') return viewDictation(wrap, head, ex);
+    if (ex.t === 'u') return viewRewrite(wrap, headHTML(ex, unit, taskTitle(ex.p), ''), ex);
     throw new Error('unknown exercise type ' + ex.t);
   }
 
@@ -695,9 +722,30 @@
     return { ok: false, partial: true, note: notes.join(' '), diff: shown, strict: true };
   }
 
+  // rewrite: the task ("Passiv", "Mit trotz" …) is the title; the source sentence can be copied into the box to edit it
+  function taskTitle(p) {
+    if (!p) return tr('Forme den Satz um.');
+    var own = tr(p), m = /^Mit (.+)$/.exec(p);
+    return own === p && m ? tr('Mit {w}', { w: m[1] }) : own;
+  }
+  var ICON_COPY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h11a2 2 0 0 1 2 2v11h-2V5H8zM4 7h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2zm0 2v11h11V9z"/></svg>';
+  function viewRewrite(wrap, head, ex) {
+    var v = viewTranslate(wrap, head + '<div class="sentence tf-src" lang="de"><span>' + esc(ex.q) + '</span>' +
+      '<button type="button" class="tf-copy" aria-label="' + tr('Satz übernehmen') + '">' + ICON_COPY + '</button></div>', ex);
+    var ta = wrap.querySelector('.tr-input'), cp = wrap.querySelector('.tf-copy');
+    cp.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    cp.onclick = function () {
+      if (L.answered) return;
+      ta.value = ex.q;
+      ta.dispatchEvent(new Event('input'));
+      ta.focus();
+    };
+    return v;
+  }
+
   function viewTranslate(wrap, head, ex) {
     wrap.innerHTML = head +
-      '<textarea class="tr-input" lang="de" rows="3" aria-label="' + tr('Deine Übersetzung') + '" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done"></textarea>' +
+      '<textarea class="tr-input" lang="de" rows="3" aria-label="' + tr(ex.t === 'u' ? 'Dein Satz' : 'Deine Übersetzung') + '" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done"></textarea>' +
       '<div class="keys" aria-label="' + tr('Sonderzeichen') + '">' +
       UMLAUTS.map(function (c) { return '<button type="button" tabindex="-1" data-k="' + c + '">' + c + '</button>'; }).join('') + '</div>';
     var ta = wrap.querySelector('.tr-input');

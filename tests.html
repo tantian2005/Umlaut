@@ -102,7 +102,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div class="statusbar-bg" aria-hidden="true"></div>
 </template>
-<script type="application/json" id="scripts">["js/data/dsl.js","js/data/b1.js","js/data/b2.js","js/data/b1x.js","js/data/b2x.js","js/data/more-b1.js","js/data/more-b2.js","js/data/c1.js","js/data/context.js","js/data/tips-plus.js","js/data/chapters.js","js/data/words.js","js/data/why.js","js/data/c1-plus.js","js/data/match-notes.js","js/data/sent-zh.js","js/store.js","js/i18n.js","js/sound.js","js/backup.js","js/lesson.js","js/vocab.js","js/app.js"]</script>
+<script type="application/json" id="scripts">["js/data/dsl.js","js/data/b1.js","js/data/b2.js","js/data/b1x.js","js/data/b2x.js","js/data/more-b1.js","js/data/more-b2.js","js/data/c1.js","js/data/context.js","js/data/tips-plus.js","js/data/chapters.js","js/data/words.js","js/data/why.js","js/data/c1-plus.js","js/data/c1-more.js","js/data/match-notes.js","js/data/sent-zh.js","js/store.js","js/i18n.js","js/sound.js","js/backup.js","js/lesson.js","js/vocab.js","js/app.js"]</script>
 <div id="report"><div class="in">
   <h1>Umlaut 测试</h1>
   <p class="sum" id="sum">加载中…</p>
@@ -184,7 +184,7 @@
     byLevel[lv] = (byLevel[lv] || 0) + 1; byType[t] = (byType[t] || 0) + 1;
   });
   var tbl = '<table><tr><th>级别</th><th>题数</th></tr>' + Object.keys(byLevel).sort().map(function (k) { return '<tr><td>' + k + '</td><td>' + byLevel[k] + '</td></tr>'; }).join('') + '</table>';
-  var names = { c: '选择', i: '填空', o: '组句 / 翻译', m: '配对' };
+  var names = { c: '选择', i: '填空', o: '组句 / 翻译', m: '配对', u: '改写' };
   var tbl2 = '<table><tr><th>题型</th><th>题数</th></tr>' + Object.keys(byType).map(function (k) { return '<tr><td>' + (names[k] || k) + '</td><td>' + byType[k] + '</td></tr>'; }).join('') + '<tr><td>听写</td><td>' + dict.length + '</td></tr></table>';
   var ov = document.createElement('div'); ov.style.cssText = 'display:flex;gap:40px;flex-wrap:wrap';
   ov.innerHTML = '<div>' + tbl + '</div><div>' + tbl2 + '</div>';
@@ -218,9 +218,10 @@
   var noAns = [];
   base.forEach(function (id) {
     var ex = idx[id].ex;
-    if ((ex.t === 'i' || ex.t === 'o') && !String(Array.isArray(ex.a) ? ex.a[0] : ex.a || '').trim()) noAns.push(label(id));
+    if ((ex.t === 'i' || ex.t === 'o' || ex.t === 'u') && !String(Array.isArray(ex.a) ? ex.a[0] : ex.a || '').trim()) noAns.push(label(id));
     if (ex.t === 'i' && ex.q && (ex.q.match(/___/g) || []).length === 0) noAns.push(label(id) + '   （题目里没有 ___）');
     if (ex.t === 'm' && (!ex.pairs || ex.pairs.length < 2)) noAns.push(label(id) + '   （配对少于两组）');
+    if (ex.t === 'u' && (!ex.p || !ex.q || ex.q === ex.a)) noAns.push(label(id) + '   （改写题缺少要求、原句，或答案和原句相同）');
   });
   check('答案缺失或题目格式不对', noAns);
 
@@ -345,6 +346,10 @@
       var gaps = L.querySelectorAll('.gap-input');
       if (!gaps.length) throw '没有输入框';
       gaps.forEach(function (g, k) { fill(g, parts[k] || parts[0]); });
+    } else if (ex.t === 'u') {
+      var tu = L.querySelector('.tr-input');
+      if (!tu || !L.querySelector('.tf-src')) throw '没有原句或输入框';
+      fill(tu, ex.a);
     } else if (ex.t === 'o' || ex.t === 'd') {
       var ta = L.querySelector('.tr-input');
       if (ta) fill(ta, ex.a);

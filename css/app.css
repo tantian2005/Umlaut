@@ -1159,3 +1159,37 @@ html { touch-action: pan-x pan-y; }
 .row-ic.mix { --c: var(--primary); }
 .row-ic.dict { --c: var(--b2); }
 .row .go { flex: none; width: 24px; height: 24px; fill: var(--ink-3); margin-right: -4px; }
+
+/* ============ v36: rewrite exercises ============ */
+.tf-src { display: flex; align-items: flex-start; gap: 10px; font-size: 19px; line-height: 1.6; padding: 14px 10px 14px 16px; margin-bottom: 14px; background: var(--surface-2); }
+.tf-src span { flex: 1 1 auto; min-width: 0; }
+.tf-copy {
+  flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin: -6px 0 -6px; cursor: pointer;
+  border: 0; border-radius: 10px; background: transparent; color: var(--ink-3);
+}
+.tf-copy svg { width: 20px; height: 20px; fill: currentColor; }
+.tf-copy:hover { color: var(--primary); background: var(--surface); }
+.tf-copy:active { transform: scale(.92); }
+@media (max-width: 700px) {
+  .tf-src { font-size: 17px; padding: 12px 8px 12px 14px; }
+  .lesson.kb .tf-src { margin-bottom: 10px; }
+  .lesson.kb .tr-input { min-height: 80px; }
+}
+
+/* ============ v37: labels above the question (unit, genre); on phones skip floats beside the title ============ */
+.q-kind { flex-wrap: nowrap; gap: 6px; }
+.q-kind .tag { flex: none; white-space: nowrap; }
+.q-kind .tg-u { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.q-kind .tg-g { background: var(--gold-soft); color: var(--gold-deep, var(--gold)); }
+.q-skip { display: none; }
+@media (max-width: 700px) {
+  .q-skip, .q-skip[hidden] {
+    display: block; float: right; margin: 0 0 0 12px; position: relative; cursor: pointer;
+    height: 24px; padding: 0 10px; border-radius: 8px;
+    border: 2px solid var(--line); background: var(--surface); color: var(--ink-3);
+    font: 800 12px/1 var(--font); letter-spacing: .02em; text-transform: none;
+  }
+  .q-skip[hidden] { visibility: hidden; }
+  .q-skip::before { content: ""; position: absolute; inset: -12px -8px; }
+  .q-skip:active { transform: translateY(1px); background: var(--surface-2); }
+}
