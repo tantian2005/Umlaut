@@ -340,7 +340,7 @@
     var ovr = !ok && !softWrong && !L.skipped && L.view.override && !(L.partial && L.partial.strict) ? '<button class="ovr" data-act="ovr">' + tr('Ich hatte recht') + '</button>' : '';
     var ans = '';
     if (!ok && !softWrong && ex.t === 'm') { head = tr('Fast!'); ans = briefOf(ex) ? '<p class="exp brief">' + briefOf(ex) + '</p>' : ''; }
-    else if (!ok && !softWrong) ans = '<p class="ans">' + esc(answerText(ex)) + speak + '</p>';
+    else if (!ok && !softWrong) ans = '<p class="ans"><span>' + esc(answerText(ex)) + '</span>' + speak + '</p>';
     // correct: no need to repeat the sentence (it is in the explanation sheet) — just the short reason
     else if (ok && briefOf(ex) && !note) ans = '<p class="exp brief">' + briefOf(ex) + '</p>';
     var words = G.vocab ? G.vocab.of(L.cur.id) : [];
@@ -372,7 +372,8 @@
       var s2 = sh.el.querySelector('[data-act="say"]');
       if (s2) s2.onclick = function () { G.sound.speak(full); };
     };
-    setTimeout(function () { nb.focus({ preventScroll: true }); }, 30);
+    // keyboard users continue with Enter; on touch screens a focused button only shows a stray focus ring
+    if (!touchUI.matches) setTimeout(function () { nb.focus({ preventScroll: true }); }, 30);
     if (S.state.settings.tts && S.state.settings.autoSpeak && full) G.sound.speak(full);
   }
 
@@ -633,7 +634,7 @@
     if (raw.length !== u.length) raw = u;
     var shown = raw.map(function (w, i) { return best.mark && best.mark.indexOf(i) >= 0 ? '<mark>' + esc(w) + '</mark>' : esc(w); }).join(' ');
     if (best.kind === 'typo') return { ok: true, note: tr('Schreibweise: {a}', { a: best.src }) };
-    var NOTE = { form: 'Fast richtig: Artikel oder Endung prüfen.', order: 'Alle Wörter stimmen, nur die Wortstellung nicht.', orderWrong: 'Alle Wörter stimmen, aber die Wortstellung ist falsch.', words: 'Teilweise richtig.', extra: 'Ein Wort zu viel.' };
+    var NOTE = { form: 'Fast richtig: Artikel oder Endung prüfen.', order: 'Alle Wörter stimmen, nur die Wortstellung nicht.', orderWrong: 'Alle Wörter stimmen, aber die Wortstellung ist falsch.', words: 'Markierte Wörter prüfen.', extra: 'Ein Wort zu viel.' };
     var missing = best.kind === 'missing' && (String(best.src).split(/\s+/).map(function (w) { return w.replace(/[.,!?;:„“"]/g, ''); })
       .filter(function (w) { return translit(w.toLowerCase()) === best.word; })[0] || best.word);
     var msg = missing ? tr('Es fehlt ein Wort: {a}', { a: missing }) : tr(NOTE[best.kind]);
@@ -648,9 +649,10 @@
     wrap.innerHTML = head +
       '<div class="dict-play">' +
         '<button class="play" data-rate="0.95" aria-label="' + tr('Normal') + '">' + ICON.speak + '</button>' +
-        '<button class="play slow" data-rate="0.6" aria-label="' + tr('Langsam') + '">' + ICON_SLOW + '</button>' +
+        '<button class="play slow" data-rate="0.4" aria-label="' + tr('Langsam') + '">' + ICON_SLOW + '</button>' +
       '</div>' +
-      '<textarea class="tr-input dict-input" lang="de" rows="4" aria-label="' + tr('Schreib, was du hörst.') + '" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done"></textarea>' +
+      fieldLabel('ans-text', tr('Schreib, was du hörst.')) +
+      '<textarea id="ans-text" class="tr-input dict-input" lang="de" rows="4" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done"></textarea>' +
       '<div class="keys" aria-label="' + tr('Sonderzeichen') + '">' +
       UMLAUTS.map(function (c) { return '<button type="button" tabindex="-1" data-k="' + c + '">' + c + '</button>'; }).join('') + '</div>';
     var ta = wrap.querySelector('.tr-input');
@@ -743,9 +745,14 @@
     return v;
   }
 
+  // A real <label> for every answer field. iOS ignores aria-label when it guesses what a field is for and reads the text
+  // before it instead: a question mentioning "Telefon" or "Deutschland" then offers phone numbers or addresses.
+  function fieldLabel(id, text) { return '<label class="sr-only" for="' + id + '">' + esc(text) + '</label>'; }
+
   function viewTranslate(wrap, head, ex) {
     wrap.innerHTML = head +
-      '<textarea class="tr-input" lang="de" rows="3" aria-label="' + tr(ex.t === 'u' ? 'Dein Satz' : 'Deine Übersetzung') + '" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done"></textarea>' +
+      fieldLabel('ans-text', tr(ex.t === 'u' ? 'Dein Satz' : 'Deine Übersetzung')) +
+      '<textarea id="ans-text" class="tr-input" lang="de" rows="3" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="done"></textarea>' +
       '<div class="keys" aria-label="' + tr('Sonderzeichen') + '">' +
       UMLAUTS.map(function (c) { return '<button type="button" tabindex="-1" data-k="' + c + '">' + c + '</button>'; }).join('') + '</div>';
     var ta = wrap.querySelector('.tr-input');
@@ -827,8 +834,8 @@
     var answers = arr(ex.a);
     var longest = answers.reduce(function (m, a) { return Math.max(m, a.length); }, 4);
     wrap.innerHTML = head +
-      '<div class="sentence" lang="de">' + sentenceHTML(ex.q, function () {
-        return '<input class="gap-input" type="text" lang="de" aria-label="' + tr('Antwort') + '" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" style="width:' + (longest + 2.5) + 'ch">';
+      '<div class="sentence" lang="de">' + sentenceHTML(ex.q, function (i) {
+        return fieldLabel('ans-' + i, tr('Antwort')) + '<input id="ans-' + i + '" class="gap-input" type="text" lang="de" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" style="width:' + (longest + 2.5) + 'ch">';
       }) + (ex.h ? ' <span class="hint">(' + esc(ex.h) + ')</span>' : '') + '</div>' +
       '<div class="keys" aria-label="' + tr('Sonderzeichen') + '">' +
       UMLAUTS.map(function (c) { return '<button type="button" tabindex="-1" data-k="' + c + '">' + c + '</button>'; }).join('') +

@@ -1,6 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
+  var VERSION = '0.1';   // shown in settings; raise it with each release (sw.js CACHE separately)
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
   var topbar = document.getElementById('topbar');
@@ -715,6 +716,7 @@
         '<p>' + t('Zurücksetzen löscht XP, Serie und den gesamten Lernfortschritt unwiderruflich.') + '</p>' +
         '<button class="btn ghost danger small" data-act="reset">' + t('Fortschritt zurücksetzen') + '</button>' +
       '</div>' +
+      '<p class="app-version">Umlaut ' + VERSION + ' · ' + t('Beta') + '</p>' +
       '</div>';
     view.querySelectorAll('[data-set]').forEach(function (b) {
       b.onclick = function () {
