@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.1';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.2';   // shown in settings; raise it with each release (sw.js CACHE separately)
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
   var topbar = document.getElementById('topbar');
@@ -25,6 +25,7 @@
   chapters.forEach(function (c) { c.units.forEach(function (u) { u.ch = c.id; units.push(u); }); });
   (window.GRAMMATIK_UNITS || []).forEach(function (u) { if (!u.ch) { u.ch = u.level; units.push(u); } });
   var TIPS_PLUS = window.GRAMMATIK_TIPS_PLUS || {};
+  G.TIPS_PLUS_IDS = TIPS_PLUS;
   units.forEach(function (u) { if (TIPS_PLUS[u.id] && !u._plus) { u.tip += TIPS_PLUS[u.id]; u._plus = true; } });
   var chapterById = {};
   chapters.forEach(function (c) { chapterById[c.id] = c; });
@@ -37,6 +38,35 @@
       return id;
     });
   });
+  // English interface: explanations, meanings, notes and grammar pages from js/data/en/*.js replace the Chinese ones.
+  // Keyed by unit id and item id; whatever has no English yet is left out rather than shown in Chinese.
+  if (G.i18n.lang() === 'en') applyEnglish(G.EN || { units: {}, items: {}, words: {} });
+  function applyEnglish(EN) {
+    var why = {}, sent = {}, notes = {};
+    units.forEach(function (u) {
+      var x = EN.units[u.id] || {};
+      u.zh = x.zh || '';
+      u.tip = x.tip ? x.tip + (x.plus || '') : u.tip;
+      if (u.cPrompt) u.cPrompt = x.cPrompt || u.cPrompt;
+      u.ids.forEach(function (id) {
+        var ex = itemIndex[id].ex, y = EN.items[id] || {};
+        var full = ex.t === 'm' ? '' : G.fullSentence(ex);
+        ['e', 'zh', 'p', 'h'].forEach(function (k) { if (y[k] != null) ex[k] = y[k]; else if (k !== 'p' && k !== 'h') delete ex[k]; });
+        if (y.pairs) {
+          // the translated side is not German: the matching exercise must not read it aloud
+          ex.notDe = {};
+          y.pairs.forEach(function (p, i) { p.forEach(function (s, j) { if (/[㐀-鿿]/.test(ex.pairs[i][j])) ex.notDe[s] = true; }); });
+          ex.pairs = y.pairs;
+        }
+        if (y.w && ex.t === 'c') why[ex.q + '|' + ex.o[0]] = y.w;
+        if (y.s && full) sent[full] = y.s;
+        if (y.n && ex.t === 'm') notes[(ex.p || '') + '|' + ex.pairs[0][0]] = y.n;
+      });
+    });
+    G.WHY = why; G.SENT_ZH = sent; G.MATCH_NOTES = notes;
+    G.vocab.list.forEach(function (w) { w.zh = EN.words[w.id] || ''; });
+  }
+
   // dictation: every complete single sentence of the bank (5–16 words, C1 up to 24), once each.
   // Stored as its own item (":d") so its review schedule is separate from the original exercise.
   var dictSeen = {};
@@ -414,7 +444,6 @@
 
   function viewLearn() {
     var cur = currentUnit();
-    var zhUI = G.i18n.lang() === 'zh';
     var html = '';
     chapters.forEach(function (ch) {
       var lv = ch.id, list = ch.units, lvl = ch.level.toLowerCase();
@@ -436,7 +465,7 @@
         html += '<div class="node-wrap' + (isCur ? ' current' : '') + (ring ? ' has-ring' : '') + '" style="transform:translateX(' + off + 'px)">' + ring +
           (isCur ? '<div class="bubble">' + t(n ? 'Weiter' : 'Start') + '</div>' : '') +
           '<button class="node ' + lvl + ' ' + (isCur && st === 'fresh' ? 'started' : st) + '" data-u="' + u.id + '" aria-label="' + esc(t('{t}, {n} von {m}', { t: u.title, n: n, m: need(u) })) + '">' + unitIcon(u, st) + '</button>' +
-          '<div class="node-label"><span lang="de">' + esc(u.title) + '</span>' + (zhUI ? '<small>' + esc(G.i18n.unitZh(u.id)) + '</small>' : '') + '</div></div>';
+          '<div class="node-label"><span lang="de">' + esc(u.title) + '</span>' + (G.i18n.unitZh(u.id) ? '<small>' + esc(G.i18n.unitZh(u.id)) + '</small>' : '') + '</div></div>';
       });
       var score = S.testScore(lv), passed = score >= S.PASS;
       html += '<div class="node-wrap checkpoint">' +
@@ -467,7 +496,7 @@
     var label = t(n === 0 ? 'Starten' : n < need(u) ? 'Weiter' : 'Üben');
     view.innerHTML = '<div>' +
       '<div class="page-head"><a class="icon-btn" href="#/" aria-label="' + t('Zurück') + '">' + UI.back + '</a>' +
-      '<div><span class="tag' + lvc(u.level) + '">' + u.level + '</span><h1 lang="de">' + esc(u.title) + '</h1>' + (G.i18n.lang() === 'zh' ? '<p class="h1-sub">' + esc(u.zh) + '</p>' : '') + '</div></div>' +
+      '<div><span class="tag' + lvc(u.level) + '">' + u.level + '</span><h1 lang="de">' + esc(u.title) + '</h1>' + (u.zh ? '<p class="h1-sub">' + esc(u.zh) + '</p>' : '') + '</div></div>' +
       '<article class="card tip">' + u.tip + '</article>' +
       '<div class="sticky-cta"><button class="btn block" data-act="go">' + label + '</button></div>' +
       '</div>';
@@ -590,14 +619,14 @@
       '</div>';
   }
   // GitHub-style year calendar: one column per week (Mon–Sun), colour by XP relative to the daily goal
-  var MONTHS = { de: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'], zh: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'] };
+  var MONTHS = { en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], zh: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'] };
   function calendarHTML(st, today, goal) {
     var p = today.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
     var dow = (d.getDay() + 6) % 7;                 // 0 = Monday
     var WEEKS = 53;
     var start = S.shiftDay(today, -(dow + 7 * (WEEKS - 1)));
     var cells = '', months = '', lastMonth = -1, active = 0;
-    var mnames = MONTHS[G.i18n.lang()] || MONTHS.de;
+    var mnames = MONTHS[G.i18n.lang()];
     for (var w = 0; w < WEEKS; w++) {
       var wk = S.shiftDay(start, w * 7), wp = wk.split('-'), m = +wp[1] - 1;
       months += '<span style="grid-column:' + (w + 1) + '">' + (m !== lastMonth && +wp[2] <= 7 ? mnames[m] : '') + '</span>';
@@ -683,6 +712,37 @@
     };
   }
 
+  // switching advanced mode on: a short full-screen flare; tap or Esc ends it early
+  function modeBurst() {
+    var old = document.querySelector('.mode-burst');
+    if (old) old.remove();
+    var el = document.createElement('div');
+    el.className = 'mode-burst';
+    el.setAttribute('role', 'status');
+    el.innerHTML = '<div class="mb-core">' +
+        '<i class="mb-ring"></i><i class="mb-ring r2"></i>' +
+        '<span class="mb-flame">' + ICON.flame + '</span>' +
+        Array.apply(null, Array(12)).map(function (_, i) { return '<i class="mb-spark" style="--a:' + (i * 30) + 'deg;--d:' + (70 + (i % 3) * 22) + 'px"></i>'; }).join('') +
+      '</div>' +
+      '<b class="mb-title">' + t('Profi-Modus') + '</b>' +
+      '<span class="mb-sub">' + t('Mehr Übersetzen und Diktat') + '</span>';
+    document.body.appendChild(el);
+    G.sound.haptic([20, 40, 60]);
+    G.sound.done();
+    var gone = false;
+    function end() {
+      if (gone) return;
+      gone = true;
+      document.removeEventListener('keydown', onKey);
+      el.classList.add('out');
+      setTimeout(function () { el.remove(); }, 380);
+    }
+    function onKey(e) { if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') end(); }
+    el.onclick = end;
+    document.addEventListener('keydown', onKey);
+    setTimeout(end, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 1200 : 1900);
+  }
+
   function viewSettings() {
     var s = S.state.settings;
     function seg(name, opts, cur) {
@@ -696,8 +756,9 @@
     view.innerHTML = '<div>' +
       '<div class="page-head"><h1>' + t('Einstellungen') + '</h1></div>' +
       '<div class="list">' +
-        '<div class="setting"><span>' + t('Sprache') + '</span>' + seg('lang', [['de', 'Deutsch'], ['zh', '中文']], G.i18n.lang()) + '</div>' +
+        '<div class="setting"><span>' + t('Sprache') + '</span>' + seg('lang', [['zh', '中文'], ['en', 'English']], G.i18n.lang()) + '</div>' +
         '<div class="setting"><span>' + t('Tagesziel') + '</span>' + seg('goal', [[10, '10'], [20, '20'], [30, '30'], [50, '50']], s.goal) + '</div>' +
+        sw('hard', t('Profi-Modus')) +
         sw('sound', t('Töne')) +
         (G.sound.canSpeak() ? sw('tts', t('Vorlesen')) : '') +
         (G.sound.canSpeak() && s.tts ? sw('autoSpeak', t('Nach jeder Antwort vorlesen')) : '') +
@@ -723,7 +784,7 @@
         var k = b.dataset.set, v = b.dataset.v;
         S.set(k, k === 'goal' ? +v : v);
         if (k === 'theme') applyTheme();
-        if (k === 'lang') G.i18n.applyStatic();
+        if (k === 'lang') { S.flush(); location.reload(); return; }
         refresh();
       };
     });
@@ -732,6 +793,7 @@
         var k = i.dataset.sw;
         S.set(k, i.checked);
         if (i.checked && k === 'sound') G.sound.ok();
+        if (i.checked && k === 'hard') modeBurst();
         if (i.checked && (k === 'tts' || k === 'autoSpeak')) G.sound.speak('Hallo! Viel Spaß beim Lernen.');
         if (k === 'tts' || k === 'reviewBadge') refresh();
       };
@@ -811,7 +873,7 @@
     renderChrome(nav);
     return r;
   }
-  // touch devices scroll #view (see css v33); desktops scroll the document
+  // tablets scroll #view (see the tablet rules in css/app.css); phones and desktops scroll the document
   function scroller() {
     var v = document.getElementById('view');
     return getComputedStyle(v).overflowY === 'auto' ? v : (document.scrollingElement || document.documentElement);

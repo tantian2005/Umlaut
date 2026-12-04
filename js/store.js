@@ -24,8 +24,8 @@
       review: { day: null, n: 0 },  // memory reviews done today (daily cap)
       totals: { answered: 0, correct: 0, lessons: 0, ms: 0 },
       settings: {
-        goal: 20, sound: true, tts: true, autoSpeak: true, haptic: true, reviewBadge: true, theme: 'auto',
-        lang: /^zh/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'zh' : 'de'
+        goal: 20, hard: false, sound: true, tts: true, autoSpeak: true, haptic: true, reviewBadge: true, theme: 'auto',
+        lang: /^zh/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'zh' : 'en'
       }
     };
   }
@@ -225,6 +225,7 @@
       save(); emit();
     },
 
+    flush: flush,
     exportJSON: function () { return JSON.stringify(state, null, 1); },
     importJSON: function (text) {
       var data = JSON.parse(text);

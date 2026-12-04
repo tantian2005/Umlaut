@@ -1,5 +1,6 @@
-/* Interface language: German strings are the keys, Chinese translations below.
-   Learning content (sentences, options, tiles) always stays German. */
+/* Interface language: Chinese or English. German strings are the keys.
+   Learning content (sentences, options, tiles) always stays German; explanations come in the interface
+   language (English from js/data/en/*.js, loaded only when English is chosen). */
 (function () {
   'use strict';
   var ZH = {
@@ -27,7 +28,7 @@
     'Rekord': '最长连续', 'XP': '经验', 'Lektionen': '课时', 'Genauigkeit': '正确率', 'Lernzeit': '学习时长',
     'Diese Woche': '本周', '15 Wochen': '近 15 周', '{n} min': '{n} 分钟',
     // settings
-    'Töne': '音效', 'Vorlesen': '朗读', 'Nach jeder Antwort vorlesen': '答题后自动朗读', 'Vibration': '振动', 'Wiederholungs-Hinweis': '复习红点', 'Automatische Sicherung': '自动备份', 'Datei wählen': '选择文件', 'Fortsetzen': '继续', 'Aus': '关闭', 'Gesichert': '已备份', 'Andere Optionen': '其他选项', 'Erklärung': '解析', 'Andere Wortstellung, auch richtig. Musterlösung: {a}': '语序不同，也正确。参考答案：{a}', 'Ein Wort zu viel.': '多了一个词。', 'Diktat': '听写', '{n} Sätze': '{n} 句', 'Schreib, was du hörst.': '写下你听到的句子', 'Normal': '正常', 'Langsam': '慢速', '{n} Fehler': '{n} 处拼写错误。', 'Es fehlt: {a}': '漏了：{a}。', 'Groß- und Kleinschreibung prüfen.': '注意大小写。', 'Alle Wörter stimmen, aber die Wortstellung ist falsch.': '单词都对，但语序不对。', 'Es fehlt ein Wort: {a}': '少了一个词：{a}', 'Warum nicht die anderen?': '其他选项为什么错',
+    'Töne': '音效', 'Vorlesen': '朗读', 'Nach jeder Antwort vorlesen': '答题后自动朗读', 'Vibration': '振动', 'Wiederholungs-Hinweis': '复习红点', 'Profi-Modus': '进阶模式', 'Mehr Übersetzen und Diktat': '更多翻译和听写', 'Automatische Sicherung': '自动备份', 'Datei wählen': '选择文件', 'Fortsetzen': '继续', 'Aus': '关闭', 'Gesichert': '已备份', 'Andere Optionen': '其他选项', 'Erklärung': '解析', 'Andere Wortstellung, auch richtig. Musterlösung: {a}': '语序不同，也正确。参考答案：{a}', 'Ein Wort zu viel.': '多了一个词。', 'Diktat': '听写', '{n} Sätze': '{n} 句', 'Schreib, was du hörst.': '写下你听到的句子', 'Normal': '正常', 'Langsam': '慢速', '{n} Fehler': '{n} 处拼写错误。', 'Es fehlt: {a}': '漏了：{a}。', 'Groß- und Kleinschreibung prüfen.': '注意大小写。', 'Alle Wörter stimmen, aber die Wortstellung ist falsch.': '单词都对，但语序不对。', 'Es fehlt ein Wort: {a}': '少了一个词：{a}', 'Warum nicht die anderen?': '其他选项为什么错',
     'Design': '外观', 'Auto': '自动', 'Hell': '浅色', 'Dunkel': '深色', 'Sprache': '界面语言',
     'Daten': '数据', 'Exportieren': '导出', 'Importieren': '导入',
     'Fortschritt wird nur in diesem Browser gespeichert. Mit Export/Import auf ein anderes Gerät übertragen.': '进度只保存在当前浏览器中。可通过导出 / 导入转移到其他设备。',
@@ -94,6 +95,91 @@
     'Alle': '全部', 'Neu': '未学', 'Gelernt': '已学', 'Keine Treffer': '无结果'
   };
 
+  // English interface: same keys
+  var EN = {
+    'Lernen': 'Learn', 'Wiederholen': 'Review', 'Statistik': 'Stats', 'Einstellungen': 'Settings',
+    'Navigation': 'Navigation', 'Fortschritt': 'Progress', 'Serie': 'Streak', 'Tagesziel': 'Daily goal',
+    'Serie: {n}': '{n}-day streak', 'XP gesamt: {n}': '{n} XP in total', 'Heute {a} von {b} XP': 'Today {a}/{b} XP',
+    '{n} Fehler fällig': '{n} mistakes to review',
+    'Mittelstufe I': 'Intermediate I', 'Mittelstufe II': 'Intermediate II',
+    'Start': 'Start', 'Weiter': 'Continue', 'Starten': 'Start', 'Üben': 'Practise', 'Grammatik': 'Grammar',
+    'Schließen': 'Close', 'Zurück': 'Back',
+    '{t}, {n} von {m}': '{t}, {n}/{m}',
+    '{n} von {m} Lektionen': '{n}/{m} lessons done',
+    '{lv}-Test': '{lv} test',
+    'Abschnittstest': 'Chapter test', '{n} Fragen': '{n} questions', 'ab {p}%': 'pass at {p}%', 'Bestwert {n}%': 'Best {n}%',
+    'Test starten': 'Start test',
+    'Fehler fällig': 'mistakes to review', 'Zu wiederholen': 'to review', '{n} zu wiederholen': '{n} to review', 'Alles erledigt': 'All done', '{n} später': '{n} later',
+    'Gemischtes Training': 'Mixed practice', '{n} Einheit': '{n} unit', '{n} Einheiten': '{n} units',
+    'Einheiten': 'Units', 'Fehlerheft': 'Mistakes', 'Mehr anzeigen': 'Show more',
+    'Rot: noch in der Wiederholung. Grün: inzwischen richtig beantwortet.': 'Red: still under review. Green: answered correctly since.',
+    'Info: Rot heißt noch offen, Grün heißt gelernt': 'Info: red means still open, green means learned',
+    'Rekord': 'Best streak', 'XP': 'XP', 'Lektionen': 'Lessons', 'Genauigkeit': 'Accuracy', 'Lernzeit': 'Study time',
+    'Diese Woche': 'This week', '15 Wochen': '15 weeks', '{n} min': '{n} min',
+    'Töne': 'Sounds', 'Vorlesen': 'Read aloud', 'Nach jeder Antwort vorlesen': 'Read aloud after each answer', 'Vibration': 'Vibration', 'Wiederholungs-Hinweis': 'Review badge', 'Profi-Modus': 'Advanced mode', 'Mehr Übersetzen und Diktat': 'More translation and dictation', 'Automatische Sicherung': 'Automatic backup', 'Datei wählen': 'Choose file', 'Fortsetzen': 'Resume', 'Aus': 'Off', 'Gesichert': 'Backed up', 'Andere Optionen': 'Other options', 'Erklärung': 'Explanation', 'Andere Wortstellung, auch richtig. Musterlösung: {a}': 'Different word order, also correct. Model answer: {a}', 'Ein Wort zu viel.': 'One word too many.', 'Diktat': 'Dictation', '{n} Sätze': '{n} sentences', 'Schreib, was du hörst.': 'Write what you hear.', 'Normal': 'Normal', 'Langsam': 'Slow', '{n} Fehler': '{n} spelling mistakes.', 'Es fehlt: {a}': 'Missing: {a}.', 'Groß- und Kleinschreibung prüfen.': 'Check capitalisation.', 'Alle Wörter stimmen, aber die Wortstellung ist falsch.': 'All words are right, but the word order is wrong.', 'Es fehlt ein Wort: {a}': 'A word is missing: {a}', 'Warum nicht die anderen?': 'Why not the others?',
+    'Design': 'Appearance', 'Auto': 'Auto', 'Hell': 'Light', 'Dunkel': 'Dark', 'Sprache': 'Language',
+    'Daten': 'Data', 'Exportieren': 'Export', 'Importieren': 'Import',
+    'Fortschritt wird nur in diesem Browser gespeichert. Mit Export/Import auf ein anderes Gerät übertragen.': 'Progress is saved in this browser only. Use export / import to move it to another device.',
+    'Info: Fortschritt wird nur in diesem Browser gespeichert': 'Info: progress is saved in this browser only',
+    'Zurücksetzen löscht XP, Serie und den gesamten Lernfortschritt unwiderruflich.': 'Resetting permanently deletes XP, streak and all learning progress.',
+    'Fortschritt zurücksetzen': 'Reset progress',
+    'Importieren?': 'Import progress?', 'Der aktuelle Fortschritt wird durch die Datei ersetzt.': 'Your current progress will be replaced by the file.',
+    'Ersetzen': 'Replace', 'Abbrechen': 'Cancel', 'Importiert': 'Imported', 'Ungültige Datei': 'Invalid file',
+    'Alles zurücksetzen?': 'Reset everything?', 'XP, Serie und Lernfortschritt werden unwiderruflich gelöscht.': 'XP, streak and learning progress will be deleted permanently.',
+    'Löschen': 'Delete', 'Zurückgesetzt': 'Reset done',
+    'Lektion beenden': 'Quit lesson', 'Überspringen': 'Skip', 'Prüfen': 'Check',
+    'Richtig!': 'Correct!', 'Super!': 'Great!', 'Genau!': 'Exactly!', 'Sehr gut!': 'Very good!', 'Klasse!': 'Brilliant!', 'Perfekt!': 'Perfect!',
+    'Richtige Lösung:': 'Correct answer:', 'Fast!': 'Almost!', 'Schreibweise: {a}': 'Spelling: {a}',
+    'Wähle die richtige Antwort.': 'Choose the right answer.', 'Ergänze die Lücke.': 'Fill in the gap.', 'Bilde den Satz.': 'Build the sentence.', 'Finde die Paare.': 'Match the pairs.',
+    'Antworten': 'Options', 'Antwort': 'Answer', 'Sonderzeichen': 'Special characters', 'Dein Satz': 'Your sentence',
+    '{lv} · Test': '{lv} · Test',
+    'Einheit gemeistert!': 'Unit mastered!', 'Fehlerfrei!': 'No mistakes!', 'Lektion geschafft!': 'Lesson complete!',
+    '{lv} bestanden!': '{lv} passed!', 'Noch nicht bestanden': 'Not passed yet',
+    'Genau': 'Accuracy', 'Zeit': 'Time', '{n} Tag': '{n}-day streak', '{n} Tage': '{n}-day streak',
+    'Tagesziel erreicht': 'Daily goal reached', 'Fehler': 'Mistakes',
+    'Lektion beenden?': 'Quit this lesson?', 'Der Fortschritt dieser Lektion geht verloren.': 'Progress in this lesson will be lost.',
+    'Beenden': 'Quit', 'Weiterlernen': 'Keep learning',
+    'Infinitiv ↔ Präteritum': 'Infinitive ↔ Präteritum',
+    'Nominativ: Was passt zusammen?': 'Nominative: what goes together?', 'Wähle die höflichste Form.': 'Choose the most polite form.',
+    'Indikativ ↔ Konjunktiv II': 'Indicative ↔ Konjunktiv II', 'Welcher Passivsatz (Präsens) passt?': 'Which passive sentence (present) is right?',
+    'Zeitform ↔ Passiv': 'Tense ↔ passive', 'Verb ↔ Präposition': 'Verb ↔ preposition',
+    'Pronomen ↔ Reflexivpronomen (Akk)': 'Pronoun ↔ reflexive pronoun (acc.)',
+    'Was bedeutet dasselbe?': 'Which two mean the same?', '„Ich bin müde.“ → indirekte Rede': '„Ich bin müde.“ → reported speech',
+    'Indikativ ↔ Konjunktiv I (er/sie)': 'Indicative ↔ Konjunktiv I (er/sie)', 'Teil 1 ↔ Teil 2': 'Part 1 ↔ part 2',
+    'Welches Partizipialattribut passt?': 'Which participle attribute is right?', 'Partizip ↔ Relativsatz': 'Participle ↔ relative clause',
+    'Verb ↔ Nomen': 'Verb ↔ noun', 'Vermutung: ca. 50 %': 'Guess: about 50 % sure', 'Modalverb ↔ Bedeutung': 'Modal verb ↔ meaning',
+    'Welches Nomen gehört nicht dazu?': 'Which noun does not belong?', 'Nominativ ↔ Akkusativ': 'Nominative ↔ accusative',
+    'Nomen-Verb-Verbindung ↔ Verb': 'Noun-verb phrase ↔ verb', 'Bezugswort ↔ Relativwort': 'Antecedent ↔ relative word',
+    'TeKaMoLo': 'TeKaMoLo (time – reason – manner – place)', 'Positiv ↔ Komparativ': 'Positive ↔ comparative',
+    'Satz ↔ Funktion': 'Sentence ↔ function', 'Satz ↔ Bedeutung': 'Sentence ↔ meaning',
+    'Wohin? (Akk) ↔ Wo? (Dat)': 'Where to? (acc.) ↔ Where? (dat.)', 'Form ↔ Infinitiv': 'Form ↔ infinitive',
+    'Adjektiv ↔ Präposition': 'Adjective ↔ preposition', 'Partikel ↔ Funktion': 'Particle ↔ function', 'Bedeutung ↔ Form': 'Meaning ↔ form',
+    'Satzanfang ↔ Ende': 'Beginning ↔ end', 'Konnektor ↔ Zeitverhältnis': 'Connector ↔ time relation', 'Präposition + Relativpronomen': 'Preposition + relative pronoun',
+    'Artikel ↔ Endung (Nominativ)': 'Article ↔ ending (nominative)', 'Funktion ↔ Satz': 'Function ↔ sentence', 'Aktiv ↔ Passiv': 'Active ↔ passive',
+    'Nominativ ↔ Genitiv': 'Nominative ↔ genitive', 'Wo steht das Verb?': 'Where does the verb go?', 'Adjektiv ↔ Superlativ': 'Adjective ↔ superlative',
+    'Satz ↔ Artikel': 'Sentence ↔ article', 'Konnektor ↔ Präposition': 'Connector ↔ preposition', 'Partizipialattribut ↔ Relativsatz': 'Participle attribute ↔ relative clause',
+    'Konnektor ↔ Funktion': 'Connector ↔ function', 'Verb ↔ Bedeutung': 'Verb ↔ meaning', 'Ersatzform ↔ Bedeutung': 'Alternative form ↔ meaning',
+    'Präposition ↔ Bedeutung': 'Preposition ↔ meaning', 'Redemittel ↔ Funktion': 'Phrase ↔ function', 'Funktion ↔ Ausdruck': 'Function ↔ expression',
+    'Schluss eines Aufsatzes': 'End of an essay', 'Gegenargument einleiten': 'Introducing a counter-argument',
+    'Grundlagen festigen': 'Strengthen the basics', 'Sätze erweitern': 'Longer sentences', 'Argumentieren & vermuten': 'Arguing & guessing',
+    'Schriftsprache': 'Written language', 'Wissenschaftssprache': 'Academic language', 'TestDaF-Schreiben': 'TestDaF writing',
+    'Ziel: TestDaF TDN 4': 'Goal: TestDaF TDN 4', 'Wortschatz': 'Vocabulary', 'Wörter': 'Words', 'Tests bestanden': 'Tests passed',
+    'Neue Wörter üben': 'Practise new words', '{n} Übungen mit neuen Wörtern': '{n} exercises with new words', 'Suchen': 'Search',
+    'Niveau wählen': 'Choose a level', 'Teilweise richtig': 'Partly correct', 'Teilweise richtig.': 'Partly correct.', 'Markierte Wörter prüfen.': 'Check the marked words.',
+    'Fast richtig: Artikel oder Endung prüfen.': 'Almost: check the article or ending.',
+    'Alle Wörter stimmen, nur die Wortstellung nicht.': 'All words are right, only the word order differs. German word order is sometimes flexible: if you are sure yours works too, tap “I was right”.', 'Indirekte Rede (Schriftsprache): Was passt?': 'Reported speech (written): which is right?',
+    'Indirekte Rede, Konjunktiv I': 'Reported speech (Konjunktiv I)', 'Übersetze ins Deutsche.': 'Translate into German.', 'Ich hatte recht': 'I was right',
+    'Deine Übersetzung': 'Your translation', 'Beta': 'Beta',
+    'Forme den Satz um.': 'Rewrite the sentence.', 'Satz übernehmen': 'Copy the sentence', 'Mit {w}': 'Rewrite with {w}',
+    'Passiv': 'Make it passive', 'Passiv mit Modalverb': 'Passive with a modal verb', 'Aktiv': 'Make it active',
+    'Nominalstil': 'Use a noun phrase', 'Verbalstil': 'Use a clause (verbal style)',
+    'Partizipialattribut': 'Use a participle attribute', 'Relativsatz': 'Use a relative clause',
+    'Indirekte Rede': 'Use reported speech', 'Ohne wenn': 'Rewrite without wenn', 'Irrealer Wunsch': 'Make it an unreal wish',
+    'Mit Modalverb': 'Rewrite with a modal verb', 'Mit Pronominaladverb': 'Rewrite with a pronominal adverb', 'Lernkalender': 'Study calendar', '{n} Lerntage im letzten Jahr': '{n} study days in the past year',
+    'Weniger': 'Less', 'Mehr': 'More', 'Nur neue': 'New only',
+    'Alle': 'All', 'Neu': 'New', 'Gelernt': 'Learned', 'Keine Treffer': 'No results'
+  };
+
   // short Chinese unit names shown under the German title
   var UNIT_ZH = {
     'b1-praeteritum': '过去时', 'b1-nebensatz': '从句', 'b1-satzstellung': '语序', 'b1-temporal': '时间从句',
@@ -109,19 +195,26 @@
     'c1-hypothese': '假设与表态', 'c1-textverweise': '篇章衔接'
   };
 
-  var WEEKDAYS = { de: ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], zh: ['日', '一', '二', '三', '四', '五', '六'] };
+  var WEEKDAYS = { en: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'], zh: ['日', '一', '二', '三', '四', '五', '六'] };
 
-  function lang() { return (G.store && G.store.state.settings.lang) === 'zh' ? 'zh' : 'de'; }
+  function lang() { return (G.store && G.store.state.settings.lang) === 'zh' ? 'zh' : 'en'; }
 
   var GENRE = { 'Zeitungsmeldung': '新闻短讯', 'E-Mail': '邮件', 'Forum': '论坛帖子', 'Ratgeber': '生活指南', 'Uni-Info': '大学通知',
     'Studie': '研究报告', 'Wohnungsanzeige': '租房广告', 'Stellenanzeige': '招聘广告', 'Grafikbeschreibung': '图表描述', 'Stellungnahme': '议论文', 'Langer Satz': '长句' };
-  var PREFIX = { 'Auflösen: ': '改写为关系从句：', 'Nominalstil: ': '改为名词化表达：', 'Verbalstil: ': '改为动词句：' };
+  var GENRE_EN = { 'Zeitungsmeldung': 'News brief', 'E-Mail': 'E-mail', 'Forum': 'Forum post', 'Ratgeber': 'Advice column', 'Uni-Info': 'University notice',
+    'Studie': 'Study', 'Wohnungsanzeige': 'Flat ad', 'Stellenanzeige': 'Job ad', 'Grafikbeschreibung': 'Describing a chart', 'Stellungnahme': 'Opinion essay', 'Langer Satz': 'Long sentence' };
+  var PREFIX = {
+    zh: { 'Auflösen: ': '改写为关系从句：', 'Nominalstil: ': '改为名词化表达：', 'Verbalstil: ': '改为动词句：' },
+    en: { 'Auflösen: ': 'Rewrite as a relative clause: ', 'Nominalstil: ': 'Use a noun phrase: ', 'Verbalstil: ': 'Use a clause: ' }
+  };
   function t(key, vars) {
-    var s = (lang() === 'zh' && ZH[key]) || key;
-    var g = lang() === 'zh' && s === key && /^(.+): (Was passt\?|Ergänze\.)$/.exec(key);
-    if (g && GENRE[g[1]]) s = GENRE[g[1]] + '：' + (g[2] === 'Ergänze.' ? '填空' : '哪个正确？');
-    if (lang() === 'zh' && s === key) {
-      for (var p in PREFIX) if (key.indexOf(p) === 0) { s = PREFIX[p] + key.slice(p.length); break; }
+    var zh = lang() === 'zh', D = zh ? ZH : EN, GN = zh ? GENRE : GENRE_EN;
+    var s = D[key] || key;
+    var g = s === key && /^(.+): (Was passt\?|Ergänze\.)$/.exec(key);
+    if (g && GN[g[1]]) s = GN[g[1]] + (zh ? '：' + (g[2] === 'Ergänze.' ? '填空' : '哪个正确？') : ': ' + (g[2] === 'Ergänze.' ? 'fill in the gap' : 'which is right?'));
+    if (s === key) {
+      var P = PREFIX[lang()];
+      for (var p in P) if (key.indexOf(p) === 0) { s = P[p] + key.slice(p.length); break; }
     }
     if (vars) s = s.replace(/\{(\w+)\}/g, function (m, k) { return vars[k] != null ? vars[k] : m; });
     return s;
@@ -129,7 +222,7 @@
 
   // translate static markup marked with data-i18n / data-i18n-label
   function applyStatic() {
-    document.documentElement.lang = lang() === 'zh' ? 'zh-CN' : 'de';
+    document.documentElement.lang = lang() === 'zh' ? 'zh-CN' : 'en';
     document.querySelectorAll('[data-i18n]').forEach(function (el) { el.textContent = t(el.getAttribute('data-i18n')); });
     document.querySelectorAll('[data-i18n-label]').forEach(function (el) { el.setAttribute('aria-label', t(el.getAttribute('data-i18n-label'))); });
   }
@@ -137,11 +230,20 @@
   G.i18n = {
     lang: lang,
     t: t,
-    unitZh: function (id) { return UNIT_ZH[id] || ''; },
+    // short unit name in the interface language, shown under the German title
+    unitZh: function (id) { return lang() === 'zh' ? UNIT_ZH[id] || '' : (G.EN && G.EN.units[id] && G.EN.units[id].short) || ''; },
     // text genres ("Zeitungsmeldung" …) shown as a label; null for other words
-    genre: function (k) { return GENRE[k] ? (lang() === 'zh' ? GENRE[k] : k) : null; },
+    genre: function (k) { return GENRE[k] ? (lang() === 'zh' ? GENRE[k] : GENRE_EN[k]) : null; },
+    _keys: { zh: ZH, en: EN },
     weekdays: function () { return WEEKDAYS[lang()]; },
     applyStatic: applyStatic
   };
   G.t = t;
+
+  // English explanations: loaded only for the English interface, right after this script and before app.js.
+  // (Switching the language reloads the page.)
+  G.EN_FILES = ['js/data/en/b1.js', 'js/data/en/b2.js', 'js/data/en/c1.js', 'js/data/en/words.js'];
+  if (lang() === 'en' && document.readyState === 'loading') {
+    document.write(G.EN_FILES.map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));
+  }
 })();

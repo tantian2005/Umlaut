@@ -9,9 +9,10 @@
 /* Isolation – must run before any app script:
    1. progress lives in memory only, the real localStorage (grammatik.v1) is never read or written;
    2. no auto-backup (otherwise the test run would be written into the user's backup file);
-   3. no service-worker registration. */
+   3. no service-worker registration.
+   The interface is Chinese here (the checks read the Chinese content); English is checked separately. */
 (function () {
-  var mem = {};
+  var mem = { 'grammatik.v1': '{"settings":{"lang":"zh"}}' };
   var P = Storage.prototype;
   P.getItem = function (k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; };
   P.setItem = function (k, v) { mem[k] = String(v); };
@@ -240,6 +241,50 @@
   base.forEach(function (id) { G.vocab.of(id).forEach(function (w) { used[w.id] = true; }); });
   var unused = (typeof G.vocab.list === 'function' ? G.vocab.list() : G.vocab.list).filter(function (w) { return !used[w.id]; }).map(function (w) { return (w.lv || '') + '  ' + w.de + '  ' + (w.zh || ''); });
   check('考试词汇没有出现在任何练习里', unused, 'warn');
+
+  // ---------- English content (js/data/en/*.js) ----------
+  section('英文内容');
+  for (var ef = 0; ef < G.EN_FILES.length; ef++) {
+    await new Promise(function (res) {
+      var s = document.createElement('script');
+      s.src = G.EN_FILES[ef] + bust; s.onload = res; s.onerror = res;
+      document.body.appendChild(s);
+    });
+  }
+  var EN = G.EN || { units: {}, items: {}, words: {} };
+  var CJK = /[㐀-鿿]/, hasCJK = function (v) { return CJK.test(JSON.stringify(v || '')); };
+  var enMiss = [], enCJK = [], enShape = [];
+  G.units.forEach(function (u) {
+    var x = EN.units[u.id] || {};
+    ['zh', 'short', 'tip'].forEach(function (k) { if (!x[k]) enMiss.push(u.id + '  单元 ' + k); });
+    if (G.TIPS_PLUS_IDS && G.TIPS_PLUS_IDS[u.id] && !x.plus) enMiss.push(u.id + '  单元 plus');
+    if (hasCJK(x)) enCJK.push(u.id + '  单元');
+  });
+  base.forEach(function (id) {
+    var ex = idx[id].ex, y = EN.items[id] || {}, need = [];
+    ['e', 'zh', 'p', 'h'].forEach(function (k) { if (typeof ex[k] === 'string' && CJK.test(ex[k])) need.push(k); });
+    if (ex.pairs && hasCJK(ex.pairs)) need.push('pairs');
+    if (ex.t === 'c' && G.WHY[ex.q + '|' + ex.o[0]]) need.push('w');
+    var full = ex.t === 'm' ? '' : G.fullSentence(ex);
+    if (full && G.SENT_ZH[full]) need.push('s');
+    if (ex.t === 'm' && G.MATCH_NOTES[(ex.p || '') + '|' + ex.pairs[0][0]]) need.push('n');
+    var miss = need.filter(function (k) { return y[k] == null; });
+    if (miss.length) enMiss.push(id + '  ' + miss.join(','));
+    if (hasCJK(y)) enCJK.push(id);
+    if (y.pairs && (y.pairs.length !== ex.pairs.length || y.pairs.some(function (p, i) { return p.length !== 2 || ex.pairs[i].some(function (s, j) { return !CJK.test(s) && s !== p[j]; }); })))
+      enShape.push(id + '  pairs 的德语一侧必须和原题一致');
+    if (y.w && ex.t === 'c' && y.w.length !== G.WHY[ex.q + '|' + ex.o[0]].length) enShape.push(id + '  w 的条数和中文不同');
+    if (y.n && y.n.length !== 2) enShape.push(id + '  n 要两条');
+  });
+  var known = {}; base.forEach(function (id) { known[id] = 1; });
+  Object.keys(EN.items).forEach(function (id) { if (!known[id]) enShape.push(id + '  没有这道题（原题改过？）'); });
+  var wl = typeof G.vocab.list === 'function' ? G.vocab.list() : G.vocab.list;
+  wl.forEach(function (w) { if (!EN.words[w.id]) enMiss.push('词汇  ' + w.id); });
+  var ZHK = G.i18n._keys.zh, ENK = G.i18n._keys.en;
+  Object.keys(ZHK).forEach(function (k) { if (!CJK.test(k) && !ENK[k]) enMiss.push('界面  ' + k); });
+  check('还没有英文的内容', enMiss);
+  check('英文内容里有中文', enCJK);
+  check('英文内容和原题对不上', enShape);
 
   // ---------- translation grader ----------
   section('翻译判分');

@@ -78,8 +78,9 @@
       var t = G.itemIndex[x.id].ex.t;
       if (pick.length < size && pick.indexOf(x.id) < 0 && t !== 'm' && (t !== 'u' || stageOf(unit) > 0)) pick.push(x.id);
     });
-    // dictation: from the second lesson on, sentences of this unit that were already answered correctly
-    var nD = stageOf(unit) === 0 || !canDictate() ? 0 : stageOf(unit);
+    // dictation from the second lesson on, sentences of this unit already answered correctly:
+    // one per lesson; in advanced mode one per lesson already passed (up to two)
+    var nD = stageOf(unit) === 0 || !canDictate() ? 0 : hardMode() ? stageOf(unit) : 1;
     if (nD && unit.dIds) {
       var pool = unit.dIds.filter(function (id) { var src = S.item(G.itemIndex[id].ex.src); return src && src.c > 0; });
       var dPick = G.shuffle(pool).slice(0, nD);
@@ -108,12 +109,13 @@
       firstOK: 0,
       wrongIds: {},
       attempted: {},
-      combo: 0,
       t0: Date.now(),
       cur: null,
       answered: false,
       closing: false
     };
+    L.tr = pickTranslations(L.kind, L.stage, ids);
+    root.classList.toggle('hard', hardMode());
     root.hidden = false;
     document.body.style.overflow = 'hidden';
     document.body.classList.add('in-lesson');
@@ -173,7 +175,7 @@
       '<div class="lesson-top">' +
         '<button class="icon-btn" data-act="quit" aria-label="' + tr('Lektion beenden') + '">' + ICON.close + '</button>' +
         '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="' + tr('Fortschritt') + '"><i style="width:0"></i></div>' +
-        '<div class="combo" aria-live="polite"></div>' +
+        '<div class="count" aria-hidden="true"></div>' +
         (L.kind === 'test' ? '' : '<button class="icon-btn" data-act="tip" aria-label="' + tr('Grammatik') + '">' + ICON.book + '</button>') +
       '</div>' +
       '<div class="lesson-body"><div class="q-wrap"></div></div>' +
@@ -199,8 +201,8 @@
     var bar = root.querySelector('.progress');
     bar.firstChild.style.width = Math.max(0, p * 100) + '%';
     bar.setAttribute('aria-valuenow', Math.round(p * 100));
-    var c = root.querySelector('.combo');
-    c.textContent = L.combo >= 3 ? L.combo + '×' : '';
+    bar.setAttribute('aria-valuetext', L.solved + '/' + L.total);
+    root.querySelector('.count').textContent = L.solved + '/' + L.total;
   }
 
   function next() {
@@ -292,11 +294,9 @@
 
     if (ok) {
       L.solved++;
-      L.combo++;
       if (first) L.firstOK++;
       G.sound.ok();
     } else {
-      L.combo = 0;
       L.wrongIds[e.id] = true;
       if (isMatch || L.kind === 'test') L.solved++;
       else L.queue.push(e);
@@ -316,7 +316,6 @@
     L.queue = L.queue.filter(function (q) { return q !== e; });
     // in a test a wrong answer was already counted as done (it is not repeated)
     if (L.kind !== 'test') L.solved++;
-    L.combo++;
     S.save();
     setProgress();
     L.view.reveal(true);
@@ -494,12 +493,28 @@
     throw new Error('unknown exercise type ' + ex.t);
   }
 
-  function translateMode(id) {
-    if (L.kind === 'test') return false;
-    if (L.kind === 'unit') return L.stage >= 2;
-    var it = S.item(id);
-    return !!(it && it.c >= 2);
+  // advanced mode (settings): more typing — every eligible sentence is translated, more dictation
+  function hardMode() { return !!S.state.settings.hard; }
+
+  // which sentence-building items are typed as a translation; the rest stay tiles.
+  // Unit lessons from the third on: one per lesson, preferably a sentence already built correctly.
+  // Reviews and practice: up to two, only sentences built correctly at least twice. Tests: none.
+  // Advanced mode: all of them (unit lessons from the third on; elsewhere those built correctly twice).
+  function pickTranslations(kind, stage, ids) {
+    var out = {};
+    if (kind === 'test' || kind === 'unit' && stage < 2) return out;
+    var os = ids.filter(function (id) { return G.itemIndex[id].ex.t === 'o'; });
+    var need = kind === 'unit' ? 1 : 2;
+    if (hardMode()) {
+      os.forEach(function (id) { var it = S.item(id); if (kind === 'unit' || it && it.c >= need) out[id] = true; });
+      return out;
+    }
+    var cand = os.filter(function (id) { var it = S.item(id); return it && it.c >= need; });
+    if (!cand.length && kind === 'unit') cand = os;
+    shuffle(cand).slice(0, kind === 'unit' ? 1 : 2).forEach(function (id) { out[id] = true; });
+    return out;
   }
+  function translateMode(id) { return !!L.tr[id]; }
   function normSentence(s) {
     return translit(String(s).toLowerCase().replace(/[„“”"'’.,!?;:()\u2013-]/g, ' ').replace(/\s+/g, ' ').trim());
   }
@@ -1062,7 +1077,7 @@
       b.onclick = function () {
         if (L.answered || b.classList.contains('gone')) return;
         var txt = b.textContent;
-        if (S.state.settings.tts && /[A-Za-zÄÖÜäöüß]{2}/.test(txt) && !/[㐀-鿿]/.test(txt)) G.sound.speak(txt.replace(/[…]/g, ''));
+        if (S.state.settings.tts && /[A-Za-zÄÖÜäöüß]{2}/.test(txt) && !/[㐀-鿿]/.test(txt) && !(ex.notDe && ex.notDe[txt])) G.sound.speak(txt.replace(/[…]/g, ''));
         var side = b.dataset.s;
         if (sel[side]) sel[side].setAttribute('aria-pressed', 'false');
         sel[side] = b;
@@ -1114,7 +1129,7 @@
     G.sound.done();
     var foot = root.querySelector('.lesson-foot');
     foot.className = 'lesson-foot';
-    root.querySelector('.combo').textContent = '';
+    root.querySelector('.count').textContent = '';
     root.querySelector('.lesson-body').innerHTML =
       '<div class="done-wrap">' +
         '<div class="done-badge' + (isTest && !passed ? ' fail' : '') + '">' + ICON.trophy + '</div>' +
