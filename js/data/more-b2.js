@@ -193,7 +193,7 @@ i Das Schönste, ___ ich je gesehen habe, war das Meer. | was # 中性最高级�
 c Er hat die Stelle abgelehnt, ___ niemand verstand. | was | das | die | wo # 指代整句 → was。
 c Die Stadt, ___ ich umziehe, ist sehr teuer. | wohin | wo | woher | worin # 方向 → wohin。
 i Das ist alles, ___ ich weiß. | was # alles 后 → was。
-c Die Kollegin, ___ Hilfe ich sehr dankbar bin, geht in Rente. | für deren | für dessen | deren | für die # dankbar für + Genitiv 关系代词 deren。
+c Die Kollegin, ___ Hilfe ich sehr dankbar bin, geht in Rente. | für deren | für dessen | deren | für die # dankbar für + Akk（für ihre Hilfe）：ihre 换成第二格关系代词 deren，介词 für 留在前面 → für deren Hilfe。
 o 他说的话没有一句合乎逻辑。 | Nichts, was er sagt, ist logisch. # nichts 后 → was。
 o 谁努力学习，谁就能成功。 | Wer fleißig lernt, hat Erfolg. # wer … (der) …
 c Das ist etwas, ___ ich nicht gerechnet habe. | womit | worauf | was | damit # rechnen mit + etwas → womit。
