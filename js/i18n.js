@@ -26,6 +26,9 @@
     'Info: Rot heißt noch offen, Grün heißt gelernt': '说明：红色表示未掌握，绿色表示已掌握',
     // stats
     'Rekord': '最长连续', 'XP': '经验', 'Lektionen': '课时', 'Genauigkeit': '正确率', 'Lernzeit': '学习时长',
+    'Einstufungstest': '起点测试', '{n} Fragen. Was du schon kannst, wird übersprungen.': '{n} 道题，已经会的章节直接跳过。', 'Weiter mit {ch}': '从 {ch} 开始', 'Alles bestanden!': '全部通过！', 'Als erledigt markiert: {list}': '已标为完成：{list}',
+    'Joker': '补签', 'Joker ×{n}': '补签 ×{n}', 'Alle 7 Tage in Folge gibt es einen Joker. Fehlt ein Tag, hält er die Serie.': '每连续学习 7 天送一次补签，漏掉一天时自动用掉，连续天数不断。',
+    'Schwachstellen': '薄弱点', 'Schwächste Einheiten': '最弱的单元', 'Auswahl': '选择题', 'Lückentext': '填空', 'Satzbau und Übersetzung': '组句和翻译', 'Zuordnen': '配对', 'Umformung': '句子改写',
     'Diese Woche': '本周', '15 Wochen': '近 15 周', '{n} min': '{n} 分钟',
     // settings
     'Töne': '音效', 'Vorlesen': '朗读', 'Nach jeder Antwort vorlesen': '答题后自动朗读', 'Vibration': '振动', 'Wiederholungs-Hinweis': '复习红点', 'Profi-Modus': '进阶模式', 'Mehr Übersetzen und Diktat': '更多翻译和听写', 'Automatische Sicherung': '自动备份', 'Datei wählen': '选择文件', 'Fortsetzen': '继续', 'Aus': '关闭', 'Gesichert': '已备份', 'Andere Optionen': '其他选项', 'Erklärung': '解析', 'Andere Wortstellung, auch richtig. Musterlösung: {a}': '语序不同，也正确。参考答案：{a}', 'Ein Wort zu viel.': '多了一个词。', 'Diktat': '听写', '{n} Sätze': '{n} 句', 'Schreib, was du hörst.': '写下你听到的句子', 'Normal': '正常', 'Langsam': '慢速', '{n} Fehler': '{n} 处拼写错误。', 'Es fehlt: {a}': '漏了：{a}。', 'Groß- und Kleinschreibung prüfen.': '注意大小写。', 'Alle Wörter stimmen, aber die Wortstellung ist falsch.': '单词都对，但语序不对。', 'Es fehlt ein Wort: {a}': '少了一个词：{a}', 'Warum nicht die anderen?': '其他选项为什么错',
@@ -43,6 +46,8 @@
     'Lektion beenden': '退出本课', 'Überspringen': '跳过', 'Prüfen': '检查',
     'Richtig!': '正确！', 'Super!': '太棒了！', 'Genau!': '没错！', 'Sehr gut!': '很好！', 'Klasse!': '厉害！', 'Perfekt!': '完美！',
     'Richtige Lösung:': '正确答案：', 'Fast!': '差一点！', 'Schreibweise: {a}': '注意拼写：{a}',
+    'Ergänze den Text.': '补全短文', 'Textlücken': '短文填空', 'Lücke {n}': '第 {n} 空', '{n} von {m} Lücken richtig': '{m} 个空答对 {n} 个',
+    'Finde den Fehler und verbessere ihn.': '找出错误并改正', 'Verbesserung': '改正', 'Fehlersuche': '找错改错',
     'Wähle die richtige Antwort.': '选择正确答案', 'Ergänze die Lücke.': '填空', 'Bilde den Satz.': '组句', 'Finde die Paare.': '配对',
     'Antworten': '选项', 'Antwort': '答案', 'Sonderzeichen': '特殊字符', 'Dein Satz': '你的句子',
     '{lv} · Test': '{lv} · 测试',
@@ -115,6 +120,9 @@
     'Rot: noch in der Wiederholung. Grün: inzwischen richtig beantwortet.': 'Red: still under review. Green: answered correctly since.',
     'Info: Rot heißt noch offen, Grün heißt gelernt': 'Info: red means still open, green means learned',
     'Rekord': 'Best streak', 'XP': 'XP', 'Lektionen': 'Lessons', 'Genauigkeit': 'Accuracy', 'Lernzeit': 'Study time',
+    'Einstufungstest': 'Placement test', '{n} Fragen. Was du schon kannst, wird übersprungen.': '{n} questions. Chapters you already know are skipped.', 'Weiter mit {ch}': 'Start at {ch}', 'Alles bestanden!': 'All passed!', 'Als erledigt markiert: {list}': 'Marked as done: {list}',
+    'Joker': 'Freeze', 'Joker ×{n}': 'Freeze ×{n}', 'Alle 7 Tage in Folge gibt es einen Joker. Fehlt ein Tag, hält er die Serie.': 'Every 7 days in a row earn a freeze. If you miss a day, it keeps your streak.',
+    'Schwachstellen': 'Weak spots', 'Schwächste Einheiten': 'Weakest units', 'Auswahl': 'Choice', 'Lückentext': 'Gap fill', 'Satzbau und Übersetzung': 'Build & translate', 'Zuordnen': 'Matching', 'Umformung': 'Rewriting',
     'Diese Woche': 'This week', '15 Wochen': '15 weeks', '{n} min': '{n} min',
     'Töne': 'Sounds', 'Vorlesen': 'Read aloud', 'Nach jeder Antwort vorlesen': 'Read aloud after each answer', 'Vibration': 'Vibration', 'Wiederholungs-Hinweis': 'Review badge', 'Profi-Modus': 'Advanced mode', 'Mehr Übersetzen und Diktat': 'More translation and dictation', 'Automatische Sicherung': 'Automatic backup', 'Datei wählen': 'Choose file', 'Fortsetzen': 'Resume', 'Aus': 'Off', 'Gesichert': 'Backed up', 'Andere Optionen': 'Other options', 'Erklärung': 'Explanation', 'Andere Wortstellung, auch richtig. Musterlösung: {a}': 'Different word order, also correct. Model answer: {a}', 'Ein Wort zu viel.': 'One word too many.', 'Diktat': 'Dictation', '{n} Sätze': '{n} sentences', 'Schreib, was du hörst.': 'Write what you hear.', 'Normal': 'Normal', 'Langsam': 'Slow', '{n} Fehler': '{n} spelling mistakes.', 'Es fehlt: {a}': 'Missing: {a}.', 'Groß- und Kleinschreibung prüfen.': 'Check capitalisation.', 'Alle Wörter stimmen, aber die Wortstellung ist falsch.': 'All words are right, but the word order is wrong.', 'Es fehlt ein Wort: {a}': 'A word is missing: {a}', 'Warum nicht die anderen?': 'Why not the others?',
     'Design': 'Appearance', 'Auto': 'Auto', 'Hell': 'Light', 'Dunkel': 'Dark', 'Sprache': 'Language',
@@ -130,6 +138,8 @@
     'Lektion beenden': 'Quit lesson', 'Überspringen': 'Skip', 'Prüfen': 'Check',
     'Richtig!': 'Correct!', 'Super!': 'Great!', 'Genau!': 'Exactly!', 'Sehr gut!': 'Very good!', 'Klasse!': 'Brilliant!', 'Perfekt!': 'Perfect!',
     'Richtige Lösung:': 'Correct answer:', 'Fast!': 'Almost!', 'Schreibweise: {a}': 'Spelling: {a}',
+    'Ergänze den Text.': 'Complete the text.', 'Textlücken': 'Text gaps', 'Lücke {n}': 'Gap {n}', '{n} von {m} Lücken richtig': '{n} of {m} gaps right',
+    'Finde den Fehler und verbessere ihn.': 'Find the mistake and correct it.', 'Verbesserung': 'Correction', 'Fehlersuche': 'Find the error',
     'Wähle die richtige Antwort.': 'Choose the right answer.', 'Ergänze die Lücke.': 'Fill in the gap.', 'Bilde den Satz.': 'Build the sentence.', 'Finde die Paare.': 'Match the pairs.',
     'Antworten': 'Options', 'Antwort': 'Answer', 'Sonderzeichen': 'Special characters', 'Dein Satz': 'Your sentence',
     '{lv} · Test': '{lv} · Test',
@@ -242,6 +252,22 @@
 
   // English explanations: loaded only for the English interface, right after this script and before app.js.
   // (Switching the language reloads the page.)
+  // Chinese explanations of wrong options and sentence translations (about 220 KB): not needed for the first
+  // screen, so loaded when the first lesson starts (lesson.js). The English interface has its own (above).
+  G.EXTRA_FILES = ['js/data/why.js', 'js/data/sent-zh.js'];
+  var extras = null;
+  G.loadExtras = function (query) {
+    if (lang() === 'en') return Promise.resolve();
+    return extras || (extras = Promise.all(G.EXTRA_FILES.map(function (f) {
+      return new Promise(function (res) {
+        var s = document.createElement('script');
+        s.src = f + (query || '');
+        s.onload = res;
+        s.onerror = function () { extras = null; s.remove(); res(); };   // offline without cache: try again next lesson
+        document.head.appendChild(s);
+      });
+    })));
+  };
   G.EN_FILES = ['js/data/en/b1.js', 'js/data/en/b2.js', 'js/data/en/c1.js', 'js/data/en/words.js'];
   if (lang() === 'en' && document.readyState === 'loading') {
     document.write(G.EN_FILES.map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));

@@ -49,8 +49,8 @@
 
   // ---------- picking ----------
   // difficulty grows lesson by lesson: choice/matching → gap filling & sentence building → translation
-  var STAGE_BONUS = [{ c: 3, m: 2, i: 1, o: 0, u: -2 }, { c: 1, m: 0.5, i: 2.5, o: 2.5, u: 2 }, { c: 0, m: 0, i: 2.5, o: 3, u: 3 }];
-  var RANK = { m: 0, c: 1, i: 2, o: 3, u: 3.2, d: 3.5 };
+  var STAGE_BONUS = [{ c: 3, m: 2, i: 1, o: 0, u: -2, f: -2, p: -2 }, { c: 1, m: 0.5, i: 2.5, o: 2.5, u: 2, f: 2, p: 2 }, { c: 0, m: 0, i: 2.5, o: 3, u: 3, f: 2.5, p: 3 }];
+  var RANK = { m: 0, c: 1, i: 2, f: 2.5, o: 3, u: 3.2, p: 3.4, d: 3.5 };
   function stageOf(unit) { return Math.min(S.unit(unit.id).lessons, 2); }
   function pickForUnit(unit) {
     var ids = unit.ids.slice();
@@ -68,15 +68,15 @@
     });
     scored.sort(function (a, b) { return b.s - a.s; });
     // per-stage mix: how many of each type at most (filled by priority, then topped up freely)
-    var CAPS = [{ c: 4, m: 1, i: 2, o: 1, u: 0 }, { c: 3, m: 1, i: 2, o: 1, u: 2 }, { c: 2, m: 0, i: 2, o: 2, u: 3 }][stageOf(unit)];
-    var size = Math.min(LESSON_SIZE, ids.length), used = { c: 0, m: 0, i: 0, o: 0, u: 0 }, pick = [];
+    var CAPS = [{ c: 4, m: 1, i: 2, o: 1, u: 0, f: 0, p: 0 }, { c: 3, m: 1, i: 2, o: 1, u: 2, f: 1, p: 1 }, { c: 2, m: 0, i: 2, o: 2, u: 3, f: 1, p: 1 }][stageOf(unit)];
+    var size = Math.min(LESSON_SIZE, ids.length), used = { c: 0, m: 0, i: 0, o: 0, u: 0, f: 0, p: 0 }, pick = [];
     scored.forEach(function (x) {
       var t = G.itemIndex[x.id].ex.t;
       if (pick.length < size && used[t] < CAPS[t]) { pick.push(x.id); used[t]++; }
     });
     scored.forEach(function (x) {
       var t = G.itemIndex[x.id].ex.t;
-      if (pick.length < size && pick.indexOf(x.id) < 0 && t !== 'm' && (t !== 'u' || stageOf(unit) > 0)) pick.push(x.id);
+      if (pick.length < size && pick.indexOf(x.id) < 0 && t !== 'm' && (t !== 'u' && t !== 'f' && t !== 'p' || stageOf(unit) > 0)) pick.push(x.id);
     });
     // dictation from the second lesson on, sentences of this unit already answered correctly:
     // one per lesson; in advanced mode one per lesson already passed (up to two)
@@ -95,9 +95,12 @@
   // ---------- lesson state ----------
   var L = null;
 
+  // tests (chapter test, placement test): no grammar tip, a wrong answer is not repeated
+  function testLike() { return !!L && (L.kind === 'test' || L.kind === 'place'); }
   function start(opts) {
     var ids = opts.ids || (opts.unit ? pickForUnit(opts.unit) : []);
     if (!ids.length) return;
+    G.loadExtras();
     L = {
       kind: opts.kind || 'unit',
       unit: opts.unit || null,
@@ -105,6 +108,7 @@
       level: opts.level || null,
       queue: ids.map(function (id) { return { id: id, tries: 0 }; }),
       total: ids.length,
+      queueIds: ids.slice(),
       solved: 0,
       firstOK: 0,
       wrongIds: {},
@@ -176,7 +180,7 @@
         '<button class="icon-btn" data-act="quit" aria-label="' + tr('Lektion beenden') + '">' + ICON.close + '</button>' +
         '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="' + tr('Fortschritt') + '"><i style="width:0"></i></div>' +
         '<div class="count" aria-hidden="true"></div>' +
-        (L.kind === 'test' ? '' : '<button class="icon-btn" data-act="tip" aria-label="' + tr('Grammatik') + '">' + ICON.book + '</button>') +
+        (testLike() ? '' : '<button class="icon-btn" data-act="tip" aria-label="' + tr('Grammatik') + '">' + ICON.book + '</button>') +
       '</div>' +
       '<div class="lesson-body"><div class="q-wrap"></div></div>' +
       '<div class="lesson-foot"><div class="foot-in"></div></div>';
@@ -298,7 +302,7 @@
       G.sound.ok();
     } else {
       L.wrongIds[e.id] = true;
-      if (isMatch || L.kind === 'test') L.solved++;
+      if (isMatch || testLike()) L.solved++;
       else L.queue.push(e);
       G.sound.bad();
     }
@@ -315,7 +319,7 @@
     delete L.wrongIds[e.id];
     L.queue = L.queue.filter(function (q) { return q !== e; });
     // in a test a wrong answer was already counted as done (it is not repeated)
-    if (L.kind !== 'test') L.solved++;
+    if (!testLike()) L.solved++;
     S.save();
     setProgress();
     L.view.reveal(true);
@@ -423,10 +427,18 @@
 
   function answerText(ex) {
     if (ex.t === 'c') return ex.q && ex.q.indexOf('___') >= 0 ? fillGaps(ex.q, ex.o[0]) : ex.o[0];
-    if (ex.t === 'i') return fillGaps(ex.q, arr(ex.a)[0]);
+    if (ex.t === 'i' || ex.t === 'p') return fillGaps(ex.q, arr(ex.a)[0]);
     if (ex.t === 'o' || ex.t === 'd' || ex.t === 'u') return ex.a;
+    if (ex.t === 'f') return fixedSentence(ex, arr(ex.a)[0]);
     if (ex.t === 'm') return ex.pairs.map(function (p) { return p[0] + ' – ' + p[1]; }).join(' · ');
     return '';
+  }
+  // find the error: the sentence with the wrong word replaced (punctuation around it kept)
+  var EDGE = /^([„“"(]*)(.*?)([.,!?;:“”")]*)$/;
+  function fixedSentence(ex, word) {
+    var w = ex.q.split(' '), m = EDGE.exec(w[ex.bad]);
+    w[ex.bad] = m[1] + word + m[3];
+    return w.join(' ');
   }
   function fullSentence(ex) {
     if (ex.t === 'm') return '';
@@ -449,7 +461,7 @@
     return m ? { genre: G.i18n.genre(m[1]), plain: true } : null;
   }
   function kindLabel(ex, unit) {
-    var name = L && L.kind === 'test' ? tr('{lv} · Test', { lv: L.level }) : unit.title;
+    var name = L && L.kind === 'test' ? tr('{lv} · Test', { lv: L.level }) : L && L.kind === 'place' ? tr('Einstufungstest') + ' · ' + unit.ch : unit.title;
     var pp = promptParts(ex.p);
     return '<div class="q-kind">' +
       '<span class="tag tg-u' + G.lvc(unit.level) + '">' + esc(name) + '</span>' +
@@ -460,7 +472,7 @@
   function titleFor(ex, unit) {
     var p = ex.p || (unit && unit.cPrompt && ex.t === 'c' ? unit.cPrompt : '');
     if (p && !promptParts(p)) return tr(p);
-    return tr({ c: 'Wähle die richtige Antwort.', i: 'Ergänze die Lücke.', o: 'Bilde den Satz.', m: 'Finde die Paare.', d: 'Schreib, was du hörst.' }[ex.t]);
+    return tr({ c: 'Wähle die richtige Antwort.', i: 'Ergänze die Lücke.', o: 'Bilde den Satz.', m: 'Finde die Paare.', d: 'Schreib, was du hörst.', f: 'Finde den Fehler und verbessere ihn.', p: 'Ergänze den Text.' }[ex.t]);
   }
   function headHTML(ex, unit, title, zh) {
     return kindLabel(ex, unit) + '<h2 class="q-title">' + esc(title) + (zh ? '<br><span class="zh">' + esc(zh) + '</span>' : '') + '</h2>';
@@ -482,6 +494,8 @@
     var head = headHTML(ex, unit, titleFor(ex, unit), ex.t === 'o' ? ex.zh : '');
     if (ex.t === 'c') return viewChoice(wrap, head, ex);
     if (ex.t === 'i') return viewInput(wrap, head, ex);
+    if (ex.t === 'f') return viewFix(wrap, head, ex);
+    if (ex.t === 'p') return viewText(wrap, head, ex);
     if (ex.t === 'o' && translateMode(entry.id)) {
       head = headHTML(ex, unit, tr('Übersetze ins Deutsche.'), ex.zh);
       return viewTranslate(wrap, head, ex);
@@ -502,7 +516,7 @@
   // Advanced mode: all of them (unit lessons from the third on; elsewhere those built correctly twice).
   function pickTranslations(kind, stage, ids) {
     var out = {};
-    if (kind === 'test' || kind === 'unit' && stage < 2) return out;
+    if (kind === 'test' || kind === 'place' || kind === 'unit' && stage < 2) return out;
     var os = ids.filter(function (id) { return G.itemIndex[id].ex.t === 'o'; });
     var need = kind === 'unit' ? 1 : 2;
     if (hardMode()) {
@@ -845,6 +859,133 @@
     };
   }
 
+  // short text with several gaps: right only when every gap is right; each gap is marked on its own
+  function viewText(wrap, head, ex) {
+    var hints = ex.hints || [];
+    wrap.innerHTML = head +
+      '<div class="sentence ptext" lang="de">' + sentenceHTML(ex.q, function (i) {
+        return fieldLabel('ans-' + i, tr('Lücke {n}', { n: i + 1 })) +
+          '<input id="ans-' + i + '" class="gap-input" type="text" lang="de" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">' +
+          (hints[i] ? ' <span class="hint">(' + esc(hints[i]) + ')</span>' : '');
+      }) + '</div>' +
+      '<div class="keys" aria-label="' + tr('Sonderzeichen') + '">' +
+      UMLAUTS.map(function (c) { return '<button type="button" tabindex="-1" data-k="' + c + '">' + c + '</button>'; }).join('') +
+      '</div>';
+    var inps = Array.prototype.slice.call(wrap.querySelectorAll('.gap-input')), last = inps[0];
+    inps.forEach(function (inp, k) {
+      inp.style.width = (ex.gaps[k].reduce(function (m, a) { return Math.max(m, a.length); }, 4) + 2.5) + 'ch';
+      inp.addEventListener('focus', function () { last = inp; });
+      inp.addEventListener('input', updateCheck);
+      inp.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault(); e.stopPropagation();
+        if (L.answered) next();
+        else if (inps[k + 1]) inps[k + 1].focus();
+        else check();
+      });
+    });
+    function insert(ch) {
+      if (L.answered) return;
+      var inp = last, s = inp.selectionStart != null ? inp.selectionStart : inp.value.length;
+      var en = inp.selectionEnd != null ? inp.selectionEnd : inp.value.length;
+      inp.value = inp.value.slice(0, s) + ch + inp.value.slice(en);
+      inp.focus();
+      inp.setSelectionRange(s + 1, s + 1);
+      updateCheck();
+    }
+    wrap.querySelectorAll('.keys button').forEach(function (b) {
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      b.onclick = function () { insert(b.dataset.k); };
+    });
+    function gapOK(k) {
+      var v = norm(inps[k].value), g = ex.gaps[k];
+      for (var i = 0; i < g.length; i++) if (v === norm(g[i]) || translit(v) === translit(norm(g[i]))) return true;
+      return false;
+    }
+    var marks = [];
+    return {
+      el: wrap,
+      insert: insert,
+      focus: function () { if (window.matchMedia('(hover: hover)').matches) inps[0].focus({ preventScroll: true }); },
+      ready: function () { return inps.every(function (i) { return i.value.trim().length > 0; }); },
+      grade: function () {
+        marks = inps.map(function (_, k) { return gapOK(k); });
+        var n = marks.filter(Boolean).length;
+        return n === inps.length ? { ok: true } : { ok: false, note: tr('{n} von {m} Lücken richtig', { n: n, m: inps.length }) };
+      },
+      reveal: function () { inps.forEach(function (inp, k) { inp.readOnly = true; inp.classList.add(marks[k] ? 'ok' : 'bad'); }); },
+      key: function () { return false; }
+    };
+  }
+
+  // find the error: tap the wrong word, then write it correctly
+  function viewFix(wrap, head, ex) {
+    var words = ex.q.split(' '), answers = arr(ex.a), sel = -1;
+    wrap.innerHTML = head +
+      '<div class="sentence fx" lang="de">' + words.map(function (w, i) {
+        return '<button type="button" class="fx-w" data-i="' + i + '">' + esc(w) + '</button>';
+      }).join(' ') + '</div>' +
+      '<div class="fx-fix" hidden>' + fieldLabel('ans-fix', tr('Verbesserung')) +
+        '<input id="ans-fix" class="gap-input fx-in" type="text" lang="de" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></div>' +
+      '<div class="keys" aria-label="' + tr('Sonderzeichen') + '" hidden>' +
+      UMLAUTS.map(function (c) { return '<button type="button" tabindex="-1" data-k="' + c + '">' + c + '</button>'; }).join('') +
+      '</div>';
+    var inp = wrap.querySelector('.fx-in'), box = wrap.querySelector('.fx-fix'), keys = wrap.querySelector('.keys');
+    function core(w) { return EDGE.exec(w)[2]; }
+    wrap.querySelectorAll('.fx-w').forEach(function (b) {
+      b.onclick = function () {
+        if (L.answered) return;
+        var prev = wrap.querySelector('.fx-w.sel'); if (prev) prev.classList.remove('sel');
+        b.classList.add('sel');
+        sel = +b.dataset.i;
+        box.hidden = false; keys.hidden = false;
+        inp.value = core(words[sel]);
+        inp.focus();
+        inp.select();
+        updateCheck();
+      };
+    });
+    inp.addEventListener('input', updateCheck);
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (L.answered) next(); else check(); }
+    });
+    function insert(ch) {
+      if (L.answered || sel < 0) return;
+      var s = inp.selectionStart != null ? inp.selectionStart : inp.value.length;
+      var en = inp.selectionEnd != null ? inp.selectionEnd : inp.value.length;
+      inp.value = inp.value.slice(0, s) + ch + inp.value.slice(en);
+      inp.focus();
+      inp.setSelectionRange(s + 1, s + 1);
+      updateCheck();
+    }
+    keys.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      b.onclick = function () { insert(b.dataset.k); };
+    });
+    return {
+      el: wrap,
+      insert: insert,
+      focus: function () {},
+      // something chosen and changed
+      ready: function () { return sel >= 0 && inp.value.trim().length > 0 && norm(inp.value) !== norm(core(words[sel])); },
+      grade: function () {
+        if (sel !== ex.bad) return { ok: false };
+        var v = norm(inp.value);
+        for (var i = 0; i < answers.length; i++) if (v === norm(answers[i])) return { ok: true };
+        for (i = 0; i < answers.length; i++) if (translit(v) === translit(norm(answers[i]))) {
+          return { ok: true, note: tr('Schreibweise: {a}', { a: answers[i] }) };
+        }
+        return { ok: false };
+      },
+      reveal: function (ok) {
+        inp.readOnly = true; inp.classList.add(ok ? 'ok' : 'bad');
+        var s = wrap.querySelector('.fx-w.sel'); if (s) s.classList.add(ok ? 'ok' : 'bad');
+        if (!ok) wrap.querySelector('.fx-w[data-i="' + ex.bad + '"]').classList.add('was');
+      },
+      key: function () { return false; }
+    };
+  }
+
   function viewInput(wrap, head, ex) {
     var answers = arr(ex.a);
     var longest = answers.reduce(function (m, a) { return Math.max(m, a.length); }, 4);
@@ -1125,6 +1266,8 @@
     var res = S.finishLesson({ unitId: L.unit && L.unit.id, kind: L.kind, xp: xp, perfect: perfect, ms: ms, level: L.level, score: acc });
     var mastered = L.kind === 'unit' && before < G.need(L.unit) && before + 1 >= G.need(L.unit);
     var isTest = L.kind === 'test', passed = acc >= S.PASS;
+    // placement test: earlier chapters are marked done (app.js); the headline names where to go on
+    var place = L.kind === 'place' && G.onPlacement ? G.onPlacement(L.queueIds, L.wrongIds) : null;
     var mm = Math.floor(ms / 60000), ss = Math.floor(ms / 1000) % 60;
     G.sound.done();
     var foot = root.querySelector('.lesson-foot');
@@ -1133,8 +1276,9 @@
     root.querySelector('.lesson-body').innerHTML =
       '<div class="done-wrap">' +
         '<div class="done-badge' + (isTest && !passed ? ' fail' : '') + '">' + ICON.trophy + '</div>' +
-        '<h2' + (isTest && !passed ? ' class="fail"' : '') + '>' + (isTest ? (passed ? tr('{lv} bestanden!', { lv: L.level }) : tr('Noch nicht bestanden')) : tr(mastered ? 'Einheit gemeistert!' : perfect ? 'Fehlerfrei!' : 'Lektion geschafft!')) + '</h2>' +
+        '<h2' + (isTest && !passed ? ' class="fail"' : '') + '>' + (place ? (place.start ? tr('Weiter mit {ch}', { ch: place.start }) : tr('Alles bestanden!')) : isTest ? (passed ? tr('{lv} bestanden!', { lv: L.level }) : tr('Noch nicht bestanden')) : tr(mastered ? 'Einheit gemeistert!' : perfect ? 'Fehlerfrei!' : 'Lektion geschafft!')) + '</h2>' +
         (isTest && !passed ? '<p class="need">' + tr('ab {p}%', { p: S.PASS }) + '</p>' : '') +
+        (place && place.done.length ? '<p class="need">' + tr('Als erledigt markiert: {list}', { list: place.done.join(', ') }) + '</p>' : '') +
         '<div class="result-cards">' +
           '<div class="rc"><small>' + tr('XP') + '</small><b>' + ICON.bolt + xp + '</b></div>' +
           '<div class="rc acc"><small>' + tr('Genau') + '</small><b>' + ICON.target + acc + '%</b></div>' +
@@ -1232,7 +1376,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var inInput = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
     if (e.key === 'Escape') { e.preventDefault(); askQuit(); return; }
-    if ((e.key === 'h' || e.key === 'H') && !inInput && L.kind !== 'test') { e.preventDefault(); showTip(); return; }
+    if ((e.key === 'h' || e.key === 'H') && !inInput && !testLike()) { e.preventDefault(); showTip(); return; }
     if (e.key === 'Enter') {
       if (inInput) return;
       if (L.finished) { e.preventDefault(); close(); }

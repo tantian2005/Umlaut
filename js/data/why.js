@@ -548,7 +548,7 @@ G.WHY = Object.assign(G.WHY || {}, {"Als Kind ___ ich oft bei meiner Oma.|war":[
 "Bei Fragen ___ sich die Teilnehmer an das Sekretariat zu wenden.|haben":["sind … zu 是被动含义，参与者是主动联系的人。","lassen … zu 不成立。","werden … zu 不成立。"],
 "Der Antrag auf Rücktritt von der Prüfung ___ innerhalb von drei Tagen schriftlich zu stellen.|ist":["hat … zu 是主动含义，申请是被提交的对象。","wird … zu 不成立。","muss 后不能接 zu 不定式。"],
 "Die Zahl der Studierenden stieg von 2 ___ 2,9 Millionen.|auf":["um 表示变化量，后面的 2,9 Millionen 是终值。","bis 不与 von … 搭配表示增长后的终值。","zu 不用于数值增长的终值。"],
-"Die Zahl stieg ___ 900.000, also um fast 50 Prozent.|um":["auf 表示终值，900.000 是增加量。","von 表示起始值。","bis 表示范围终点。"],
+"Die Zahl stieg ___ 900.000, also um fast 50 Prozent.|um":["steigen 表示数值变化时不和 an 连用（ansteigen 是可分动词，不能这样用）。","von 表示起始值。","bis 表示范围终点。"],
 "Die Grafik gibt Auskunft ___ die Entwicklung der Mieten.|über":["von 不与 Auskunft geben 搭配。","auf 不与 Auskunft geben 搭配。","an 不与 Auskunft geben 搭配。"],
 "___ der Grafik geht hervor, dass immer mehr Menschen online einkaufen.|Aus":["Von … geht hervor 不是固定搭配。","Nach 不与 hervorgehen 搭配。","Laut 后接名词，不与 hervorgehen 组合。"],
 "Die Arbeitslosigkeit ging ___ 2015 und 2020 deutlich zurück.|zwischen":["von … und 不成立，von 要配 bis。","seit 不能配 und 表示区间。","bis … und 不成立。"],

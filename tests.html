@@ -88,6 +88,7 @@
     <a class="nav-link" href="#/settings" data-nav="settings">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
       <span data-i18n="Einstellungen">Einstellungen</span>
+      <b class="nav-dot" data-dot="settings" hidden></b>
     </a>
   </nav>
 
@@ -103,7 +104,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div class="statusbar-bg" aria-hidden="true"></div>
 </template>
-<script type="application/json" id="scripts">["js/data/dsl.js","js/data/b1.js","js/data/b2.js","js/data/b1x.js","js/data/b2x.js","js/data/more-b1.js","js/data/more-b2.js","js/data/c1.js","js/data/context.js","js/data/tips-plus.js","js/data/chapters.js","js/data/words.js","js/data/why.js","js/data/c1-plus.js","js/data/c1-more.js","js/data/match-notes.js","js/data/sent-zh.js","js/store.js","js/i18n.js","js/sound.js","js/backup.js","js/lesson.js","js/vocab.js","js/app.js"]</script>
+<script type="application/json" id="scripts">["js/data/dsl.js","js/data/b1.js","js/data/b2.js","js/data/b1x.js","js/data/b2x.js","js/data/more-b1.js","js/data/more-b2.js","js/data/c1.js","js/data/context.js","js/data/tips-plus.js","js/data/chapters.js","js/data/words.js","js/data/c1-plus.js","js/data/c1-more.js","js/data/match-notes.js","js/data/fix.js","js/data/texts.js","js/store.js","js/i18n.js","js/sound.js","js/backup.js","js/lesson.js","js/vocab.js","js/app.js"]</script>
 <div id="report"><div class="in">
   <h1>Umlaut 测试</h1>
   <p class="sum" id="sum">加载中…</p>
@@ -164,6 +165,8 @@
       document.body.appendChild(s);
     });
   }
+  // explanations of wrong options and sentence translations: loaded on the first lesson in the app
+  await G.loadExtras(bust);
   // silent, and dictation always available
   ['speak', 'stop', 'tap', 'ok', 'bad', 'done', 'haptic', 'combo'].forEach(function (k) { if (typeof G.sound[k] === 'function') G.sound[k] = function () {}; });
   G.sound.canSpeak = function () { return true; };
@@ -185,7 +188,7 @@
     byLevel[lv] = (byLevel[lv] || 0) + 1; byType[t] = (byType[t] || 0) + 1;
   });
   var tbl = '<table><tr><th>级别</th><th>题数</th></tr>' + Object.keys(byLevel).sort().map(function (k) { return '<tr><td>' + k + '</td><td>' + byLevel[k] + '</td></tr>'; }).join('') + '</table>';
-  var names = { c: '选择', i: '填空', o: '组句 / 翻译', m: '配对', u: '改写' };
+  var names = { c: '选择', i: '填空', o: '组句 / 翻译', m: '配对', u: '改写', f: '找错', p: '短文填空' };
   var tbl2 = '<table><tr><th>题型</th><th>题数</th></tr>' + Object.keys(byType).map(function (k) { return '<tr><td>' + (names[k] || k) + '</td><td>' + byType[k] + '</td></tr>'; }).join('') + '<tr><td>听写</td><td>' + dict.length + '</td></tr></table>';
   var ov = document.createElement('div'); ov.style.cssText = 'display:flex;gap:40px;flex-wrap:wrap';
   ov.innerHTML = '<div>' + tbl + '</div><div>' + tbl2 + '</div>';
@@ -372,6 +375,91 @@
     row(errs.length ? 'fail' : 'pass', '答对的题按 3 / 10 / 30 / 90 天复习，答错回到错题，每天最多 20 道，旧进度自动升级（16 项）', errs.length || '', errs);
   })();
 
+  section('补签');
+  (function () {
+    var saved = S.exportJSON(), errs = [], today = S.dayKey(), D = function (n) { return S.shiftDay(today, n); };
+    function expect(name, cond) { if (!cond) errs.push(name); }
+    function lesson() { return S.finishLesson({ xp: 10, ms: 0, kind: 'practice' }); }
+    try {
+      S.reset(); var s = S.state.streak;
+      s.count = 6; s.last = D(-1);
+      lesson();
+      expect('连续第 7 天得到 1 次补签', s.count === 7 && s.freeze === 1);
+      s.count = 13; s.last = D(-1); lesson();
+      s.count = 20; s.last = D(-1); lesson();
+      expect('补签最多存 2 次', s.freeze === 2);
+      s.count = 10; s.last = D(-2); s.freeze = 1; s.frozen = [];
+      expect('漏掉一天、有补签：统计里连续天数不断', S.streak() === 10);
+      lesson();
+      expect('漏掉一天：用掉补签，连续天数接着算', s.count === 11 && s.freeze === 0 && s.frozen.indexOf(D(-1)) >= 0);
+      s.count = 10; s.last = D(-3); s.freeze = 1;
+      expect('漏掉两天、只有 1 次补签：连续中断', S.streak() === 0);
+      lesson();
+      expect('漏掉两天、只有 1 次补签：重新从 1 开始，补签保留', s.count === 1 && s.freeze === 1);
+      s.count = 10; s.last = D(-3); s.freeze = 2;
+      lesson();
+      expect('漏掉两天、有 2 次补签：两次都用掉', s.count === 11 && s.freeze === 0);
+      s.count = 0; s.last = null; s.freeze = 0;
+      lesson();
+      expect('第一次学习：连续 1 天', s.count === 1 && !s.freeze);
+    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
+    S.importJSON(saved);
+    row(errs.length ? 'fail' : 'pass', '每连续 7 天送一次补签（最多 2 次），漏掉的天数够用时自动用掉（8 项）', errs.length || '', errs);
+  })();
+
+  section('起点测试');
+  (function () {
+    var saved = S.exportJSON(), errs = [], idx = G.itemIndex;
+    function expect(name, cond) { if (!cond) errs.push(name); }
+    // three questions per chapter, picked like the app does (choice / gap fill)
+    function qs(ch) { return Object.keys(idx).filter(function (id) { var x = idx[id]; return x.unit.ch === ch && (x.ex.t === 'c' || x.ex.t === 'i'); }).slice(0, 3); }
+    var CH = ['B1.1', 'B1.2', 'B2.1', 'B2.2', 'C1.1', 'C1.2'], all = [];
+    CH.forEach(function (c) { all = all.concat(qs(c)); });
+    function lessons(uid) { return S.unit(uid).lessons; }
+    function firstUnit(ch) { return idx[qs(ch)[0]].unit; }
+    try {
+      S.reset();
+      var wrong = {}; wrong[qs('B2.1')[0]] = 1; wrong[qs('B2.1')[1]] = 1;
+      var r = G.onPlacement(all, wrong);
+      expect('B2.1 错 2 题：从 B2.1 开始', r.start === 'B2.1' && r.done.join() === 'B1.1,B1.2');
+      expect('前面章节的单元标为完成', lessons(firstUnit('B1.2').id) === G.need(firstUnit('B1.2')));
+      expect('后面章节不动', lessons(firstUnit('B2.1').id) === 0 && lessons(firstUnit('C1.1').id) === 0);
+      expect('记下做过起点测试，下一课指向 B2.1', S.state.placed && S.state.settings.lastUnit === firstUnit('B2.1').id);
+      S.reset();
+      wrong = {}; wrong[qs('B1.1')[2]] = 1; wrong[qs('C1.1')[0]] = 1;
+      r = G.onPlacement(all, wrong);
+      expect('每章错 1 题仍算通过', r.start === null && r.done.length === 6);
+      S.reset();
+      wrong = {}; wrong[qs('B1.1')[0]] = 1; wrong[qs('B1.1')[1]] = 1;
+      r = G.onPlacement(all, wrong);
+      expect('B1.1 没通过：不标任何单元，从 B1.1 开始', r.start === 'B1.1' && !r.done.length && !Object.keys(S.state.units).length);
+    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
+    S.importJSON(saved);
+    row(errs.length ? 'fail' : 'pass', '每章 3 题、答对 2 题算会，从 B1.1 起连续会的章节标为完成（6 项）', errs.length || '', errs);
+  })();
+
+  section('导出提醒');
+  (function () {
+    var DAY = 86400000, now = Date.now(), saved = S.exportJSON(), errs = [];
+    var KEY = 'umlaut.export.last', had = localStorage.getItem(KEY);
+    function expect(name, cond) { if (!cond) errs.push(name); }
+    try {
+      S.reset(); localStorage.removeItem(KEY);
+      expect('没有学习记录时不提醒', !G.backup.needsExport(now));
+      S.markItem('t:x', true);
+      S.state.days[S.dayKey(new Date(now - 3 * DAY))] = 10;
+      expect('第一次学习不到 7 天时不提醒', !G.backup.needsExport(now));
+      S.state.days[S.dayKey(new Date(now - 9 * DAY))] = 10;
+      expect('从没导出、学习超过 7 天时提醒', G.backup.needsExport(now));
+      G.backup.exported();
+      expect('导出后不再提醒', !G.backup.needsExport(now));
+      expect('导出 8 天后再次提醒', G.backup.needsExport(now + 8 * DAY));
+    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
+    if (had == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, had);
+    S.importJSON(saved);
+    row(errs.length ? 'fail' : 'pass', '没有自动备份时，超过 7 天没导出就在设置上显示红点（5 项）', errs.length || '', errs);
+  })();
+
   // ---------- items answered correctly through the real lesson UI ----------
   // smoke test by default: per unit the first item of each type plus one dictation (~200 items, seconds);
   // the full run (every item, a few minutes) on the button or with ?full
@@ -391,6 +479,15 @@
       var gaps = L.querySelectorAll('.gap-input');
       if (!gaps.length) throw '没有输入框';
       gaps.forEach(function (g, k) { fill(g, parts[k] || parts[0]); });
+    } else if (ex.t === 'p') {
+      var pg = L.querySelectorAll('.gap-input');
+      if (pg.length !== ex.gaps.length) throw '空的数量不对';
+      pg.forEach(function (g, k) { fill(g, ex.gaps[k][0]); });
+    } else if (ex.t === 'f') {
+      var fw = L.querySelector('.fx-w[data-i="' + ex.bad + '"]');
+      if (!fw) throw '找不到错的词';
+      fw.click();
+      fill(L.querySelector('.fx-in'), first(ex));
     } else if (ex.t === 'u') {
       var tu = L.querySelector('.tr-input');
       if (!tu || !L.querySelector('.tf-src')) throw '没有原句或输入框';

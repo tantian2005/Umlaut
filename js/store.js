@@ -10,18 +10,21 @@
   var KNOWN = [0, 3 * DAY, 10 * DAY, 30 * DAY, 90 * DAY];
   var KNOWN_PER_DAY = 20;
   var LESSONS_PER_UNIT = 3;
+  // streak freeze: earned every 7 days in a row, at most 2 kept
+  var FREEZE_EVERY = 7, FREEZE_MAX = 2;
 
   function blank() {
     return {
       v: 1,
       xp: 0,
       days: {},          // 'YYYY-MM-DD' -> xp
-      streak: { count: 0, last: null, best: 0 },
+      streak: { count: 0, last: null, best: 0, freeze: 0, frozen: [] },  // frozen: days covered by a freeze
       units: {},         // unitId -> { lessons, perfect }
       tests: {},         // chapter -> best score %
       words: {},         // vocabulary lemma -> times met in an answered exercise
       items: {},         // itemId -> { c, w, box, due, last, k, kd }  (k/kd: memory review step and due time)
       review: { day: null, n: 0 },  // memory reviews done today (daily cap)
+      placed: false,     // placement test taken
       totals: { answered: 0, correct: 0, lessons: 0, ms: 0 },
       settings: {
         goal: 20, hard: false, sound: true, tts: true, autoSpeak: true, haptic: true, reviewBadge: true, theme: 'auto',
@@ -40,6 +43,13 @@
     var d = new Date(+p[0], +p[1] - 1, +p[2]);
     d.setDate(d.getDate() + n);
     return dayKey(d);
+  }
+
+  function keyTime(key) { var p = key.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).getTime(); }
+  // whole days strictly between two day keys (yesterday -> today: 0)
+  function missedDays(from, to) {
+    if (!from) return 0;
+    return Math.max(0, Math.round((keyTime(to) - keyTime(from)) / DAY) - 1);
   }
 
   function merge(base, saved) {
@@ -99,11 +109,15 @@
 
     todayXP: function () { return state.days[dayKey()] || 0; },
 
+    // a streak survives missed days while there are enough freezes for them (used at the next lesson)
     streak: function () {
       var s = state.streak, t = dayKey();
       if (s.last === t || s.last === shiftDay(t, -1)) return s.count;
-      return 0;
+      var miss = missedDays(s.last, t);
+      return miss > 0 && miss <= (s.freeze || 0) ? s.count : 0;
     },
+    freezes: function () { return state.streak.freeze || 0; },
+    FREEZE_EVERY: FREEZE_EVERY, FREEZE_MAX: FREEZE_MAX,
     streakActiveToday: function () { return state.streak.last === dayKey(); },
 
     unit: function (id) {
@@ -198,10 +212,19 @@
       var extended = false;
       var s = state.streak;
       if (s.last !== t) {
-        s.count = (s.last === shiftDay(t, -1)) ? s.count + 1 : 1;
+        var miss = s.last ? missedDays(s.last, t) : 0;
+        if (s.last === shiftDay(t, -1)) s.count++;
+        else if (miss > 0 && miss <= (s.freeze || 0)) {
+          // freezes cover the missed days (they keep the streak but do not count as study days)
+          s.freeze -= miss;
+          s.frozen = (s.frozen || []).concat(Array.apply(null, Array(miss)).map(function (_, i) { return shiftDay(s.last, i + 1); })).slice(-30);
+          s.count++;
+        } else s.count = 1;
         s.last = t;
         extended = true;
         if (s.count > (s.best || 0)) s.best = s.count;
+        // every 7 days in a row earn a freeze (at most 2 kept)
+        if (s.count % FREEZE_EVERY === 0) s.freeze = Math.min(FREEZE_MAX, (s.freeze || 0) + 1);
       }
       if (r.kind === 'test' && r.level) {
         state.tests[r.level] = Math.max(state.tests[r.level] || 0, r.score || 0);
@@ -213,6 +236,16 @@
       }
       save(); emit();
       return { extended: extended, streak: s.count };
+    },
+
+    // placement test: mark units as done (lessons raised to what the unit needs; never lowered)
+    placeUnits: function (need) {
+      for (var id in need) {
+        var u = state.units[id] || (state.units[id] = { lessons: 0, perfect: 0 });
+        if (u.lessons < need[id]) u.lessons = need[id];
+      }
+      state.placed = true;
+      save(); emit();
     },
 
     markWords: function (ids) {

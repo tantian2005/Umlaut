@@ -74,7 +74,7 @@ G.SENT_ZH = Object.assign(G.SENT_ZH || {}, {
 "Wenn ich nächste Woche in Berlin bin, möchte ich dich gern treffen. Hast du am Dienstagabend Zeit?": "我下周去柏林时，很想和你见一面。你周二晚上有空吗？",
 "Das ist der Mann, der mir geholfen hat.": "这就是帮助过我的那个男人。",
 "Das ist der Mann, den ich gestern gesehen habe.": "这就是我昨天看到的那个男人。",
-"Das ist die Frau, der ich das Buch gegeben habe.": "这就是我把书给了她的那个女人。",
+"Das ist die Frau, der ich das Buch gegeben habe.": "这就是我把书给她的那位女士。",
 "Die Kinder, denen wir geholfen haben, waren sehr dankbar.": "我们帮助过的那些孩子非常感激。",
 "Das Auto, das ich gekauft habe, ist rot.": "我买的那辆车是红色的。",
 "Die Stadt, in der ich wohne, ist sehr schön.": "我住的城市非常漂亮。",
