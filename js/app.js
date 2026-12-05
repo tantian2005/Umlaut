@@ -345,6 +345,42 @@
     G.lesson.start({ kind: 'test', level: lv, ids: G.shuffle(picks.slice(0, TEST_SIZE)) });
   }
 
+  // ---------- placement test ----------
+  // 3 questions per chapter (choice and gap fill, each from a different unit), easiest chapter first.
+  // A chapter counts as known with 2 of 3 right; chapters known in a row from B1.1 on are marked done.
+  var PLACE_PER = 3, PLACE_OK = 2;
+  function placementOffered() {
+    return !S.state.placed && !units.some(function (u) { return S.unit(u.id).lessons > 0; });
+  }
+  function startPlacement() {
+    var ids = [];
+    chapters.forEach(function (c) {
+      G.shuffle(c.units.slice()).slice(0, PLACE_PER).forEach(function (u) {
+        var pool = u.ids.filter(function (id) { var t = itemIndex[id].ex.t; return t === 'c' || t === 'i'; });
+        if (pool.length) ids.push(G.shuffle(pool)[0]);
+      });
+    });
+    if (ids.length) G.lesson.start({ kind: 'place', ids: ids });
+  }
+  G.onPlacement = function (ids, wrong) {
+    var right = {}, asked = {};
+    ids.forEach(function (id) {
+      var ch = itemIndex[id].unit.ch;
+      asked[ch] = (asked[ch] || 0) + 1;
+      if (!wrong[id]) right[ch] = (right[ch] || 0) + 1;
+    });
+    var done = [], start = null, need = {};
+    for (var i = 0; i < chapters.length; i++) {
+      var c = chapters[i];
+      if (asked[c.id] && (right[c.id] || 0) >= Math.min(PLACE_OK, asked[c.id])) done.push(c.id);
+      else { start = c.id; break; }
+    }
+    done.forEach(function (id) { chapterById[id].units.forEach(function (u) { need[u.id] = G.need(u); }); });
+    S.placeUnits(need);
+    if (start) S.set('lastUnit', chapterById[start].units[0].id);
+    return { done: done, start: start };
+  };
+
   // mistakes first, then items that are due again to stay in memory
   function startReview() {
     var ids = dueMistakes().slice(0, 10);
@@ -476,7 +512,11 @@
         '<div class="node-label">' + t('{lv}-Test', { lv: lv }) + (score ? ' · ' + score + '%' : '') + '</div></div>';
       html += '</div></section>';
     });
+    if (placementOffered()) html = '<div class="card place-card"><div class="grow"><h3>' + t('Einstufungstest') + '</h3>' +
+      '<p>' + t('{n} Fragen. Was du schon kannst, wird übersprungen.', { n: PLACE_PER * chapters.length }) + '</p></div>' +
+      '<button class="btn small" data-act="place">' + t('Start') + '</button></div>' + html;
     view.innerHTML = '<div>' + html + '</div>';
+    var pl = view.querySelector('[data-act="place"]'); if (pl) pl.onclick = startPlacement;
     view.querySelectorAll('[data-test]').forEach(function (b) {
       b.onclick = function () { testSheet(b.dataset.test); };
     });

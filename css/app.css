@@ -578,6 +578,11 @@ button.row:hover { border-color: var(--line-strong); }
 .empty { text-align: center; padding: 40px 20px; color: var(--ink-3); }
 .empty svg { width: 64px; height: 64px; margin: 0 auto 10px; fill: var(--ok); }
 
+.place-card { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+.place-card .grow { flex: 1; min-width: 0; }
+.place-card h3 { margin-bottom: 4px; }
+.place-card p { margin: 0; color: var(--ink-2); font-size: 14px; }
+
 /* ============ Stats ============ */
 .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
 .stat {

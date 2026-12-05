@@ -95,6 +95,8 @@
   // ---------- lesson state ----------
   var L = null;
 
+  // tests (chapter test, placement test): no grammar tip, a wrong answer is not repeated
+  function testLike() { return !!L && (L.kind === 'test' || L.kind === 'place'); }
   function start(opts) {
     var ids = opts.ids || (opts.unit ? pickForUnit(opts.unit) : []);
     if (!ids.length) return;
@@ -105,6 +107,7 @@
       level: opts.level || null,
       queue: ids.map(function (id) { return { id: id, tries: 0 }; }),
       total: ids.length,
+      queueIds: ids.slice(),
       solved: 0,
       firstOK: 0,
       wrongIds: {},
@@ -176,7 +179,7 @@
         '<button class="icon-btn" data-act="quit" aria-label="' + tr('Lektion beenden') + '">' + ICON.close + '</button>' +
         '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="' + tr('Fortschritt') + '"><i style="width:0"></i></div>' +
         '<div class="count" aria-hidden="true"></div>' +
-        (L.kind === 'test' ? '' : '<button class="icon-btn" data-act="tip" aria-label="' + tr('Grammatik') + '">' + ICON.book + '</button>') +
+        (testLike() ? '' : '<button class="icon-btn" data-act="tip" aria-label="' + tr('Grammatik') + '">' + ICON.book + '</button>') +
       '</div>' +
       '<div class="lesson-body"><div class="q-wrap"></div></div>' +
       '<div class="lesson-foot"><div class="foot-in"></div></div>';
@@ -298,7 +301,7 @@
       G.sound.ok();
     } else {
       L.wrongIds[e.id] = true;
-      if (isMatch || L.kind === 'test') L.solved++;
+      if (isMatch || testLike()) L.solved++;
       else L.queue.push(e);
       G.sound.bad();
     }
@@ -315,7 +318,7 @@
     delete L.wrongIds[e.id];
     L.queue = L.queue.filter(function (q) { return q !== e; });
     // in a test a wrong answer was already counted as done (it is not repeated)
-    if (L.kind !== 'test') L.solved++;
+    if (!testLike()) L.solved++;
     S.save();
     setProgress();
     L.view.reveal(true);
@@ -449,7 +452,7 @@
     return m ? { genre: G.i18n.genre(m[1]), plain: true } : null;
   }
   function kindLabel(ex, unit) {
-    var name = L && L.kind === 'test' ? tr('{lv} · Test', { lv: L.level }) : unit.title;
+    var name = L && L.kind === 'test' ? tr('{lv} · Test', { lv: L.level }) : L && L.kind === 'place' ? tr('Einstufungstest') + ' · ' + unit.ch : unit.title;
     var pp = promptParts(ex.p);
     return '<div class="q-kind">' +
       '<span class="tag tg-u' + G.lvc(unit.level) + '">' + esc(name) + '</span>' +
@@ -502,7 +505,7 @@
   // Advanced mode: all of them (unit lessons from the third on; elsewhere those built correctly twice).
   function pickTranslations(kind, stage, ids) {
     var out = {};
-    if (kind === 'test' || kind === 'unit' && stage < 2) return out;
+    if (kind === 'test' || kind === 'place' || kind === 'unit' && stage < 2) return out;
     var os = ids.filter(function (id) { return G.itemIndex[id].ex.t === 'o'; });
     var need = kind === 'unit' ? 1 : 2;
     if (hardMode()) {
@@ -1125,6 +1128,8 @@
     var res = S.finishLesson({ unitId: L.unit && L.unit.id, kind: L.kind, xp: xp, perfect: perfect, ms: ms, level: L.level, score: acc });
     var mastered = L.kind === 'unit' && before < G.need(L.unit) && before + 1 >= G.need(L.unit);
     var isTest = L.kind === 'test', passed = acc >= S.PASS;
+    // placement test: earlier chapters are marked done (app.js); the headline names where to go on
+    var place = L.kind === 'place' && G.onPlacement ? G.onPlacement(L.queueIds, L.wrongIds) : null;
     var mm = Math.floor(ms / 60000), ss = Math.floor(ms / 1000) % 60;
     G.sound.done();
     var foot = root.querySelector('.lesson-foot');
@@ -1133,8 +1138,9 @@
     root.querySelector('.lesson-body').innerHTML =
       '<div class="done-wrap">' +
         '<div class="done-badge' + (isTest && !passed ? ' fail' : '') + '">' + ICON.trophy + '</div>' +
-        '<h2' + (isTest && !passed ? ' class="fail"' : '') + '>' + (isTest ? (passed ? tr('{lv} bestanden!', { lv: L.level }) : tr('Noch nicht bestanden')) : tr(mastered ? 'Einheit gemeistert!' : perfect ? 'Fehlerfrei!' : 'Lektion geschafft!')) + '</h2>' +
+        '<h2' + (isTest && !passed ? ' class="fail"' : '') + '>' + (place ? (place.start ? tr('Weiter mit {ch}', { ch: place.start }) : tr('Alles bestanden!')) : isTest ? (passed ? tr('{lv} bestanden!', { lv: L.level }) : tr('Noch nicht bestanden')) : tr(mastered ? 'Einheit gemeistert!' : perfect ? 'Fehlerfrei!' : 'Lektion geschafft!')) + '</h2>' +
         (isTest && !passed ? '<p class="need">' + tr('ab {p}%', { p: S.PASS }) + '</p>' : '') +
+        (place && place.done.length ? '<p class="need">' + tr('Als erledigt markiert: {list}', { list: place.done.join(', ') }) + '</p>' : '') +
         '<div class="result-cards">' +
           '<div class="rc"><small>' + tr('XP') + '</small><b>' + ICON.bolt + xp + '</b></div>' +
           '<div class="rc acc"><small>' + tr('Genau') + '</small><b>' + ICON.target + acc + '%</b></div>' +
@@ -1232,7 +1238,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var inInput = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
     if (e.key === 'Escape') { e.preventDefault(); askQuit(); return; }
-    if ((e.key === 'h' || e.key === 'H') && !inInput && L.kind !== 'test') { e.preventDefault(); showTip(); return; }
+    if ((e.key === 'h' || e.key === 'H') && !inInput && !testLike()) { e.preventDefault(); showTip(); return; }
     if (e.key === 'Enter') {
       if (inInput) return;
       if (L.finished) { e.preventDefault(); close(); }

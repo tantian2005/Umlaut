@@ -405,6 +405,37 @@
     row(errs.length ? 'fail' : 'pass', '每连续 7 天送一次补签（最多 2 次），漏掉的天数够用时自动用掉（8 项）', errs.length || '', errs);
   })();
 
+  section('起点测试');
+  (function () {
+    var saved = S.exportJSON(), errs = [], idx = G.itemIndex;
+    function expect(name, cond) { if (!cond) errs.push(name); }
+    // three questions per chapter, picked like the app does (choice / gap fill)
+    function qs(ch) { return Object.keys(idx).filter(function (id) { var x = idx[id]; return x.unit.ch === ch && (x.ex.t === 'c' || x.ex.t === 'i'); }).slice(0, 3); }
+    var CH = ['B1.1', 'B1.2', 'B2.1', 'B2.2', 'C1.1', 'C1.2'], all = [];
+    CH.forEach(function (c) { all = all.concat(qs(c)); });
+    function lessons(uid) { return S.unit(uid).lessons; }
+    function firstUnit(ch) { return idx[qs(ch)[0]].unit; }
+    try {
+      S.reset();
+      var wrong = {}; wrong[qs('B2.1')[0]] = 1; wrong[qs('B2.1')[1]] = 1;
+      var r = G.onPlacement(all, wrong);
+      expect('B2.1 错 2 题：从 B2.1 开始', r.start === 'B2.1' && r.done.join() === 'B1.1,B1.2');
+      expect('前面章节的单元标为完成', lessons(firstUnit('B1.2').id) === G.need(firstUnit('B1.2')));
+      expect('后面章节不动', lessons(firstUnit('B2.1').id) === 0 && lessons(firstUnit('C1.1').id) === 0);
+      expect('记下做过起点测试，下一课指向 B2.1', S.state.placed && S.state.settings.lastUnit === firstUnit('B2.1').id);
+      S.reset();
+      wrong = {}; wrong[qs('B1.1')[2]] = 1; wrong[qs('C1.1')[0]] = 1;
+      r = G.onPlacement(all, wrong);
+      expect('每章错 1 题仍算通过', r.start === null && r.done.length === 6);
+      S.reset();
+      wrong = {}; wrong[qs('B1.1')[0]] = 1; wrong[qs('B1.1')[1]] = 1;
+      r = G.onPlacement(all, wrong);
+      expect('B1.1 没通过：不标任何单元，从 B1.1 开始', r.start === 'B1.1' && !r.done.length && !Object.keys(S.state.units).length);
+    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
+    S.importJSON(saved);
+    row(errs.length ? 'fail' : 'pass', '每章 3 题、答对 2 题算会，从 B1.1 起连续会的章节标为完成（6 项）', errs.length || '', errs);
+  })();
+
   section('导出提醒');
   (function () {
     var DAY = 86400000, now = Date.now(), saved = S.exportJSON(), errs = [];

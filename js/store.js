@@ -24,6 +24,7 @@
       words: {},         // vocabulary lemma -> times met in an answered exercise
       items: {},         // itemId -> { c, w, box, due, last, k, kd }  (k/kd: memory review step and due time)
       review: { day: null, n: 0 },  // memory reviews done today (daily cap)
+      placed: false,     // placement test taken
       totals: { answered: 0, correct: 0, lessons: 0, ms: 0 },
       settings: {
         goal: 20, hard: false, sound: true, tts: true, autoSpeak: true, haptic: true, reviewBadge: true, theme: 'auto',
@@ -235,6 +236,16 @@
       }
       save(); emit();
       return { extended: extended, streak: s.count };
+    },
+
+    // placement test: mark units as done (lessons raised to what the unit needs; never lowered)
+    placeUnits: function (need) {
+      for (var id in need) {
+        var u = state.units[id] || (state.units[id] = { lessons: 0, perfect: 0 });
+        if (u.lessons < need[id]) u.lessons = need[id];
+      }
+      state.placed = true;
+      save(); emit();
     },
 
     markWords: function (ids) {
