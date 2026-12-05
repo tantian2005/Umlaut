@@ -242,7 +242,7 @@ m Ersatzform ↔ Bedeutung | ist zu erledigen=muss erledigt werden;lässt sich e
       '<div class="note">20 % → 25 %：上升了 5 个<b>百分点</b>（Prozentpunkte），而不是 5 %。</div>',
     ex: D.parse(`
 c Die Zahl der Studierenden stieg von 2 ___ 2,9 Millionen. | auf | um | bis | zu # 终值 → von … auf。
-c Die Zahl stieg ___ 900.000, also um fast 50 Prozent. | um | auf | von | bis # 变化量 → um。
+c Die Zahl stieg ___ 900.000, also um fast 50 Prozent. | um | an | von | bis # 变化量 → um（后面的 um fast 50 Prozent 也说明 900.000 是增加量）。
 c Die Grafik gibt Auskunft ___ die Entwicklung der Mieten. | über | von | auf | an # Auskunft geben über + Akk。
 c ___ der Grafik geht hervor, dass immer mehr Menschen online einkaufen. | Aus | Von | Nach | Laut # aus … geht hervor。
 i Der Anteil der Frauen ___ den Studierenden liegt bei 51 Prozent. | an # der Anteil an + Dat。
