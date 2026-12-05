@@ -147,4 +147,19 @@ f Es regnete den ganzen Tag, [weil] blieben wir zu Hause. | deshalb;daher;desweg
   add('b2-partikeln', `
 f Was ist [mal] hier los? Warum schreien alle so? | denn | 这里到底怎么了？为什么大家都在喊？ | What's going on here? Why is everyone shouting? # 疑问句里表示惊讶、关心用 denn；mal 用于缓和请求和命令。 ~ In questions, surprise or concern is expressed with denn; mal softens requests and commands.
 `);
+  add('b1-praeteritum', `
+f Ich [habe] heute schon um sechs Uhr aufgestanden. | bin | 我今天六点就起床了。 | I got up at six o'clock today. # aufstehen 表示状态改变（从躺到站），完成时用 sein：ich bin aufgestanden。 ~ aufstehen is a change of state (from lying to standing), so the Perfekt uses sein: ich bin aufgestanden.
+`);
+  add('b1-adjektiv', `
+f Wir wohnen in einem [große] Haus mit Garten. | großen | 我们住在一栋带花园的大房子里。 | We live in a big house with a garden. # in + 第三格（位置），einem 之后形容词词尾 -en：in einem großen Haus。 ~ in + dative (position); after einem the adjective ending is -en: in einem großen Haus.
+`);
+  add('b1-relativ', `
+f Die Kinder, [die] ich Bücher geschenkt habe, haben sich sehr gefreut. | denen | 我送了书的那些孩子非常高兴。 | The children I gave books to were very happy. # schenken + 第三格（送给谁），复数第三格关系代词是 denen。 ~ schenken takes a dative (to whom); the dative plural relative pronoun is denen.
+`);
+  add('b2-adjpraep', `
+f Viele Eltern sind besorgt [über] die Zukunft ihrer Kinder. | um | 很多父母为孩子的未来担忧。 | Many parents are worried about their children's future. # besorgt um + 第四格（为……担忧）。 ~ besorgt um + accusative (worried about).
+`);
+  add('b2-k1', `
+f Die Sprecherin sagte, die Firma [wird] im nächsten Jahr 300 Stellen abbauen. | werde | 女发言人说，公司明年将裁减 300 个职位。 | The spokeswoman said the company would cut 300 jobs next year. # 转述将来的事用第一虚拟式 werde，直陈式 wird 不用于间接引语。 ~ Reported future uses Konjunktiv I werde; the indicative wird is not used in reported speech.
+`);
 })();
