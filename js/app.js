@@ -434,6 +434,8 @@
     var badge = document.querySelector('[data-badge="review"]');
     badge.hidden = !due || S.state.settings.reviewBadge === false;
     badge.textContent = due > 99 ? '99+' : due;
+    var dot = document.querySelector('[data-dot="settings"]');
+    if (dot) dot.hidden = !G.backup.needsExport();
   }
   function progressRow(lv, done, total, level) {
     return '<div class="goal-line"><span class="tag' + lvc(level || lv) + '">' + lv + '</span><div class="meter ok"><i style="width:' + (100 * done / total) + '%"></i></div><b>' + done + ' / ' + total + '</b></div>';
@@ -616,7 +618,62 @@
       '<div class="card" style="margin-top:16px"><h3>' + t('Einheiten') + '</h3><div class="prog-list">' +
         chapters.map(function (c) { return progressRow(c.id, c.units.filter(function (u) { return unitState(u) === 'done'; }).length, c.units.length, c.level); }).join('') +
       '</div></div>' +
+      weakHTML() +
       '</div>';
+    view.querySelectorAll('[data-weak]').forEach(function (b) { b.onclick = function () { startWeak(unitById[b.dataset.weak]); }; });
+  }
+
+  // ---------- weak spots (stats page): accuracy by question type and by unit ----------
+  // From the first-try counts kept per item (c / w). A unit needs WEAK_MIN answers before it can be listed.
+  var TYPE_NAMES = { c: 'Auswahl', i: 'Lückentext', o: 'Satzbau und Übersetzung', m: 'Zuordnen', u: 'Umformung', d: 'Diktat' };
+  var TYPE_ORDER = ['c', 'i', 'o', 'u', 'm', 'd'];
+  var WEAK_MIN = 8, WEAK_SHOW = 3, WEAK_SIZE = 10;
+  function accuracyStats() {
+    var byUnit = {}, byType = {};
+    Object.keys(S.state.items).forEach(function (id) {
+      var info = itemIndex[id], it = S.state.items[id], n = (it.c || 0) + (it.w || 0);
+      if (!info || !n) return;
+      var u = byUnit[info.unit.id] || (byUnit[info.unit.id] = { unit: info.unit, c: 0, n: 0 });
+      var y = byType[info.ex.t] || (byType[info.ex.t] = { t: info.ex.t, c: 0, n: 0 });
+      u.c += it.c || 0; u.n += n; y.c += it.c || 0; y.n += n;
+    });
+    var types = TYPE_ORDER.filter(function (k) { return byType[k]; }).map(function (k) { return byType[k]; });
+    var weak = Object.keys(byUnit).map(function (k) { return byUnit[k]; })
+      .filter(function (u) { return u.n >= WEAK_MIN && u.c < u.n; })
+      .sort(function (a, b) { return a.c / a.n - b.c / b.n || b.n - a.n; })
+      .slice(0, WEAK_SHOW);
+    return { types: types, weak: weak };
+  }
+  function accClass(p) { return p >= 85 ? 'ok' : p >= 65 ? 'mid' : 'low'; }
+  function weakHTML() {
+    var a = accuracyStats();
+    if (!a.types.length) return '';
+    return '<div class="card weak-card" style="margin-top:16px"><h3>' + t('Schwachstellen') + '</h3>' +
+      '<div class="acc-list">' + a.types.map(function (y) {
+        var p = Math.round(100 * y.c / y.n);
+        return '<div class="goal-line"><span class="acc-name">' + t(TYPE_NAMES[y.t] || y.t) + '</span>' +
+          '<div class="meter ' + accClass(p) + '"><i style="width:' + p + '%"></i></div><b>' + p + '%</b></div>';
+      }).join('') + '</div>' +
+      (a.weak.length ? '<h4>' + t('Schwächste Einheiten') + '</h4><div class="list">' + a.weak.map(function (w) {
+        var p = Math.round(100 * w.c / w.n), u = w.unit;
+        return '<button class="row" data-weak="' + u.id + '"><span class="tag' + lvc(u.level) + '">' + u.ch + '</span>' +
+          '<span class="grow"><span class="t" lang="de">' + esc(u.title) + '</span><div class="mini-meter ' + accClass(p) + '"><i style="width:' + p + '%"></i></div></span>' +
+          '<span class="pct">' + p + '%</span>' + PR_ICON.go + '</button>';
+      }).join('') + '</div>' : '') +
+    '</div>';
+  }
+  // 10 items from one unit: the most often missed first, then ones never answered right, then the rest
+  function startWeak(u) {
+    if (!u) return;
+    var ids = u.ids.filter(function (id) { return itemIndex[id].ex.t !== 'm'; });
+    function miss(id) { var it = S.item(id); return it ? (it.w || 0) - (it.c || 0) / 2 + (it.box > 0 ? 2 : 0) : -1; }
+    var missed = G.shuffle(ids.filter(function (id) { var it = S.item(id); return it && it.w > 0; }))
+      .sort(function (a, b) { return miss(b) - miss(a); });
+    var pick = missed.slice(0, 6);
+    G.shuffle(ids.filter(function (id) { var it = S.item(id); return !it || !it.c; }))
+      .concat(G.shuffle(ids.slice()))
+      .forEach(function (id) { if (pick.length < WEAK_SIZE && pick.indexOf(id) < 0) pick.push(id); });
+    if (pick.length) G.lesson.start({ kind: 'practice', ids: G.shuffle(pick) });
   }
   // GitHub-style year calendar: one column per week (Mon–Sun), colour by XP relative to the daily goal
   var MONTHS = { en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], zh: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'] };
@@ -769,7 +826,7 @@
       '<h2 class="section-title">' + t('Daten') + ' <button class="info" data-tip="' + t('Fortschritt wird nur in diesem Browser gespeichert. Mit Export/Import auf ein anderes Gerät übertragen.') + '" aria-label="' + t('Info: Fortschritt wird nur in diesem Browser gespeichert') + '">i</button></h2>' +
       backupRow() +
       '<div class="btn-row">' +
-        '<button class="btn ghost small" data-act="export">' + t('Exportieren') + '</button>' +
+        '<button class="btn ghost small' + (G.backup.needsExport() ? ' has-dot' : '') + '" data-act="export">' + t('Exportieren') + '</button>' +
         '<button class="btn ghost small" data-act="import">' + t('Importieren') + '</button>' +
         '<input type="file" accept="application/json,.json" hidden data-file>' +
       '</div>' +
@@ -808,7 +865,7 @@
       shareFile(file, name, json);
     };
     function shareFile(f, name, json) {
-      return navigator.share({ files: [f] }).catch(function (e) { if (!e || e.name !== 'AbortError') download(name, json); });
+      return navigator.share({ files: [f] }).then(function () { G.backup.exported(); refresh(); }, function (e) { if (!e || e.name !== 'AbortError') download(name, json); });
     }
     function download(name, json) {
       var a = document.createElement('a');
@@ -816,6 +873,7 @@
       a.download = name;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      G.backup.exported(); refresh();
     }
     var bk = view.querySelector('[data-backup]');
     if (bk) bk.onclick = function () {

@@ -8,6 +8,8 @@
   var supported = 'showSaveFilePicker' in window && 'indexedDB' in window;
   var handle = null, perm = 'none', dirty = false, busy = false, listeners = [];
   var LAST = 'umlaut.backup.last', EVERY = 5 * 60 * 1000;
+  // without automatic backup (iPhone, iPad, Safari, Firefox): remind to export after a week (red dot on Settings)
+  var EXPORTED = 'umlaut.export.last', REMIND = 7 * 24 * 3600 * 1000;
 
   function db(mode, fn) {
     return new Promise(function (res, rej) {
@@ -23,6 +25,21 @@
   }
   function emit() { listeners.forEach(function (f) { try { f(); } catch (e) {} }); }
   function last() { try { return +localStorage.getItem(LAST) || 0; } catch (e) { return 0; } }
+  function lastExport() { try { return +localStorage.getItem(EXPORTED) || 0; } catch (e) { return 0; } }
+  function exported() { try { localStorage.setItem(EXPORTED, String(Date.now())); } catch (e) {} emit(); }
+  // counted from the last export, or from the first study day for someone who never exported
+  function needsExport(now) {
+    var st = S.state;
+    if (!st.totals.answered || (handle && perm === 'granted')) return false;
+    var since = lastExport();
+    if (!since) {
+      var first = Object.keys(st.days || {}).sort()[0];
+      if (!first) return false;
+      var p = first.split('-');
+      since = new Date(+p[0], +p[1] - 1, +p[2]).getTime();
+    }
+    return (now || Date.now()) - since > REMIND;
+  }
 
   function write() {
     if (!handle || perm !== 'granted' || busy) return Promise.resolve(false);
@@ -75,6 +92,7 @@
     supported: supported,
     status: function () { return { on: !!handle, perm: perm, last: last(), name: handle && handle.name }; },
     choose: choose, resume: resume, stop: stop, now: write,
+    exported: exported, needsExport: needsExport,
     onChange: function (f) { listeners.push(f); }
   };
 })();

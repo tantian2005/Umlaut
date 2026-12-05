@@ -88,6 +88,7 @@
     <a class="nav-link" href="#/settings" data-nav="settings">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
       <span data-i18n="Einstellungen">Einstellungen</span>
+      <b class="nav-dot" data-dot="settings" hidden></b>
     </a>
   </nav>
 
@@ -370,6 +371,28 @@
     Date.now = realNow;
     S.importJSON(saved);
     row(errs.length ? 'fail' : 'pass', '答对的题按 3 / 10 / 30 / 90 天复习，答错回到错题，每天最多 20 道，旧进度自动升级（16 项）', errs.length || '', errs);
+  })();
+
+  section('导出提醒');
+  (function () {
+    var DAY = 86400000, now = Date.now(), saved = S.exportJSON(), errs = [];
+    var KEY = 'umlaut.export.last', had = localStorage.getItem(KEY);
+    function expect(name, cond) { if (!cond) errs.push(name); }
+    try {
+      S.reset(); localStorage.removeItem(KEY);
+      expect('没有学习记录时不提醒', !G.backup.needsExport(now));
+      S.markItem('t:x', true);
+      S.state.days[S.dayKey(new Date(now - 3 * DAY))] = 10;
+      expect('第一次学习不到 7 天时不提醒', !G.backup.needsExport(now));
+      S.state.days[S.dayKey(new Date(now - 9 * DAY))] = 10;
+      expect('从没导出、学习超过 7 天时提醒', G.backup.needsExport(now));
+      G.backup.exported();
+      expect('导出后不再提醒', !G.backup.needsExport(now));
+      expect('导出 8 天后再次提醒', G.backup.needsExport(now + 8 * DAY));
+    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
+    if (had == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, had);
+    S.importJSON(saved);
+    row(errs.length ? 'fail' : 'pass', '没有自动备份时，超过 7 天没导出就在设置上显示红点（5 项）', errs.length || '', errs);
   })();
 
   // ---------- items answered correctly through the real lesson UI ----------

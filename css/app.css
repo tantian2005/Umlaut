@@ -179,6 +179,13 @@ button, a, img, .tile, .opt, .node, .nav-link, .chip, label.sw-row {
   border-radius: 11px; background: var(--bad); color: #fff;
   font-size: 12px; display: grid; place-items: center;
 }
+.nav-dot, .btn.has-dot::after {
+  width: 10px; height: 10px; border-radius: 50%; background: var(--bad);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.nav-dot { margin-left: auto; margin-right: 6px; box-shadow: 0 0 0 2px var(--bg); }
+.btn.has-dot { position: relative; overflow: visible; }
+.btn.has-dot::after { content: ""; position: absolute; top: -3px; right: -3px; }
 .view { grid-area: main; padding: 28px 24px 120px; outline: none; min-width: 0; }
 .view > * { max-width: 620px; margin-left: auto; margin-right: auto; }
 .view.enter > * { animation: viewin .26s cubic-bezier(.2,.8,.3,1) both; }
@@ -199,6 +206,7 @@ button, a, img, .tile, .opt, .node, .nav-link, .chip, label.sw-row {
   .brand { padding: 6px 0 22px; }
   .nav-link { padding: 12px; }
   .nav-badge { position: absolute; top: 2px; right: 0; margin: 0; min-width: 18px; height: 18px; font-size: 11px; }
+  .nav-dot { position: absolute; top: 8px; right: 8px; margin: 0; }
   .topbar {
     display: flex; position: sticky; top: 0; z-index: 15;
     grid-area: top;
@@ -224,6 +232,7 @@ button, a, img, .tile, .opt, .node, .nav-link, .chip, label.sw-row {
   .nav-link.active { background: transparent; border-color: transparent; }
   .nav-link.active svg { transform: scale(1.08); }
   .nav-badge { top: 0; right: calc(50% - 24px); }
+  .nav-dot { top: 4px; right: calc(50% - 18px); }
   .topbar { padding: calc(8px + var(--st)) 14px 8px; border-bottom: 2px solid var(--line); }
   .topbar .chip-row { gap: 18px; }
   .view { padding: 16px 16px calc(120px + var(--sb)); }
@@ -579,6 +588,15 @@ button.row:hover { border-color: var(--line-strong); }
 .stat svg { width: 30px; height: 30px; flex: none; }
 .stat b { display: block; font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .stat span { color: var(--ink-3); font-size: 13px; font-weight: 700; }
+
+/* weak spots: accuracy by question type, weakest units */
+.acc-list { display: flex; flex-direction: column; gap: 10px; }
+.acc-name { flex: none; width: 34%; font-size: 14px; font-weight: 700; color: var(--ink-2); }
+.acc-list b { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+.meter.mid > i, .mini-meter.mid i { background: var(--gold); }
+.meter.low > i, .mini-meter.low i { background: var(--bad); }
+.weak-card h4 { margin: 18px 0 10px; font-size: 15px; color: var(--ink-2); }
+.weak-card .row { padding: 12px 14px; }
 
 /* week bars grow from the baseline */
 .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 150px; padding-top: 10px; }
