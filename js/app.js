@@ -35,6 +35,8 @@
       var id = u.id + ':' + hash(key);
       while (itemIndex[id]) id += 'x';
       itemIndex[id] = { unit: u, ex: ex };
+      // English written next to the item (fix.js) instead of in en/*.js
+      if (ex.en) { (G.EN = G.EN || { units: {}, items: {}, words: {} }).items[id] = ex.en; delete ex.en; }
       return id;
     });
   });
@@ -665,8 +667,8 @@
 
   // ---------- weak spots (stats page): accuracy by question type and by unit ----------
   // From the first-try counts kept per item (c / w). A unit needs WEAK_MIN answers before it can be listed.
-  var TYPE_NAMES = { c: 'Auswahl', i: 'Lückentext', o: 'Satzbau und Übersetzung', m: 'Zuordnen', u: 'Umformung', d: 'Diktat' };
-  var TYPE_ORDER = ['c', 'i', 'o', 'u', 'm', 'd'];
+  var TYPE_NAMES = { c: 'Auswahl', i: 'Lückentext', o: 'Satzbau und Übersetzung', m: 'Zuordnen', u: 'Umformung', f: 'Fehlersuche', d: 'Diktat' };
+  var TYPE_ORDER = ['c', 'i', 'o', 'u', 'f', 'm', 'd'];
   var WEAK_MIN = 8, WEAK_SHOW = 3, WEAK_SIZE = 10;
   function accuracyStats() {
     var byUnit = {}, byType = {};

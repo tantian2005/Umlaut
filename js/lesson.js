@@ -49,8 +49,8 @@
 
   // ---------- picking ----------
   // difficulty grows lesson by lesson: choice/matching → gap filling & sentence building → translation
-  var STAGE_BONUS = [{ c: 3, m: 2, i: 1, o: 0, u: -2 }, { c: 1, m: 0.5, i: 2.5, o: 2.5, u: 2 }, { c: 0, m: 0, i: 2.5, o: 3, u: 3 }];
-  var RANK = { m: 0, c: 1, i: 2, o: 3, u: 3.2, d: 3.5 };
+  var STAGE_BONUS = [{ c: 3, m: 2, i: 1, o: 0, u: -2, f: -2 }, { c: 1, m: 0.5, i: 2.5, o: 2.5, u: 2, f: 2 }, { c: 0, m: 0, i: 2.5, o: 3, u: 3, f: 2.5 }];
+  var RANK = { m: 0, c: 1, i: 2, f: 2.5, o: 3, u: 3.2, d: 3.5 };
   function stageOf(unit) { return Math.min(S.unit(unit.id).lessons, 2); }
   function pickForUnit(unit) {
     var ids = unit.ids.slice();
@@ -68,15 +68,15 @@
     });
     scored.sort(function (a, b) { return b.s - a.s; });
     // per-stage mix: how many of each type at most (filled by priority, then topped up freely)
-    var CAPS = [{ c: 4, m: 1, i: 2, o: 1, u: 0 }, { c: 3, m: 1, i: 2, o: 1, u: 2 }, { c: 2, m: 0, i: 2, o: 2, u: 3 }][stageOf(unit)];
-    var size = Math.min(LESSON_SIZE, ids.length), used = { c: 0, m: 0, i: 0, o: 0, u: 0 }, pick = [];
+    var CAPS = [{ c: 4, m: 1, i: 2, o: 1, u: 0, f: 0 }, { c: 3, m: 1, i: 2, o: 1, u: 2, f: 1 }, { c: 2, m: 0, i: 2, o: 2, u: 3, f: 1 }][stageOf(unit)];
+    var size = Math.min(LESSON_SIZE, ids.length), used = { c: 0, m: 0, i: 0, o: 0, u: 0, f: 0 }, pick = [];
     scored.forEach(function (x) {
       var t = G.itemIndex[x.id].ex.t;
       if (pick.length < size && used[t] < CAPS[t]) { pick.push(x.id); used[t]++; }
     });
     scored.forEach(function (x) {
       var t = G.itemIndex[x.id].ex.t;
-      if (pick.length < size && pick.indexOf(x.id) < 0 && t !== 'm' && (t !== 'u' || stageOf(unit) > 0)) pick.push(x.id);
+      if (pick.length < size && pick.indexOf(x.id) < 0 && t !== 'm' && (t !== 'u' && t !== 'f' || stageOf(unit) > 0)) pick.push(x.id);
     });
     // dictation from the second lesson on, sentences of this unit already answered correctly:
     // one per lesson; in advanced mode one per lesson already passed (up to two)
@@ -429,8 +429,16 @@
     if (ex.t === 'c') return ex.q && ex.q.indexOf('___') >= 0 ? fillGaps(ex.q, ex.o[0]) : ex.o[0];
     if (ex.t === 'i') return fillGaps(ex.q, arr(ex.a)[0]);
     if (ex.t === 'o' || ex.t === 'd' || ex.t === 'u') return ex.a;
+    if (ex.t === 'f') return fixedSentence(ex, arr(ex.a)[0]);
     if (ex.t === 'm') return ex.pairs.map(function (p) { return p[0] + ' – ' + p[1]; }).join(' · ');
     return '';
+  }
+  // find the error: the sentence with the wrong word replaced (punctuation around it kept)
+  var EDGE = /^([„“"(]*)(.*?)([.,!?;:“”")]*)$/;
+  function fixedSentence(ex, word) {
+    var w = ex.q.split(' '), m = EDGE.exec(w[ex.bad]);
+    w[ex.bad] = m[1] + word + m[3];
+    return w.join(' ');
   }
   function fullSentence(ex) {
     if (ex.t === 'm') return '';
@@ -464,7 +472,7 @@
   function titleFor(ex, unit) {
     var p = ex.p || (unit && unit.cPrompt && ex.t === 'c' ? unit.cPrompt : '');
     if (p && !promptParts(p)) return tr(p);
-    return tr({ c: 'Wähle die richtige Antwort.', i: 'Ergänze die Lücke.', o: 'Bilde den Satz.', m: 'Finde die Paare.', d: 'Schreib, was du hörst.' }[ex.t]);
+    return tr({ c: 'Wähle die richtige Antwort.', i: 'Ergänze die Lücke.', o: 'Bilde den Satz.', m: 'Finde die Paare.', d: 'Schreib, was du hörst.', f: 'Finde den Fehler und verbessere ihn.' }[ex.t]);
   }
   function headHTML(ex, unit, title, zh) {
     return kindLabel(ex, unit) + '<h2 class="q-title">' + esc(title) + (zh ? '<br><span class="zh">' + esc(zh) + '</span>' : '') + '</h2>';
@@ -486,6 +494,7 @@
     var head = headHTML(ex, unit, titleFor(ex, unit), ex.t === 'o' ? ex.zh : '');
     if (ex.t === 'c') return viewChoice(wrap, head, ex);
     if (ex.t === 'i') return viewInput(wrap, head, ex);
+    if (ex.t === 'f') return viewFix(wrap, head, ex);
     if (ex.t === 'o' && translateMode(entry.id)) {
       head = headHTML(ex, unit, tr('Übersetze ins Deutsche.'), ex.zh);
       return viewTranslate(wrap, head, ex);
@@ -846,6 +855,74 @@
         if (n >= 1 && n <= opts.length) { choose(n - 1); return true; }
         return false;
       }
+    };
+  }
+
+  // find the error: tap the wrong word, then write it correctly
+  function viewFix(wrap, head, ex) {
+    var words = ex.q.split(' '), answers = arr(ex.a), sel = -1;
+    wrap.innerHTML = head +
+      '<div class="sentence fx" lang="de">' + words.map(function (w, i) {
+        return '<button type="button" class="fx-w" data-i="' + i + '">' + esc(w) + '</button>';
+      }).join(' ') + '</div>' +
+      '<div class="fx-fix" hidden>' + fieldLabel('ans-fix', tr('Verbesserung')) +
+        '<input id="ans-fix" class="gap-input fx-in" type="text" lang="de" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></div>' +
+      '<div class="keys" aria-label="' + tr('Sonderzeichen') + '" hidden>' +
+      UMLAUTS.map(function (c) { return '<button type="button" tabindex="-1" data-k="' + c + '">' + c + '</button>'; }).join('') +
+      '</div>';
+    var inp = wrap.querySelector('.fx-in'), box = wrap.querySelector('.fx-fix'), keys = wrap.querySelector('.keys');
+    function core(w) { return EDGE.exec(w)[2]; }
+    wrap.querySelectorAll('.fx-w').forEach(function (b) {
+      b.onclick = function () {
+        if (L.answered) return;
+        var prev = wrap.querySelector('.fx-w.sel'); if (prev) prev.classList.remove('sel');
+        b.classList.add('sel');
+        sel = +b.dataset.i;
+        box.hidden = false; keys.hidden = false;
+        inp.value = core(words[sel]);
+        inp.focus();
+        inp.select();
+        updateCheck();
+      };
+    });
+    inp.addEventListener('input', updateCheck);
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (L.answered) next(); else check(); }
+    });
+    function insert(ch) {
+      if (L.answered || sel < 0) return;
+      var s = inp.selectionStart != null ? inp.selectionStart : inp.value.length;
+      var en = inp.selectionEnd != null ? inp.selectionEnd : inp.value.length;
+      inp.value = inp.value.slice(0, s) + ch + inp.value.slice(en);
+      inp.focus();
+      inp.setSelectionRange(s + 1, s + 1);
+      updateCheck();
+    }
+    keys.querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      b.onclick = function () { insert(b.dataset.k); };
+    });
+    return {
+      el: wrap,
+      insert: insert,
+      focus: function () {},
+      // something chosen and changed
+      ready: function () { return sel >= 0 && inp.value.trim().length > 0 && norm(inp.value) !== norm(core(words[sel])); },
+      grade: function () {
+        if (sel !== ex.bad) return { ok: false };
+        var v = norm(inp.value);
+        for (var i = 0; i < answers.length; i++) if (v === norm(answers[i])) return { ok: true };
+        for (i = 0; i < answers.length; i++) if (translit(v) === translit(norm(answers[i]))) {
+          return { ok: true, note: tr('Schreibweise: {a}', { a: answers[i] }) };
+        }
+        return { ok: false };
+      },
+      reveal: function (ok) {
+        inp.readOnly = true; inp.classList.add(ok ? 'ok' : 'bad');
+        var s = wrap.querySelector('.fx-w.sel'); if (s) s.classList.add(ok ? 'ok' : 'bad');
+        if (!ok) wrap.querySelector('.fx-w[data-i="' + ex.bad + '"]').classList.add('was');
+      },
+      key: function () { return false; }
     };
   }
 

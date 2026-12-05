@@ -771,6 +771,22 @@ label.sw-row .switch input { pointer-events: none; }
 .gap-input.ok { border-color: var(--ok); background: var(--ok-soft); }
 .gap-input.bad { border-color: var(--bad); background: var(--bad-soft); }
 
+/* find the error: every word is a button; the chosen one is corrected below */
+.sentence.fx { line-height: 2; }
+.sentence.fx .fx-w {
+  font: inherit; font-weight: 700; color: var(--ink);
+  padding: 0 3px; margin: 0 -1px; border-radius: 6px;
+  background: transparent; border: 0; box-shadow: none; min-height: 0; min-width: 0;
+  border-bottom: 2px dashed var(--line-strong);
+  transition: background .15s, color .15s;
+}
+.sentence.fx .fx-w:hover { background: var(--surface-2); }
+.sentence.fx .fx-w.sel { background: var(--primary-soft); color: var(--primary); border-bottom-color: var(--primary); }
+.sentence.fx .fx-w.sel.ok { background: var(--ok-soft); color: var(--ok-deep); border-bottom-color: var(--ok); }
+.sentence.fx .fx-w.sel.bad, .sentence.fx .fx-w.was { background: var(--bad-soft); color: var(--bad-deep); border-bottom-color: var(--bad); }
+.fx-w.sel.bad:not(.was) { text-decoration: line-through; }
+.fx-fix { margin-top: 18px; font-size: 20px; }
+.fx-fix .gap-input { width: 100%; padding: 6px 10px; }
 /* choice */
 .options { display: grid; gap: 12px; }
 .options.two { grid-template-columns: 1fr 1fr; }

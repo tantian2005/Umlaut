@@ -4,6 +4,7 @@
      o <Chinese meaning> | <German sentence> | <alternative order>;<…> # <explanation>
      m <prompt> | left=right;left=right;… # <explanation>
      u {<task>} <sentence to rewrite> | <rewritten>;<other accepted version> | <Chinese meaning> # <explanation>
+     f <sentence with one [wrong] word> | <correction>;<other accepted> | <Chinese meaning> | <English meaning> # <explanation>
    An optional {prompt} right after the type letter replaces the default instruction.
    Lines starting with // are comments. */
 (function () {
@@ -49,6 +50,16 @@
         ex.a = ua[0];
         if (ua.length > 1) ex.alt = ua.slice(1);
         if (f[2]) ex.zh = f[2];
+      }
+      else if (t === 'f') {
+        // find the error: the bracketed word is wrong; q keeps it (without brackets), bad is its word index
+        var words = f[0].split(/\s+/), bad = -1;
+        words = words.map(function (w, i) { if (w.indexOf('[') >= 0) { bad = i; return w.replace(/[\[\]]/g, ''); } return w; });
+        if (bad < 0) throw new Error('No [wrong word]: ' + line);
+        var fa = f[1].split(';').map(function (s) { return s.trim(); });
+        ex = { t: 'f', q: words.join(' '), bad: bad, a: fa.length > 1 ? fa : fa[0] };
+        if (f[2]) ex.zh = f[2];
+        if (f[3]) ex.enZh = f[3];
       }
       else throw new Error('Unknown exercise line: ' + line);
       if (p) ex.p = p;
