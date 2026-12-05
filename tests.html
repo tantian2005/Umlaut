@@ -373,6 +373,38 @@
     row(errs.length ? 'fail' : 'pass', '答对的题按 3 / 10 / 30 / 90 天复习，答错回到错题，每天最多 20 道，旧进度自动升级（16 项）', errs.length || '', errs);
   })();
 
+  section('补签');
+  (function () {
+    var saved = S.exportJSON(), errs = [], today = S.dayKey(), D = function (n) { return S.shiftDay(today, n); };
+    function expect(name, cond) { if (!cond) errs.push(name); }
+    function lesson() { return S.finishLesson({ xp: 10, ms: 0, kind: 'practice' }); }
+    try {
+      S.reset(); var s = S.state.streak;
+      s.count = 6; s.last = D(-1);
+      lesson();
+      expect('连续第 7 天得到 1 次补签', s.count === 7 && s.freeze === 1);
+      s.count = 13; s.last = D(-1); lesson();
+      s.count = 20; s.last = D(-1); lesson();
+      expect('补签最多存 2 次', s.freeze === 2);
+      s.count = 10; s.last = D(-2); s.freeze = 1; s.frozen = [];
+      expect('漏掉一天、有补签：统计里连续天数不断', S.streak() === 10);
+      lesson();
+      expect('漏掉一天：用掉补签，连续天数接着算', s.count === 11 && s.freeze === 0 && s.frozen.indexOf(D(-1)) >= 0);
+      s.count = 10; s.last = D(-3); s.freeze = 1;
+      expect('漏掉两天、只有 1 次补签：连续中断', S.streak() === 0);
+      lesson();
+      expect('漏掉两天、只有 1 次补签：重新从 1 开始，补签保留', s.count === 1 && s.freeze === 1);
+      s.count = 10; s.last = D(-3); s.freeze = 2;
+      lesson();
+      expect('漏掉两天、有 2 次补签：两次都用掉', s.count === 11 && s.freeze === 0);
+      s.count = 0; s.last = null; s.freeze = 0;
+      lesson();
+      expect('第一次学习：连续 1 天', s.count === 1 && !s.freeze);
+    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
+    S.importJSON(saved);
+    row(errs.length ? 'fail' : 'pass', '每连续 7 天送一次补签（最多 2 次），漏掉的天数够用时自动用掉（8 项）', errs.length || '', errs);
+  })();
+
   section('导出提醒');
   (function () {
     var DAY = 86400000, now = Date.now(), saved = S.exportJSON(), errs = [];

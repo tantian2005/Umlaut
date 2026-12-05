@@ -601,7 +601,7 @@
     view.innerHTML = '<div>' +
       '<div class="page-head"><h1>' + t('Statistik') + '</h1></div>' +
       '<div class="stat-grid">' +
-        stat(UI.flame, S.streak(), t('Serie')) +
+        stat(UI.flame, S.streak() + (S.freezes() ? ' <small class="freeze" title="' + t('Alle 7 Tage in Folge gibt es einen Joker. Fehlt ein Tag, hält er die Serie.') + '">' + t('Joker ×{n}', { n: S.freezes() }) + '</small>' : ''), t('Serie')) +
         stat(UI.best, st.streak.best || 0, t('Rekord')) +
         stat(UI.bolt, st.xp, t('XP')) +
         stat(UI.lessons, tot.lessons, t('Lektionen')) +
@@ -684,6 +684,8 @@
     var start = S.shiftDay(today, -(dow + 7 * (WEEKS - 1)));
     var cells = '', months = '', lastMonth = -1, active = 0;
     var mnames = MONTHS[G.i18n.lang()];
+    var frozen = {};
+    (st.streak.frozen || []).forEach(function (k) { frozen[k] = 1; });
     for (var w = 0; w < WEEKS; w++) {
       var wk = S.shiftDay(start, w * 7), wp = wk.split('-'), m = +wp[1] - 1;
       months += '<span style="grid-column:' + (w + 1) + '">' + (m !== lastMonth && +wp[2] <= 7 ? mnames[m] : '') + '</span>';
@@ -693,6 +695,7 @@
         if (key > today) { cells += '<i class="future"></i>'; continue; }
         var x = st.days[key] || 0;
         if (x) active++;
+        if (!x && frozen[key]) { cells += '<i class="fz' + (key === today ? ' today' : '') + '" title="' + key + ' · ' + t('Joker') + '"></i>'; continue; }
         var lvl = x === 0 ? '' : x < goal / 2 ? 'l1' : x < goal ? 'l2' : x < goal * 2 ? 'l3' : 'l4';
         cells += '<i class="' + lvl + (key === today ? ' today' : '') + '" title="' + key + ' · ' + x + ' XP"></i>';
       }

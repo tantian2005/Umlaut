@@ -26,6 +26,7 @@
     'Info: Rot heißt noch offen, Grün heißt gelernt': '说明：红色表示未掌握，绿色表示已掌握',
     // stats
     'Rekord': '最长连续', 'XP': '经验', 'Lektionen': '课时', 'Genauigkeit': '正确率', 'Lernzeit': '学习时长',
+    'Joker': '补签', 'Joker ×{n}': '补签 ×{n}', 'Alle 7 Tage in Folge gibt es einen Joker. Fehlt ein Tag, hält er die Serie.': '每连续学习 7 天送一次补签，漏掉一天时自动用掉，连续天数不断。',
     'Schwachstellen': '薄弱点', 'Schwächste Einheiten': '最弱的单元', 'Auswahl': '选择题', 'Lückentext': '填空', 'Satzbau und Übersetzung': '组句和翻译', 'Zuordnen': '配对', 'Umformung': '句子改写',
     'Diese Woche': '本周', '15 Wochen': '近 15 周', '{n} min': '{n} 分钟',
     // settings
@@ -116,6 +117,7 @@
     'Rot: noch in der Wiederholung. Grün: inzwischen richtig beantwortet.': 'Red: still under review. Green: answered correctly since.',
     'Info: Rot heißt noch offen, Grün heißt gelernt': 'Info: red means still open, green means learned',
     'Rekord': 'Best streak', 'XP': 'XP', 'Lektionen': 'Lessons', 'Genauigkeit': 'Accuracy', 'Lernzeit': 'Study time',
+    'Joker': 'Freeze', 'Joker ×{n}': 'Freeze ×{n}', 'Alle 7 Tage in Folge gibt es einen Joker. Fehlt ein Tag, hält er die Serie.': 'Every 7 days in a row earn a freeze. If you miss a day, it keeps your streak.',
     'Schwachstellen': 'Weak spots', 'Schwächste Einheiten': 'Weakest units', 'Auswahl': 'Choice', 'Lückentext': 'Gap fill', 'Satzbau und Übersetzung': 'Build & translate', 'Zuordnen': 'Matching', 'Umformung': 'Rewriting',
     'Diese Woche': 'This week', '15 Wochen': '15 weeks', '{n} min': '{n} min',
     'Töne': 'Sounds', 'Vorlesen': 'Read aloud', 'Nach jeder Antwort vorlesen': 'Read aloud after each answer', 'Vibration': 'Vibration', 'Wiederholungs-Hinweis': 'Review badge', 'Profi-Modus': 'Advanced mode', 'Mehr Übersetzen und Diktat': 'More translation and dictation', 'Automatische Sicherung': 'Automatic backup', 'Datei wählen': 'Choose file', 'Fortsetzen': 'Resume', 'Aus': 'Off', 'Gesichert': 'Backed up', 'Andere Optionen': 'Other options', 'Erklärung': 'Explanation', 'Andere Wortstellung, auch richtig. Musterlösung: {a}': 'Different word order, also correct. Model answer: {a}', 'Ein Wort zu viel.': 'One word too many.', 'Diktat': 'Dictation', '{n} Sätze': '{n} sentences', 'Schreib, was du hörst.': 'Write what you hear.', 'Normal': 'Normal', 'Langsam': 'Slow', '{n} Fehler': '{n} spelling mistakes.', 'Es fehlt: {a}': 'Missing: {a}.', 'Groß- und Kleinschreibung prüfen.': 'Check capitalisation.', 'Alle Wörter stimmen, aber die Wortstellung ist falsch.': 'All words are right, but the word order is wrong.', 'Es fehlt ein Wort: {a}': 'A word is missing: {a}', 'Warum nicht die anderen?': 'Why not the others?',
