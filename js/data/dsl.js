@@ -4,6 +4,7 @@
      o <Chinese meaning> | <German sentence> | <alternative order>;<…> # <explanation>
      m <prompt> | left=right;left=right;… # <explanation>
      u {<task>} <sentence to rewrite> | <rewritten>;<other accepted version> | <Chinese meaning> # <explanation>
+     p <text with gaps ___{hint}> | <gap 1>;<other accepted> / <gap 2> / … | <Chinese meaning> | <English meaning> # <explanation>
      f <sentence with one [wrong] word> | <correction>;<other accepted> | <Chinese meaning> | <English meaning> # <explanation>
    An optional {prompt} right after the type letter replaces the default instruction.
    Lines starting with // are comments. */
@@ -50,6 +51,17 @@
         ex.a = ua[0];
         if (ua.length > 1) ex.alt = ua.slice(1);
         if (f[2]) ex.zh = f[2];
+      }
+      else if (t === 'p') {
+        // short text with several gaps; hints in {…} right after a gap
+        var hints = [];
+        var pq = f[0].replace(/___(\{([^}]*)\})?/g, function (m0, m1, h) { hints.push(h || ''); return '___'; });
+        var gaps = f[1].split(' / ').map(function (g) { return g.split(';').map(function (s) { return s.trim(); }); });
+        if (gaps.length !== hints.length) throw new Error('Gap count: ' + line);
+        ex = { t: 'p', q: pq, gaps: gaps, a: gaps.map(function (g) { return g[0]; }).join(' / ') };
+        if (hints.some(Boolean)) ex.hints = hints;
+        if (f[2]) ex.zh = f[2];
+        if (f[3]) ex.enZh = f[3];
       }
       else if (t === 'f') {
         // find the error: the bracketed word is wrong; q keeps it (without brackets), bad is its word index

@@ -49,8 +49,8 @@
 
   // ---------- picking ----------
   // difficulty grows lesson by lesson: choice/matching → gap filling & sentence building → translation
-  var STAGE_BONUS = [{ c: 3, m: 2, i: 1, o: 0, u: -2, f: -2 }, { c: 1, m: 0.5, i: 2.5, o: 2.5, u: 2, f: 2 }, { c: 0, m: 0, i: 2.5, o: 3, u: 3, f: 2.5 }];
-  var RANK = { m: 0, c: 1, i: 2, f: 2.5, o: 3, u: 3.2, d: 3.5 };
+  var STAGE_BONUS = [{ c: 3, m: 2, i: 1, o: 0, u: -2, f: -2, p: -2 }, { c: 1, m: 0.5, i: 2.5, o: 2.5, u: 2, f: 2, p: 2 }, { c: 0, m: 0, i: 2.5, o: 3, u: 3, f: 2.5, p: 3 }];
+  var RANK = { m: 0, c: 1, i: 2, f: 2.5, o: 3, u: 3.2, p: 3.4, d: 3.5 };
   function stageOf(unit) { return Math.min(S.unit(unit.id).lessons, 2); }
   function pickForUnit(unit) {
     var ids = unit.ids.slice();
@@ -68,15 +68,15 @@
     });
     scored.sort(function (a, b) { return b.s - a.s; });
     // per-stage mix: how many of each type at most (filled by priority, then topped up freely)
-    var CAPS = [{ c: 4, m: 1, i: 2, o: 1, u: 0, f: 0 }, { c: 3, m: 1, i: 2, o: 1, u: 2, f: 1 }, { c: 2, m: 0, i: 2, o: 2, u: 3, f: 1 }][stageOf(unit)];
-    var size = Math.min(LESSON_SIZE, ids.length), used = { c: 0, m: 0, i: 0, o: 0, u: 0, f: 0 }, pick = [];
+    var CAPS = [{ c: 4, m: 1, i: 2, o: 1, u: 0, f: 0, p: 0 }, { c: 3, m: 1, i: 2, o: 1, u: 2, f: 1, p: 1 }, { c: 2, m: 0, i: 2, o: 2, u: 3, f: 1, p: 1 }][stageOf(unit)];
+    var size = Math.min(LESSON_SIZE, ids.length), used = { c: 0, m: 0, i: 0, o: 0, u: 0, f: 0, p: 0 }, pick = [];
     scored.forEach(function (x) {
       var t = G.itemIndex[x.id].ex.t;
       if (pick.length < size && used[t] < CAPS[t]) { pick.push(x.id); used[t]++; }
     });
     scored.forEach(function (x) {
       var t = G.itemIndex[x.id].ex.t;
-      if (pick.length < size && pick.indexOf(x.id) < 0 && t !== 'm' && (t !== 'u' && t !== 'f' || stageOf(unit) > 0)) pick.push(x.id);
+      if (pick.length < size && pick.indexOf(x.id) < 0 && t !== 'm' && (t !== 'u' && t !== 'f' && t !== 'p' || stageOf(unit) > 0)) pick.push(x.id);
     });
     // dictation from the second lesson on, sentences of this unit already answered correctly:
     // one per lesson; in advanced mode one per lesson already passed (up to two)
@@ -427,7 +427,7 @@
 
   function answerText(ex) {
     if (ex.t === 'c') return ex.q && ex.q.indexOf('___') >= 0 ? fillGaps(ex.q, ex.o[0]) : ex.o[0];
-    if (ex.t === 'i') return fillGaps(ex.q, arr(ex.a)[0]);
+    if (ex.t === 'i' || ex.t === 'p') return fillGaps(ex.q, arr(ex.a)[0]);
     if (ex.t === 'o' || ex.t === 'd' || ex.t === 'u') return ex.a;
     if (ex.t === 'f') return fixedSentence(ex, arr(ex.a)[0]);
     if (ex.t === 'm') return ex.pairs.map(function (p) { return p[0] + ' – ' + p[1]; }).join(' · ');
@@ -472,7 +472,7 @@
   function titleFor(ex, unit) {
     var p = ex.p || (unit && unit.cPrompt && ex.t === 'c' ? unit.cPrompt : '');
     if (p && !promptParts(p)) return tr(p);
-    return tr({ c: 'Wähle die richtige Antwort.', i: 'Ergänze die Lücke.', o: 'Bilde den Satz.', m: 'Finde die Paare.', d: 'Schreib, was du hörst.', f: 'Finde den Fehler und verbessere ihn.' }[ex.t]);
+    return tr({ c: 'Wähle die richtige Antwort.', i: 'Ergänze die Lücke.', o: 'Bilde den Satz.', m: 'Finde die Paare.', d: 'Schreib, was du hörst.', f: 'Finde den Fehler und verbessere ihn.', p: 'Ergänze den Text.' }[ex.t]);
   }
   function headHTML(ex, unit, title, zh) {
     return kindLabel(ex, unit) + '<h2 class="q-title">' + esc(title) + (zh ? '<br><span class="zh">' + esc(zh) + '</span>' : '') + '</h2>';
@@ -495,6 +495,7 @@
     if (ex.t === 'c') return viewChoice(wrap, head, ex);
     if (ex.t === 'i') return viewInput(wrap, head, ex);
     if (ex.t === 'f') return viewFix(wrap, head, ex);
+    if (ex.t === 'p') return viewText(wrap, head, ex);
     if (ex.t === 'o' && translateMode(entry.id)) {
       head = headHTML(ex, unit, tr('Übersetze ins Deutsche.'), ex.zh);
       return viewTranslate(wrap, head, ex);
@@ -855,6 +856,65 @@
         if (n >= 1 && n <= opts.length) { choose(n - 1); return true; }
         return false;
       }
+    };
+  }
+
+  // short text with several gaps: right only when every gap is right; each gap is marked on its own
+  function viewText(wrap, head, ex) {
+    var hints = ex.hints || [];
+    wrap.innerHTML = head +
+      '<div class="sentence ptext" lang="de">' + sentenceHTML(ex.q, function (i) {
+        return fieldLabel('ans-' + i, tr('Lücke {n}', { n: i + 1 })) +
+          '<input id="ans-' + i + '" class="gap-input" type="text" lang="de" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">' +
+          (hints[i] ? ' <span class="hint">(' + esc(hints[i]) + ')</span>' : '');
+      }) + '</div>' +
+      '<div class="keys" aria-label="' + tr('Sonderzeichen') + '">' +
+      UMLAUTS.map(function (c) { return '<button type="button" tabindex="-1" data-k="' + c + '">' + c + '</button>'; }).join('') +
+      '</div>';
+    var inps = Array.prototype.slice.call(wrap.querySelectorAll('.gap-input')), last = inps[0];
+    inps.forEach(function (inp, k) {
+      inp.style.width = (ex.gaps[k].reduce(function (m, a) { return Math.max(m, a.length); }, 4) + 2.5) + 'ch';
+      inp.addEventListener('focus', function () { last = inp; });
+      inp.addEventListener('input', updateCheck);
+      inp.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault(); e.stopPropagation();
+        if (L.answered) next();
+        else if (inps[k + 1]) inps[k + 1].focus();
+        else check();
+      });
+    });
+    function insert(ch) {
+      if (L.answered) return;
+      var inp = last, s = inp.selectionStart != null ? inp.selectionStart : inp.value.length;
+      var en = inp.selectionEnd != null ? inp.selectionEnd : inp.value.length;
+      inp.value = inp.value.slice(0, s) + ch + inp.value.slice(en);
+      inp.focus();
+      inp.setSelectionRange(s + 1, s + 1);
+      updateCheck();
+    }
+    wrap.querySelectorAll('.keys button').forEach(function (b) {
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      b.onclick = function () { insert(b.dataset.k); };
+    });
+    function gapOK(k) {
+      var v = norm(inps[k].value), g = ex.gaps[k];
+      for (var i = 0; i < g.length; i++) if (v === norm(g[i]) || translit(v) === translit(norm(g[i]))) return true;
+      return false;
+    }
+    var marks = [];
+    return {
+      el: wrap,
+      insert: insert,
+      focus: function () { if (window.matchMedia('(hover: hover)').matches) inps[0].focus({ preventScroll: true }); },
+      ready: function () { return inps.every(function (i) { return i.value.trim().length > 0; }); },
+      grade: function () {
+        marks = inps.map(function (_, k) { return gapOK(k); });
+        var n = marks.filter(Boolean).length;
+        return n === inps.length ? { ok: true } : { ok: false, note: tr('{n} von {m} Lücken richtig', { n: n, m: inps.length }) };
+      },
+      reveal: function () { inps.forEach(function (inp, k) { inp.readOnly = true; inp.classList.add(marks[k] ? 'ok' : 'bad'); }); },
+      key: function () { return false; }
     };
   }
 
