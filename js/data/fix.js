@@ -114,4 +114,31 @@ f Der Anteil der Studierenden ist seit 2015 um fünf Prozent [gestiegt]. | gesti
   add('c1-praepositionen', `
 f Angesichts [die] hohen Kosten wurde das Projekt vorerst gestoppt. | der | 鉴于成本高昂，项目暂时被叫停。 | In view of the high costs, the project was stopped for the time being. # angesichts 支配第二格：angesichts der hohen Kosten。 ~ angesichts takes the genitive: angesichts der hohen Kosten.
 `);
+  add('b1-temporal', `
+f [Wenn] ich gestern nach Hause kam, war niemand da. | Als | 我昨天回到家时，家里一个人都没有。 | When I came home yesterday, nobody was there. # 过去发生一次的事用 als；wenn 用于现在、将来或过去反复发生的事。 ~ A single event in the past takes als; wenn is for the present, the future or repeated past events.
+`);
+  add('b1-futur', `
+f Nächstes Jahr [wird] wir nach Spanien fliegen. | werden | 明年我们要飞去西班牙。 | Next year we will fly to Spain. # 主语 wir → werden。 ~ The subject is wir → werden.
+`);
+  add('b1-lassen', `
+f Ich habe mein Auto gestern in der Werkstatt reparieren [gelassen]. | lassen | 我昨天把车送到修车厂修了。 | I had my car repaired at the garage yesterday. # lassen 和另一个不定式连用时，完成时用双不定式：reparieren lassen，不用 gelassen。 ~ When lassen is used with another infinitive, the Perfekt uses the double infinitive: reparieren lassen, not gelassen.
+`);
+  add('b2-praefix', `
+f Der Professor hat die Prüfung auf nächste Woche [geverschoben]. | verschoben | 教授把考试推迟到了下周。 | The professor postponed the exam until next week. # ver- 是不可分前缀，第二分词不加 ge-：verschoben。 ~ ver- is an inseparable prefix, so the past participle has no ge-: verschoben.
+`);
+  add('b2-vermutung', `
+f Er antwortet nicht. Er [muss] vielleicht schon schlafen. | könnte;kann;dürfte | 他不回答，可能已经睡了。 | He isn't answering. He might already be asleep. # vielleicht 表示不太确定，用 könnte / kann；muss 表示几乎肯定，和 vielleicht 矛盾。 ~ vielleicht expresses uncertainty, so use könnte / kann; muss means almost certain and clashes with vielleicht.
+`);
+  add('b2-partizip', `
+f Der [gestohlene] Dieb wurde noch am selben Tag gefasst. | flüchtige;geflüchtete;fliehende | 那个逃跑的小偷当天就被抓住了。 | The fleeing thief was caught the same day. # 小偷不是「被偷的」：gestohlen 只能修饰被偷的东西（das gestohlene Fahrrad）。这里要用主动意义的 flüchtig / geflüchtet。 ~ The thief was not "stolen": gestohlen can only describe the stolen thing (das gestohlene Fahrrad). Here you need an active meaning: flüchtig / geflüchtet.
+`);
+  add('b2-nominal', `
+f Nach [die] Ankunft des Zuges stiegen alle Fahrgäste aus. | der | 火车到站后，所有乘客都下了车。 | After the train arrived, all passengers got off. # nach 支配第三格：nach der Ankunft。 ~ nach takes the dative: nach der Ankunft.
+`);
+  add('c1-modalitaet', `
+f Die Hausarbeit ist bis Ende März [abgeben]. | abzugeben | 学期论文须在三月底前提交。 | The term paper must be handed in by the end of March. # sein + zu + 不定式表示必须（被动意义）；可分动词 zu 放中间：abzugeben。 ~ sein + zu + infinitive expresses an obligation (passive meaning); with a separable verb zu goes in the middle: abzugeben.
+`);
+  add('c1-textverweise', `
+f Die Kosten sind gestiegen, [das] viele Familien stark belastet. | was | 费用上涨了，这给许多家庭带来沉重负担。 | Costs have risen, which puts a heavy burden on many families. # 指代前面整个句子的关系代词用 was，不用 das。 ~ A relative pronoun that refers to the whole previous clause is was, not das.
+`);
 })();
