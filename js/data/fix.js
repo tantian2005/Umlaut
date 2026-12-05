@@ -141,4 +141,10 @@ f Die Hausarbeit ist bis Ende März [abgeben]. | abzugeben | 学期论文须在�
   add('c1-textverweise', `
 f Die Kosten sind gestiegen, [das] viele Familien stark belastet. | was | 费用上涨了，这给许多家庭带来沉重负担。 | Costs have risen, which puts a heavy burden on many families. # 指代前面整个句子的关系代词用 was，不用 das。 ~ A relative pronoun that refers to the whole previous clause is was, not das.
 `);
+  add('b2-satzverbindungen', `
+f Es regnete den ganzen Tag, [weil] blieben wir zu Hause. | deshalb;daher;deswegen;darum | 下了一整天雨，所以我们待在家里。 | It rained all day, so we stayed at home. # 逗号后是「动词 + 主语」，要用连接副词 deshalb / daher；用 weil 的话动词放句末，而且意思也反了。 ~ After the comma comes verb + subject, so you need an adverb like deshalb / daher; weil would put the verb at the end and reverse the meaning.
+`);
+  add('b2-partikeln', `
+f Was ist [mal] hier los? Warum schreien alle so? | denn | 这里到底怎么了？为什么大家都在喊？ | What's going on here? Why is everyone shouting? # 疑问句里表示惊讶、关心用 denn；mal 用于缓和请求和命令。 ~ In questions, surprise or concern is expressed with denn; mal softens requests and commands.
+`);
 })();
