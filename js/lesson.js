@@ -100,6 +100,7 @@
   function start(opts) {
     var ids = opts.ids || (opts.unit ? pickForUnit(opts.unit) : []);
     if (!ids.length) return;
+    G.loadExtras();
     L = {
       kind: opts.kind || 'unit',
       unit: opts.unit || null,

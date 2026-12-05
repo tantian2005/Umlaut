@@ -248,6 +248,22 @@
 
   // English explanations: loaded only for the English interface, right after this script and before app.js.
   // (Switching the language reloads the page.)
+  // Chinese explanations of wrong options and sentence translations (about 220 KB): not needed for the first
+  // screen, so loaded when the first lesson starts (lesson.js). The English interface has its own (above).
+  G.EXTRA_FILES = ['js/data/why.js', 'js/data/sent-zh.js'];
+  var extras = null;
+  G.loadExtras = function (query) {
+    if (lang() === 'en') return Promise.resolve();
+    return extras || (extras = Promise.all(G.EXTRA_FILES.map(function (f) {
+      return new Promise(function (res) {
+        var s = document.createElement('script');
+        s.src = f + (query || '');
+        s.onload = res;
+        s.onerror = function () { extras = null; s.remove(); res(); };   // offline without cache: try again next lesson
+        document.head.appendChild(s);
+      });
+    })));
+  };
   G.EN_FILES = ['js/data/en/b1.js', 'js/data/en/b2.js', 'js/data/en/c1.js', 'js/data/en/words.js'];
   if (lang() === 'en' && document.readyState === 'loading') {
     document.write(G.EN_FILES.map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));
