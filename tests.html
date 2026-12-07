@@ -460,6 +460,53 @@
     row(errs.length ? 'fail' : 'pass', '没有自动备份时，超过 7 天没导出就在设置上显示红点（5 项）', errs.length || '', errs);
   })();
 
+  section('听写暂停');
+  await (async function () {
+    var MIN = 60000, now = Date.now(), saved = S.exportJSON(), errs = [];
+    var P = G.dictPause, KEY = 'umlaut.dict.pause', had = localStorage.getItem(KEY);
+    function expect(name, cond) { if (!cond) errs.push(name); }
+    var Lroot = document.getElementById('lesson');
+    try {
+      P.clear();
+      expect('没暂停时可以出听写', G.canDictate());
+      P.start(now);
+      expect('暂停后 30 分钟内不出听写', !G.canDictate() && P.until(now + 29 * MIN));
+      expect('30 分钟后恢复', !P.until(now + 31 * MIN));
+      localStorage.setItem(KEY, String(now + 5 * 60 * MIN));
+      expect('超过 30 分钟的时间（改过时钟）不算暂停', !P.until(now));
+      P.clear();
+      // in a lesson: skipping a dictation swaps it for another exercise, without recording anything
+      var u = G.units.filter(function (x) { return x.dIds && x.dIds.length >= 2; })[0];
+      var d1 = u.dIds[0], d2 = u.dIds[1], other = u.ids.filter(function (id) { return idx[id].ex.t === 'c' && id !== idx[d1].ex.src && id !== idx[d2].ex.src; })[0];
+      S.reset();
+      G.lesson.start({ kind: 'practice', ids: [d1, other, d2] });
+      await sleep(20);
+      var skipBtn = Lroot.querySelector('[data-act="skip"]');
+      expect('听写的跳过按钮写着「现在不方便听」', skipBtn && skipBtn.textContent === G.t('Jetzt nicht hören'));
+      skipBtn.click();
+      await sleep(20);
+      var cur = G.lesson._cur();
+      expect('换成了同一句的原题', cur === idx[d1].ex.src);
+      expect('跳过的听写没有记成错题', !S.item(d1) && !S.state.items[d1]);
+      expect('计数没变（0/3）', Lroot.querySelector('.count').textContent === '0/3');
+      expect('已经开始 30 分钟暂停', !!P.until());
+      expect('本课剩下的听写也换掉了', !Lroot.querySelector('.dict-play'));
+      document.getElementById('lesson').hidden = true;
+      G.lesson.start({ kind: 'practice', ids: [other] });
+      await sleep(5);
+      S.state.units[u.id] = { lessons: 1, perfect: 0 };
+      u.dIds.forEach(function (d) { S.markItem(idx[d].ex.src, true); });
+      var withD = function () { var n = 0; for (var k = 0; k < 20; k++) if (G.lesson.pickForUnit(u).some(function (id) { return idx[id].ex.t === 'd'; })) n++; return n; };
+      expect('暂停期间单元课里不出听写', withD() === 0);
+      P.clear();
+      expect('恢复后单元课里又有听写', withD() === 20);
+    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
+    Lroot.hidden = true;
+    if (had == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, had);
+    S.importJSON(saved);
+    row(errs.length ? 'fail' : 'pass', '听写点「现在不方便听」：不判错，换成同单元的题，30 分钟内不出听写（12 项）', errs.length || '', errs);
+  })();
+
   // ---------- items answered correctly through the real lesson UI ----------
   // smoke test by default: per unit the first item of each type plus one dictation (~200 items, seconds);
   // the full run (every item, a few minutes) on the button or with ?full

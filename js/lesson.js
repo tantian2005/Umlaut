@@ -232,7 +232,7 @@
         qh.appendChild(qs); qh.appendChild(qt);
       }
       qs.addEventListener('mousedown', function (e) { e.preventDefault(); });
-      qs.onclick = function () { if (!L.answered) answer(false, true); };
+      qs.onclick = function () { if (!L.answered) skip(); };
     }
     footIdle();
     if (L.view.focus) setTimeout(L.view.focus, 60);
@@ -257,12 +257,20 @@
       foot.insertBefore(bar, foot.firstChild);
     }
     foot.querySelector('.foot-in').innerHTML =
-      '<button class="btn ghost skip" data-act="skip">' + tr('Überspringen') + '</button>' +
+      '<button class="btn ghost skip" data-act="skip">' + skipLabel(G.itemIndex[L.cur.id].ex) + '</button>' +
       (auto ? '' : '<button class="btn ok" data-act="check" disabled>' + tr('Prüfen') + '</button>');
-    foot.querySelector('[data-act="skip"]').onclick = function () { answer(false, true); };
+    foot.querySelector('[data-act="skip"]').onclick = skip;
     var chk = foot.querySelector('[data-act="check"]');
     if (chk) chk.onclick = check;
     updateCheck();
+  }
+
+  // skipping a dictation ("can't listen now") swaps it for another exercise instead of counting it wrong
+  function skipLabel(ex) { return tr(ex.t === 'd' ? 'Jetzt nicht hören' : 'Überspringen'); }
+  function skip() {
+    if (L.answered) return;
+    if (G.itemIndex[L.cur.id].ex.t === 'd') skipDictation();
+    else answer(false, true);
   }
 
   function updateCheck() {
@@ -466,7 +474,7 @@
     return '<div class="q-kind">' +
       '<span class="tag tg-u' + G.lvc(unit.level) + '">' + esc(name) + '</span>' +
       (pp && pp.genre ? '<span class="tag tg-g">' + esc(pp.genre) + '</span>' : '') +
-      '</div><button type="button" class="q-skip">' + tr('Überspringen') + '</button>';
+      '</div><button type="button" class="q-skip">' + skipLabel(ex) + '</button>';
   }
   // a specific prompt is the title; "Genre: Was passt?" and "Topic: Ergänze." fall back to the plain instruction
   function titleFor(ex, unit) {
@@ -671,7 +679,63 @@
   }
 
   // ---------- dictation ----------
-  function canDictate() { return S.state.settings.tts && G.sound.canSpeak() && G.sound.hasGermanVoice(); }
+  // "Can't listen now" pauses dictation for 30 minutes: no dictation in lessons and reviews until then.
+  // Kept outside grammatik.v1 (like the export date), so it survives a reload but is not exported.
+  // Starting dictation practice on purpose, or "Resume" in settings, ends the pause early.
+  var PAUSE_KEY = 'umlaut.dict.pause', PAUSE_MS = 30 * 60000;
+  var dictPause = {
+    until: function (now) {
+      var u = 0; now = now || Date.now();
+      try { u = +localStorage.getItem(PAUSE_KEY) || 0; } catch (e) {}
+      return u > now && u <= now + PAUSE_MS ? u : 0;   // a time further ahead (clock changed) does not count
+    },
+    start: function (now) { try { localStorage.setItem(PAUSE_KEY, String((now || Date.now()) + PAUSE_MS)); } catch (e) {} },
+    clear: function () { try { localStorage.removeItem(PAUSE_KEY); } catch (e) {} },
+    clock: function () {   // "14:05": 24-hour, the same in both interface languages
+      var u = dictPause.until(), d = new Date(u), pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      return u ? pad(d.getHours()) + ':' + pad(d.getMinutes()) : '';
+    }
+  };
+  G.dictPause = dictPause;
+  function canDictate() { return !!S.state.settings.tts && G.sound.canSpeak() && G.sound.hasGermanVoice() && !dictPause.until(); }
+  G.canDictate = canDictate;
+
+  // a stand-in for a skipped dictation: its source sentence as the original exercise if that is not in this
+  // lesson yet, otherwise another exercise of the same unit (typed answers first). Never matching or dictation;
+  // in a unit's first lesson no rewrite, find-the-error or text exercises (as in pickForUnit).
+  var SWAP_PREF = { o: 0, i: 0, u: 1, f: 1, p: 1, c: 2 };
+  function swapFor(id) {
+    var info = G.itemIndex[id], used = {};
+    L.queueIds.forEach(function (q) { used[q] = true; });
+    if (info.ex.src && !used[info.ex.src]) return info.ex.src;
+    var first = L.kind === 'unit' && L.stage === 0;
+    var cand = shuffle(info.unit.ids.filter(function (q) {
+      var t = G.itemIndex[q].ex.t;
+      return !used[q] && t in SWAP_PREF && !(first && (t === 'u' || t === 'f' || t === 'p'));
+    }));
+    cand.sort(function (a, b) { return SWAP_PREF[G.itemIndex[a].ex.t] - SWAP_PREF[G.itemIndex[b].ex.t]; });
+    return cand[0] || null;
+  }
+  // not counted as wrong and not recorded; every dictation still waiting in this lesson is swapped as well.
+  // One already answered wrong (waiting for its retry) is dropped and counts as done, like a test question.
+  function skipDictation() {
+    L.answered = true;
+    if (touchUI.matches && isField(document.activeElement)) document.activeElement.blur();
+    G.sound.stop();
+    dictPause.start();
+    var keep = [];
+    [L.cur].concat(L.queue).forEach(function (e) {
+      if (G.itemIndex[e.id].ex.t !== 'd') { keep.push(e); return; }
+      if (L.attempted[e.id]) { L.solved++; return; }
+      var r = swapFor(e.id);
+      if (r) { keep.push({ id: r, tries: 0 }); L.queueIds.push(r); }
+      else L.total--;
+    });
+    L.queue = keep;
+    G.ui.toast(tr('Diktat für 30 Minuten pausiert'));
+    if (!L.total) return close();
+    next();
+  }
   // turtle = slow playback
   var ICON_SLOW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.2 15.2C2.6 10.6 6 7.5 10.2 7.5s7.6 3.1 8 7.7z"/><circle cx="20.2" cy="12.6" r="2.1"/><path d="M4.4 16.2h3l-.7 2.6H4.1zM12.8 16.2h3l.3 2.6h-2.6zM1 14.8l1.6-.6.3 1.2z"/><path fill="rgba(255,255,255,.35)" d="M10.2 9.2 12.6 11l-.9 2.8H8.7L7.8 11z"/></svg>';
   function viewDictation(wrap, head, ex) {

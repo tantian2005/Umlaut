@@ -43,7 +43,7 @@
     'Alles zurücksetzen?': '重置全部进度？', 'XP, Serie und Lernfortschritt werden unwiderruflich gelöscht.': '经验、连续天数和学习进度将被永久删除，无法恢复。',
     'Löschen': '删除', 'Zurückgesetzt': '已重置',
     // lesson
-    'Lektion beenden': '退出本课', 'Überspringen': '跳过', 'Prüfen': '检查',
+    'Lektion beenden': '退出本课', 'Überspringen': '跳过', 'Jetzt nicht hören': '现在不方便听', 'Diktat für 30 Minuten pausiert': '30 分钟内不再出听写题', 'Pausiert bis {t}': '已暂停，{t} 恢复', 'Wieder einschalten': '现在恢复', 'Prüfen': '检查',
     'Richtig!': '正确！', 'Super!': '太棒了！', 'Genau!': '没错！', 'Sehr gut!': '很好！', 'Klasse!': '厉害！', 'Perfekt!': '完美！',
     'Richtige Lösung:': '正确答案：', 'Fast!': '差一点！', 'Schreibweise: {a}': '注意拼写：{a}',
     'Ergänze den Text.': '补全短文', 'Textlücken': '短文填空', 'Lücke {n}': '第 {n} 空', '{n} von {m} Lücken richtig': '{m} 个空答对 {n} 个',
@@ -135,7 +135,7 @@
     'Ersetzen': 'Replace', 'Abbrechen': 'Cancel', 'Importiert': 'Imported', 'Ungültige Datei': 'Invalid file',
     'Alles zurücksetzen?': 'Reset everything?', 'XP, Serie und Lernfortschritt werden unwiderruflich gelöscht.': 'XP, streak and learning progress will be deleted permanently.',
     'Löschen': 'Delete', 'Zurückgesetzt': 'Reset done',
-    'Lektion beenden': 'Quit lesson', 'Überspringen': 'Skip', 'Prüfen': 'Check',
+    'Lektion beenden': 'Quit lesson', 'Überspringen': 'Skip', 'Jetzt nicht hören': "Can't listen now", 'Diktat für 30 Minuten pausiert': 'No dictation for the next 30 minutes', 'Pausiert bis {t}': 'Paused until {t}', 'Wieder einschalten': 'Resume now', 'Prüfen': 'Check',
     'Richtig!': 'Correct!', 'Super!': 'Great!', 'Genau!': 'Exactly!', 'Sehr gut!': 'Very good!', 'Klasse!': 'Brilliant!', 'Perfekt!': 'Perfect!',
     'Richtige Lösung:': 'Correct answer:', 'Fast!': 'Almost!', 'Schreibweise: {a}': 'Spelling: {a}',
     'Ergänze den Text.': 'Complete the text.', 'Textlücken': 'Text gaps', 'Lücke {n}': 'Gap {n}', '{n} von {m} Lücken richtig': '{n} of {m} gaps right',

@@ -162,7 +162,7 @@
   function knownOK(id) {
     var info = itemIndex[id];
     if (!info || info.ex.t === 'm') return false;
-    return info.ex.t !== 'd' || (S.state.settings.tts && G.sound.canSpeak() && G.sound.hasGermanVoice());
+    return info.ex.t !== 'd' || G.canDictate();
   }
   function dueMistakes() { return S.dueIds(validIds()); }
   function dueKnown() { return S.knownDueIds(knownOK); }
@@ -410,6 +410,7 @@
     return pool;
   }
   function startDictation() {
+    G.dictPause.clear();   // chosen on purpose: the "can't listen now" pause is over
     var pool = G.shuffle(dictationPool());
     var known = pool.filter(function (id) { var it = S.item(itemIndex[id].ex.src); return it && it.c > 0; });
     var pick = known.slice(0, 10);
@@ -561,7 +562,8 @@
         '<span class="grow"><span class="t">' + title + '</span><span class="s">' + sub + '</span></span>' + PR_ICON.go + '</button>';
     }
     var rows = [prRow('mixed', 'mix', t('Gemischtes Training'), t(started.length === 1 ? '{n} Einheit' : '{n} Einheiten', { n: started.length }))];
-    if (G.sound.canSpeak() && G.sound.hasGermanVoice() && dictationPool().length) rows.push(prRow('dict', 'dict', t('Diktat'), t('{n} Sätze', { n: 10 })));
+    var paused = G.dictPause.clock();
+    if (G.sound.canSpeak() && G.sound.hasGermanVoice() && dictationPool().length) rows.push(prRow('dict', 'dict', t('Diktat'), paused ? t('Pausiert bis {t}', { t: paused }) : t('{n} Sätze', { n: 10 })));
     return '<div class="list practice">' + rows.join('') + '</div>';
   }
 
@@ -864,6 +866,7 @@
         sw('sound', t('Töne')) +
         (G.sound.canSpeak() ? sw('tts', t('Vorlesen')) : '') +
         (G.sound.canSpeak() && s.tts ? sw('autoSpeak', t('Nach jeder Antwort vorlesen')) : '') +
+        (G.dictPause.until() ? '<div class="setting"><span>' + t('Diktat') + '<small>' + t('Pausiert bis {t}', { t: G.dictPause.clock() }) + '</small></span><button class="btn ghost small" data-act="dict-resume">' + t('Wieder einschalten') + '</button></div>' : '') +
         (G.sound.canVibrate() ? sw('haptic', t('Vibration')) : '') +
         sw('reviewBadge', t('Wiederholungs-Hinweis')) +
         '<div class="setting"><span>' + t('Design') + '</span>' + seg('theme', [['auto', t('Auto')], ['light', t('Hell')], ['dark', t('Dunkel')]], s.theme) + '</div>' +
@@ -900,6 +903,8 @@
         if (k === 'tts' || k === 'reviewBadge') refresh();
       };
     });
+    var dr = view.querySelector('[data-act="dict-resume"]');
+    if (dr) dr.onclick = function () { G.dictPause.clear(); refresh(); };
     view.querySelector('[data-act="export"]').onclick = function () {
       var name = 'umlaut-' + S.dayKey() + '.json', json = S.exportJSON();
       var touch = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
