@@ -482,7 +482,7 @@
       G.lesson.start({ kind: 'practice', ids: [d1, other, d2] });
       await sleep(20);
       var skipBtn = Lroot.querySelector('[data-act="skip"]');
-      expect('听写的跳过按钮写着「现在不方便听」', skipBtn && skipBtn.textContent === G.t('Jetzt nicht hören'));
+      expect('听写的跳过按钮写着「不便听」', skipBtn && skipBtn.textContent === G.t('Jetzt nicht hören'));
       skipBtn.click();
       await sleep(20);
       var cur = G.lesson._cur();
@@ -504,7 +504,7 @@
     Lroot.hidden = true;
     if (had == null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, had);
     S.importJSON(saved);
-    row(errs.length ? 'fail' : 'pass', '听写点「现在不方便听」：不判错，换成同单元的题，30 分钟内不出听写（12 项）', errs.length || '', errs);
+    row(errs.length ? 'fail' : 'pass', '听写点「不便听」：不判错，换成同单元的题，30 分钟内不出听写（12 项）', errs.length || '', errs);
   })();
 
   // ---------- items answered correctly through the real lesson UI ----------
