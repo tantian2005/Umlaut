@@ -2,6 +2,7 @@
 (function () {
   'use strict';
   var VERSION = '0.3';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
   var topbar = document.getElementById('topbar');
@@ -866,6 +867,7 @@
         sw('sound', t('Töne')) +
         (G.sound.canSpeak() ? sw('tts', t('Vorlesen')) : '') +
         (G.sound.canSpeak() && s.tts ? sw('autoSpeak', t('Nach jeder Antwort vorlesen')) : '') +
+        (G.sound.canSpeak() && G.sound.voicesLoaded() && !G.sound.hasGermanVoice() ? '<div class="setting"><span>' + t('Diktat') + '<small>' + t('Keine deutsche Stimme auf diesem Gerät') + '</small></span></div>' : '') +
         (G.dictPause.until() ? '<div class="setting"><span>' + t('Diktat') + '<small>' + t('Pausiert bis {t}', { t: G.dictPause.clock() }) + '</small></span><button class="btn ghost small" data-act="dict-resume">' + t('Wieder einschalten') + '</button></div>' : '') +
         (G.sound.canVibrate() ? sw('haptic', t('Vibration')) : '') +
         sw('reviewBadge', t('Wiederholungs-Hinweis')) +

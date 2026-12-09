@@ -116,4 +116,6 @@
   - 默认只跑快速检查：每个单元每种题型各 1 道，再加 1 道听写，约 215 道，半分钟左右。点按钮或在网址后加 `?full` 跑全部题目。
   - 它在加载应用前把 localStorage 换成内存版本，并去掉 `showSaveFilePicker`（自动备份）和 Service Worker 注册。这几项隔离不能删：否则测试进度会写进用户真实的学习记录，或者覆盖用户的备份文件。
   - 全部题目约 2300 道，要几分钟。预览窗格在后台时定时器会被放慢，先把测试页所在的标签切到前台。
+- GitHub Actions（`.github/workflows/tests.yml`）在每个拉取请求上用 `tools/run-tests.js` 无头跑快速检查，推到 main 后跑全部题目；拉取请求改了应用文件（`.md`、`tests.html`、`tools/`、`.github/` 以外）而 `sw.js` 的 `CACHE` 没变时直接失败。
+- 测试页（用本地服务器打开时）会核对 `sw.js` 的 `ASSETS` 是否包含 `index.html` 的全部脚本、`G.EXTRA_FILES` 和 `G.EN_FILES`，以及列表里的文件是否都存在。新加数据文件时三处都要加。
 - 发布后按 `CHECKLIST.md` 在真机上验收。

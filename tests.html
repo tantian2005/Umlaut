@@ -197,6 +197,26 @@
   if (drift) check('tests.html 里的页面副本和 index.html 一致（双击打开时要用）', drift);
   else row('info', '双击打开：用的是内置的页面副本。用本地服务器打开时会核对它是否和 index.html 一致');
 
+  // ---------- offline cache (sw.js) ----------
+  // only over http: a file:// page cannot read sw.js
+  if (/^https?:$/.test(location.protocol)) {
+    var swText = await (await fetch('sw.js', { cache: 'no-store' })).text();
+    var cacheM = swText.match(/var CACHE = '([^']+)'/), assetsM = swText.match(/var ASSETS = (\[[\s\S]*?\]);/);
+    var assets = assetsM ? JSON.parse(assetsM[1].replace(/'/g, '"')) : [];
+    var need = ['index.html', 'css/app.css', 'manifest.webmanifest'].concat(srcs, G.EXTRA_FILES || [], G.EN_FILES || []);
+    var swMiss = need.filter(function (f) { return assets.indexOf(f) < 0; });
+    if (!cacheM || !assetsM) swMiss.unshift('sw.js 里找不到 CACHE 或 ASSETS');
+    check('sw.js 的离线缓存列表包含全部页面文件', swMiss);
+    var gone = [];
+    for (var a = 0; a < assets.length; a++) {
+      if (assets[a] === './') continue;
+      var r = await fetch(assets[a] + '?t=' + Date.now(), { method: 'HEAD' }).catch(function () { return null; });
+      if (!r || !r.ok) gone.push(assets[a]);
+    }
+    check('sw.js 的离线缓存列表里的文件都存在（缺一个，安装离线缓存就会失败）', gone);
+    row('info', '版本 ' + G.VERSION + '，离线缓存 ' + (cacheM ? cacheM[1] : '?') + '。发布时两个都要改');
+  }
+
   // ---------- data checks ----------
   section('数据检查');
   var keyOf = function (ex) { return ex.t + '|' + (ex.q || ex.a || '') + '|' + (ex.pairs ? ex.pairs.map(function (p) { return p.join('='); }).join(';') : ''); };
