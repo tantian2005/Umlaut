@@ -1,0 +1,54 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Every change to the app must raise CACHE in sw.js, or phones keep the old files.
+      - name: sw.js CACHE raised
+        if: github.event_name == 'pull_request'
+        run: |
+          base=origin/${{ github.base_ref }}
+          changed=$(git diff --name-only "$base"...HEAD -- . ':!*.md' ':!.github' ':!tools' ':!tests.html')
+          if [ -z "$changed" ]; then echo "Only docs/tests changed; no CACHE bump needed."; exit 0; fi
+          old=$(git show "$base":sw.js | grep -o "umlaut-v[0-9]*" | head -1)
+          new=$(grep -o "umlaut-v[0-9]*" sw.js | head -1)
+          echo "CACHE: $old -> $new"
+          if [ "$old" = "$new" ]; then
+            echo "::error file=sw.js::App files changed but CACHE is still $old. Raise it in sw.js."
+            echo "$changed"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+
+      - name: Serve the site
+        run: |
+          python3 -m http.server 8767 >/dev/null 2>&1 &
+          sleep 2
+
+      - name: tests.html (quick check)
+        if: github.event_name == 'pull_request'
+        run: node tools/run-tests.js http://localhost:8767
+
+      - name: tests.html (every item)
+        if: github.event_name != 'pull_request'
+        run: node tools/run-tests.js --full http://localhost:8767

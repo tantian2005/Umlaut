@@ -60,6 +60,8 @@
     canSpeak: function () { return 'speechSynthesis' in window; },
     // a German voice is installed (needed for dictation)
     hasGermanVoice: function () { if (!voice) pickVoice(); return !!voice; },
+    // the voice list has arrived (it loads late in Chrome; until then hasGermanVoice() says nothing)
+    voicesLoaded: function () { return 'speechSynthesis' in window && speechSynthesis.getVoices().length > 0; },
     stop: function () { if ('speechSynthesis' in window) speechSynthesis.cancel(); },
     speak: function (text, rate) {
       if (!('speechSynthesis' in window) || !text) return;
