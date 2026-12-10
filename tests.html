@@ -85,6 +85,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5C5.5 4 8.5 4 11 5.5V20c-2.5-1.5-5.5-1.5-8 0zm10 0c2.5-1.5 5.5-1.5 8 0V20c-2.5-1.5-5.5-1.5-8 0z"/></svg>
       <span data-i18n="Wörter">Wörter</span>
     </a>
+    <a class="nav-link" href="#/ref" data-nav="ref">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a1 1 0 0 1 1 1v9.2a6 6 0 0 0-2-1.6V9h-6v2.3a6 6 0 0 0-2 1.7v-4H5v4h5.1a6 6 0 0 0-.1 1v1H5v4h5.6a6 6 0 0 0 1.3 2H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v2h4V5zm6 0v2h8V5zm5 8a4 4 0 0 1 3.4 6.1l2.3 2.3-1.4 1.4-2.3-2.3A4 4 0 1 1 16 13zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>
+      <span data-i18n="Nachschlagen">Nachschlagen</span>
+    </a>
     <a class="nav-link" href="#/settings" data-nav="settings">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>
       <span data-i18n="Einstellungen">Einstellungen</span>
@@ -104,7 +108,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div class="statusbar-bg" aria-hidden="true"></div>
 </template>
-<script type="application/json" id="scripts">["js/data/dsl.js","js/data/b1.js","js/data/b2.js","js/data/b1x.js","js/data/b2x.js","js/data/more-b1.js","js/data/more-b2.js","js/data/c1.js","js/data/context.js","js/data/tips-plus.js","js/data/chapters.js","js/data/words.js","js/data/plurals.js","js/data/c1-plus.js","js/data/c1-more.js","js/data/match-notes.js","js/data/fix.js","js/data/texts.js","js/data/topics.js","js/store.js","js/i18n.js","js/sound.js","js/backup.js","js/lesson.js","js/errors.js","js/vocab.js","js/app.js"]</script>
+<script type="application/json" id="scripts">["js/data/dsl.js","js/data/b1.js","js/data/b2.js","js/data/b1x.js","js/data/b2x.js","js/data/more-b1.js","js/data/more-b2.js","js/data/c1.js","js/data/context.js","js/data/tips-plus.js","js/data/chapters.js","js/data/words.js","js/data/plurals.js","js/data/ref.js","js/data/c1-plus.js","js/data/c1-more.js","js/data/match-notes.js","js/data/fix.js","js/data/texts.js","js/data/topics.js","js/store.js","js/i18n.js","js/sound.js","js/backup.js","js/lesson.js","js/errors.js","js/vocab.js","js/app.js"]</script>
 <div id="report"><div class="in">
   <h1>Umlaut 测试</h1>
   <p class="sum" id="sum">加载中…</p>
@@ -391,6 +395,28 @@
     plMiss.forEach(function (w) { errs.push(w.id + '  plurals.js 里没有这个名词'); });
     if (ids.some(function (id) { return G.itemIndex[id]; })) errs.push('词卡不应出现在 itemIndex（错题本、统计、普通复习）里');
     check('看中文写德语：冠词、复数、变音字母和 sich（' + (16 + G.vocab.list.length) + ' 项）', errs);
+  })();
+
+  // ---------- grammar lookup (js/data/ref.js) ----------
+  section('语法速查');
+  (function () {
+    var errs = [], CJK = /[㐀-鿿]/, n = 0;
+    function tr(c, where) {
+      if (!Array.isArray(c)) { if (CJK.test(c)) errs.push(where + '  德语格子里有中文：' + c); return; }
+      if (c.length !== 2 || !c[0] || !c[1]) errs.push(where + '  要有中文和英文两项');
+      else if (CJK.test(c[1])) errs.push(where + '  英文里有中文：' + c[1]);
+    }
+    (window.GRAMMATIK_REF || []).forEach(function (sec) {
+      tr(sec.title, sec.id + ' 标题');
+      if (sec.note) tr(sec.note, sec.id + ' 说明');
+      sec.cols.forEach(function (c, i) { if (c) tr(c, sec.id + ' 表头 ' + i); });
+      sec.rows.forEach(function (r, i) {
+        n++;
+        if (r.length !== sec.cols.length) errs.push(sec.id + ' 第 ' + (i + 1) + ' 行有 ' + r.length + ' 格，表头有 ' + sec.cols.length + ' 格');
+        r.forEach(function (c, j) { tr(c, sec.id + ' 第 ' + (i + 1) + ' 行第 ' + (j + 1) + ' 格'); });
+      });
+    });
+    check('表格完整，中英文都有（' + n + ' 行）', errs);
   })();
 
   // ---------- review schedule (store.js), with a fake clock ----------

@@ -923,6 +923,39 @@
     };
   }
 
+  // ---------- grammar reference (js/data/ref.js) ----------
+  // tables to look things up; the search keeps the rows that contain the text (umlauts may be typed as ae / oe / ue / ss)
+  var refQ = '';
+  function refCell(c, de) {
+    if (Array.isArray(c)) return esc(c[G.i18n.lang() === 'zh' ? 0 : 1]);
+    return de ? '<span lang="de">' + esc(c).replace(/\*([^*]+)\*/g, '<b class="k">$1</b>') + '</span>' : esc(c);
+  }
+  function fold(s) { return String(s).toLowerCase().replace(/\*/g, '').replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss'); }
+  function refHTML() {
+    var q = fold(refQ.trim()), zh = G.i18n.lang() === 'zh', shown = 0;
+    var html = (window.GRAMMATIK_REF || []).map(function (sec) {
+      var title = sec.title[zh ? 0 : 1];
+      var rows = sec.rows.filter(function (r) {
+        return !q || fold(title).indexOf(q) >= 0 || r.some(function (c) { return fold(Array.isArray(c) ? c.join(' ') : c).indexOf(q) >= 0; });
+      });
+      if (!rows.length) return '';
+      shown++;
+      return '<section class="card tip ref-sec" id="ref-' + sec.id + '"><h4>' + esc(title) + '</h4><div class="tbl"><table>' +
+        '<tr>' + sec.cols.map(function (c) { return '<th>' + refCell(c) + '</th>'; }).join('') + '</tr>' +
+        rows.map(function (r) { return '<tr>' + r.map(function (c, i) { return (i === 0 ? '<th scope="row">' : '<td>') + refCell(c, true) + (i === 0 ? '</th>' : '</td>'); }).join('') + '</tr>'; }).join('') +
+        '</table></div>' + (sec.note && !q ? '<p class="ref-note">' + esc(sec.note[zh ? 0 : 1]) + '</p>' : '') + '</section>';
+    }).join('');
+    return shown ? html : '<div class="empty">' + t('Keine Treffer') + '</div>';
+  }
+  function viewRef() {
+    view.innerHTML = '<div class="ref-page">' +
+      '<div class="page-head"><h1>' + t('Grammatik nachschlagen') + '</h1></div>' +
+      '<div class="word-tools"><input type="search" class="search" enterkeyhint="search" placeholder="' + t('Suchen') + '" aria-label="' + t('Suchen') + '" value="' + esc(refQ) + '"></div>' +
+      '<div class="ref-list">' + refHTML() + '</div></div>';
+    var inp = view.querySelector('.search'), list = view.querySelector('.ref-list');
+    inp.oninput = function () { refQ = inp.value; list.innerHTML = refHTML(); };
+  }
+
   // switching advanced mode on: a short full-screen flare; tap or Esc ends it early
   function modeBurst() {
     var old = document.querySelector('.mode-burst');
@@ -1084,6 +1117,7 @@
     else if (r === 'review') viewReview();
     else if (r === 'stats') { viewStats(); var cs = view.querySelector('.cal-scroll'); if (cs) cs.scrollLeft = cs.scrollWidth; }
     else if (r === 'words') viewWords();
+    else if (r === 'ref') viewRef();
     else if (r === 'settings') viewSettings();
     else { viewLearn(); nav = 'learn'; }
     renderChrome(nav);
