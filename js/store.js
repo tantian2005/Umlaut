@@ -25,6 +25,7 @@
       items: {},         // itemId -> { c, w, box, due, last, k, kd }  (k/kd: memory review step and due time)
       review: { day: null, n: 0 },  // memory reviews done today (daily cap)
       placed: false,     // placement test taken
+      mock: [],          // TestDaF mock tests: { d: day, s: score %, ms }, the last 20
       totals: { answered: 0, correct: 0, lessons: 0, ms: 0 },
       settings: {
         goal: 20, hard: false, sound: true, tts: true, autoSpeak: true, haptic: true, reviewBadge: true, theme: 'auto',
@@ -141,10 +142,10 @@
           it.k = 1; it.kd = now + KNOWN[1];
         } else if (it.k < KNOWN.length) {
           if (it.kd <= now) {
-            // a due memory review: next step (counts against today's cap)
+            // a due memory review: next step (counts against today's cap; word cards have their own sessions)
             var t = dayKey();
             if (state.review.day !== t) { state.review.day = t; state.review.n = 0; }
-            state.review.n++;
+            if (id.indexOf('w:') !== 0) state.review.n++;
             it.k++;
             it.kd = it.k < KNOWN.length ? now + KNOWN[it.k] : 0;
           } else {
@@ -248,6 +249,11 @@
       save(); emit();
     },
 
+    addMock: function (r) {
+      state.mock = (state.mock || []).concat([r]).slice(-20);
+      save(); emit();
+    },
+
     markWords: function (ids) {
       ids.forEach(function (id) { state.words[id] = (state.words[id] || 0) + 1; });
       save();
@@ -269,6 +275,8 @@
     reset: function () {
       var keep = state.settings;
       delete keep.lastUnit;
+      delete keep.placeAsked;
+      delete keep.onboard;
       state = blank();
       state.settings = keep;
       flush(); emit();

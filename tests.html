@@ -12,7 +12,7 @@
    3. no service-worker registration.
    The interface is Chinese here (the checks read the Chinese content); English is checked separately. */
 (function () {
-  var mem = { 'grammatik.v1': '{"settings":{"lang":"zh"}}' };
+  var mem = { 'grammatik.v1': '{"settings":{"lang":"zh","placeAsked":true}}' };
   var P = Storage.prototype;
   P.getItem = function (k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; };
   P.setItem = function (k, v) { mem[k] = String(v); };
@@ -104,7 +104,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div class="statusbar-bg" aria-hidden="true"></div>
 </template>
-<script type="application/json" id="scripts">["js/data/dsl.js","js/data/b1.js","js/data/b2.js","js/data/b1x.js","js/data/b2x.js","js/data/more-b1.js","js/data/more-b2.js","js/data/c1.js","js/data/context.js","js/data/tips-plus.js","js/data/chapters.js","js/data/words.js","js/data/c1-plus.js","js/data/c1-more.js","js/data/match-notes.js","js/data/fix.js","js/data/texts.js","js/store.js","js/i18n.js","js/sound.js","js/backup.js","js/lesson.js","js/vocab.js","js/app.js"]</script>
+<script type="application/json" id="scripts">["js/data/dsl.js","js/data/b1.js","js/data/b2.js","js/data/b1x.js","js/data/b2x.js","js/data/more-b1.js","js/data/more-b2.js","js/data/c1.js","js/data/context.js","js/data/tips-plus.js","js/data/chapters.js","js/data/words.js","js/data/plurals.js","js/data/ref.js","js/data/c1-plus.js","js/data/c1-more.js","js/data/match-notes.js","js/data/fix.js","js/data/texts.js","js/data/topics.js","js/store.js","js/i18n.js","js/sound.js","js/backup.js","js/lesson.js","js/errors.js","js/vocab.js","js/app.js"]</script>
 <div id="report"><div class="in">
   <h1>Umlaut 测试</h1>
   <p class="sum" id="sum">加载中…</p>
@@ -338,6 +338,114 @@
   });
   var gd = row(grFails.length ? 'fail' : 'pass', '语序容错和明显错误识别（' + CASES.length + ' 例）', grFails.length || '', grFails.length ? grFails : null);
   var det = document.createElement('details'); det.innerHTML = '<summary>全部用例</summary><pre>' + esc(grLog.join('\n')) + '</pre>'; gd.appendChild(det);
+
+  // ---------- mistake types (errors.js) ----------
+  section('错误类型');
+  (function () {
+    var E = G.errors, errs = [];
+    // [wrong answer, right answer, unit category, expected]
+    [['bin', 'habe', 'verb', 'verb'], ['großem', 'großen', 'end', 'end'], ['obwohl', 'weil', 'conn', 'conn'],
+     ['bei', 'mit', 'prep', 'prep'], ['nicht den Film gesehen', 'den Film nicht gesehen', 'order', 'order'],
+     ['macht', 'machte', 'verb', 'verb'], ['mir', 'mich', 'end', 'end'], ['wenn', 'wann', 'order', 'conn'],
+     ['den Mann', 'dem Mann', 'prep', 'end'], ['Haus', 'Auto', 'end', null]
+    ].forEach(function (c) {
+      var got = E.compare(c[0], c[1], c[2]);
+      if (got !== c[3]) errs.push(c[0] + ' / ' + c[1] + '  得到 ' + got + '，应为 ' + c[3]);
+    });
+    var u = { id: 'b1-adjektiv' };
+    if (E.classify({ t: 'o' }, u, { kind: 'form' }, {}) !== 'end') errs.push('翻译题词尾错误应归为「词尾和格」');
+    if (E.classify({ t: 'o' }, u, { ok: false }, { tiles: true }) !== 'order') errs.push('组句题答错应归为「语序」');
+    if (E.classify({ t: 'd' }, u, {}, {}) !== 'spell') errs.push('听写答错应归为「听写拼写」');
+    if (E.of('x', { unit: { id: 'b1-passiv' }, ex: { t: 'c' } }, { w: 1 }) !== 'verb') errs.push('没有记录类型的旧错题按单元归类');
+    var unmapped = G.units.filter(function (x) { return !E.UNIT[x.id]; }).map(function (x) { return x.id + '  没有对应的错误类型'; });
+    check('按答案和单元归类（' + (14 + G.units.length) + ' 项）', errs.concat(unmapped));
+  })();
+
+  // ---------- word cards ----------
+  section('正确答案高亮');
+  (function () {
+    var ah = G.lesson._answerHTML, at = G.lesson._answerText, bad = [], n = 0;
+    var box = document.createElement('div');
+    Object.keys(G.itemIndex).forEach(function (id) {
+      var ex = G.itemIndex[id].ex;
+      var gap = (ex.t === 'c' && ex.q && ex.q.indexOf('___') >= 0) || ex.t === 'i' || ex.t === 'p' || ex.t === 'f';
+      var h = ah(ex); box.innerHTML = h;
+      if (box.textContent !== at(ex)) bad.push(id + '  文字不一致：' + box.textContent + ' ≠ ' + at(ex));
+      else if (gap && !box.querySelector('b.hl')) bad.push(id + '  没有标出答案');
+      else if (gap) n++;
+    });
+    check('填空、选择、短文、找错的「正确答案」里标出了答案，句子和原来一样（' + n + ' 道）', bad);
+  })();
+
+  section('词卡');
+  (function () {
+    var gc = G.lesson._gradeCard, errs = [], C = G.cardIndex;
+    function card(de, type, pl) { return { t: 'w', de: de, type: type, pl: pl || null }; }
+    // [card, word, plural, expected ok]
+    [[card('die Stadt', 'n', ['Städte']), 'die Stadt', 'Städte', true],
+     [card('die Stadt', 'n', ['Städte']), 'die Stadt', 'die Städte', true],
+     [card('die Stadt', 'n', ['Städte']), 'die Stadt', 'Staedte', true],
+     [card('die Stadt', 'n', ['Städte']), 'der Stadt', 'Städte', false],
+     [card('die Stadt', 'n', ['Städte']), 'Stadt', 'Städte', false],
+     [card('die Stadt', 'n', ['Städte']), 'die Stadt', 'Stadten', false],
+     [card('das Wetter', 'n'), 'das Wetter', null, true],
+     [card('der Fragebogen', 'n', ['Fragebögen', 'Fragebogen']), 'der Fragebogen', 'Fragebogen', true],
+     [card('der/die Jugendliche', 'x'), 'die Jugendliche', null, true],
+     [card('sich kümmern', 'v'), 'kümmern', null, true],
+     [card('anrufen', 'v'), 'anrufen', null, true],
+     [card('anrufen', 'v'), 'rufen', null, false]
+    ].forEach(function (c) {
+      var r = gc(c[0], c[1], c[2]);
+      if (!!r.ok !== c[3]) errs.push(c[0].de + ' ← ' + c[1] + (c[2] ? ' / ' + c[2] : '') + '  得到 ' + (r.ok ? '对' : '错') + '，应为 ' + (c[3] ? '对' : '错'));
+    });
+    var r1 = gc(card('die Stadt', 'n', ['Städte']), 'der Stadt', 'Städte');
+    if (!r1.note) errs.push('冠词错时要提示正确冠词');
+    var ids = Object.keys(C);
+    if (ids.length !== G.vocab.list.length) errs.push('词卡数 ' + ids.length + ' 和词汇数 ' + G.vocab.list.length + ' 不同');
+    var plMiss = G.vocab.list.filter(function (w) { return w.type === 'n' && !(('w:' + w.id) in C && C['w:' + w.id].ex.pl !== undefined && window.GRAMMATIK_PLURALS.indexOf('\n' + w.id + ':') >= 0); });
+    plMiss.forEach(function (w) { errs.push(w.id + '  plurals.js 里没有这个名词'); });
+    if (ids.some(function (id) { return G.itemIndex[id]; })) errs.push('词卡不应出现在 itemIndex（错题本、统计、普通复习）里');
+    check('看中文写德语：冠词、复数、变音字母和 sich（' + (16 + G.vocab.list.length) + ' 项）', errs);
+  })();
+
+  // ---------- grammar lookup (js/data/ref.js) ----------
+  section('语法速查');
+  (function () {
+    var errs = [], CJK = /[㐀-鿿]/, n = 0;
+    function tr(c, where) {
+      if (!Array.isArray(c)) { if (CJK.test(c)) errs.push(where + '  德语格子里有中文：' + c); return; }
+      if (c.length !== 2 || !c[0] || !c[1]) errs.push(where + '  要有中文和英文两项');
+      else if (CJK.test(c[1])) errs.push(where + '  英文里有中文：' + c[1]);
+    }
+    (window.GRAMMATIK_REF || []).forEach(function (sec) {
+      tr(sec.title, sec.id + ' 标题');
+      if (sec.note) tr(sec.note, sec.id + ' 说明');
+      sec.cols.forEach(function (c, i) { if (c) tr(c, sec.id + ' 表头 ' + i); });
+      sec.rows.forEach(function (r, i) {
+        n++;
+        if (r.length !== sec.cols.length) errs.push(sec.id + ' 第 ' + (i + 1) + ' 行有 ' + r.length + ' 格，表头有 ' + sec.cols.length + ' 格');
+        r.forEach(function (c, j) { tr(c, sec.id + ' 第 ' + (i + 1) + ' 行第 ' + (j + 1) + ' 格'); });
+      });
+    });
+    check('表格完整，中英文都有（' + n + ' 行）', errs);
+  })();
+
+  // ---------- TestDaF mock test ----------
+  section('模拟测验');
+  (function () {
+    var errs = [], ids = G.mockPick(), by = {};
+    if (ids.length !== 30) errs.push('应抽 30 题，抽到 ' + ids.length);
+    if (ids.some(function (id, i) { return ids.indexOf(id) !== i; })) errs.push('有重复的题');
+    ids.forEach(function (id) { var t = idx[id].ex.t; by[t] = (by[t] || 0) + 1; if (t === 'd' || t === 'm' || t === 'o') errs.push(id + '  不该出现的题型 ' + t); });
+    if (by.p !== 4 || by.f !== 6 || by.u !== 6) errs.push('题型数量不对：' + JSON.stringify(by));
+    var before = (S.state.mock || []).length, att = {}, wrong = {};
+    ids.forEach(function (id, i) { if (i < 25) att[id] = true; if (i < 5) wrong[id] = true; });
+    var r = G.onMock(ids, att, wrong, 67, 60000);
+    if ((S.state.mock || []).length !== before + 1) errs.push('成绩没有记下来');
+    if (!/goal-line/.test(r.html) || !/data-goto="#\/unit\//.test(r.html)) errs.push('结束页缺少分项成绩或单元链接');
+    S.state.mock = S.state.mock.slice(0, before);
+    check('抽 30 题（结构 8、连接词 6、找错 6、改写 6、短文 4），记录成绩，给出分项和要复习的单元', errs);
+  })();
 
   // ---------- review schedule (store.js), with a fake clock ----------
   section('复习计划');

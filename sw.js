@@ -1,9 +1,9 @@
-/* Offline cache: network-first (always fresh online), cache fallback offline */
-var CACHE = 'umlaut-v46';
+/* Offline cache, cache first: starts never wait for the network; a new CACHE version is fetched in the background */
+var CACHE = 'umlaut-v52';
 var ASSETS = [
   './', 'index.html', 'css/app.css',
   'js/data/dsl.js', 'js/data/b1.js', 'js/data/b2.js', 'js/data/b1x.js', 'js/data/b2x.js',
-  'js/data/more-b1.js', 'js/data/more-b2.js', 'js/data/c1.js', 'js/data/context.js', 'js/data/tips-plus.js', 'js/data/chapters.js', 'js/data/words.js', 'js/data/why.js', 'js/data/c1-plus.js', 'js/data/c1-more.js', 'js/data/match-notes.js', 'js/data/fix.js', 'js/data/texts.js', 'js/data/sent-zh.js', 'js/data/en/b1.js', 'js/data/en/b2.js', 'js/data/en/c1.js', 'js/data/en/words.js', 'js/vocab.js', 'js/store.js', 'js/i18n.js', 'js/sound.js', 'js/backup.js', 'js/lesson.js', 'js/app.js',
+  'js/data/more-b1.js', 'js/data/more-b2.js', 'js/data/c1.js', 'js/data/context.js', 'js/data/tips-plus.js', 'js/data/chapters.js', 'js/data/words.js', 'js/data/plurals.js', 'js/data/ref.js', 'js/data/why.js', 'js/data/c1-plus.js', 'js/data/c1-more.js', 'js/data/match-notes.js', 'js/data/fix.js', 'js/data/texts.js', 'js/data/topics.js', 'js/data/sent-zh.js', 'js/data/en/b1.js', 'js/data/en/b2.js', 'js/data/en/c1.js', 'js/data/en/words.js', 'js/vocab.js', 'js/store.js', 'js/i18n.js', 'js/sound.js', 'js/backup.js', 'js/lesson.js', 'js/errors.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];
 self.addEventListener('install', function (e) {
@@ -14,19 +14,21 @@ self.addEventListener('activate', function (e) {
     return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
+// Cache first: every file of this version was stored at install, so a start needs no network at all.
+// A new version (new CACHE name in a new sw.js) is downloaded in the background and used from the next start.
+// Files not in ASSETS are fetched once and kept.
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(
-    fetch(e.request, { cache: 'no-cache' }).then(function (res) {
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
+    if (hit) return hit;
+    return fetch(e.request).then(function (res) {
       if (res && res.ok) {
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put(e.request, copy); });
       }
       return res;
     }).catch(function () {
-      return caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
-        return hit || caches.match('index.html');
-      });
-    })
-  );
+      return e.request.mode === 'navigate' ? caches.match('index.html') : Response.error();
+    });
+  }));
 });

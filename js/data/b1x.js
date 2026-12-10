@@ -27,7 +27,11 @@
       '<li>两个代词：<b>Akk 在 Dat 前</b> —— <i>Ich gebe es ihm.</i></li>' +
       '<li>代词 + 名词：<b>代词在前</b> —— <i>Ich gebe ihm das Buch.</i></li></ul>' +
       '<h4>nicht 的位置</h4>' +
-      '<p>否定整句时 nicht 靠后，但在句框第二部分和方式 / 地点补足语之前：<i>Ich habe den Film <b>nicht</b> gesehen.</i></p>',
+      '<p>否定整句时 nicht 靠后，但在句框第二部分和方式 / 地点补足语之前：<i>Ich habe den Film <b>nicht</b> gesehen.</i></p>' +
+      '<p>只否定某一个成分时，nicht 放在这个成分前面，常接 sondern：<i>Wir fahren <b>nicht</b> nach Italien, sondern nach Spanien.</i></p>' +
+      '<h4>kein 还是 nicht</h4>' +
+      '<ul><li>名词前是不定冠词或没有冠词：用 <b>kein</b>（像 ein 一样变格）—— <i>Ich habe <b>keine</b> Zeit. Er hat <b>kein</b> Auto.</i></li>' +
+      '<li>其他情况（动词、形容词、带定冠词或物主代词的名词）：用 <b>nicht</b> —— <i>Das ist <b>nicht</b> mein Fahrrad.</i></li></ul>',
     ex: [
       O('我明天坐火车去柏林。', 'Ich fahre morgen mit dem Zug nach Berlin.', 'TeKaMoLo：morgen（Te）– mit dem Zug（Mo）– nach Berlin（Lo）。', { alt: ['Morgen fahre ich mit dem Zug nach Berlin.'] }),
       O('昨天我在家看了一部电影。', 'Gestern habe ich zu Hause einen Film gesehen.', 'gestern 在第一位 → 动词 habe 第二位，主语 ich 紧随。', { alt: ['Ich habe gestern zu Hause einen Film gesehen.'] }),

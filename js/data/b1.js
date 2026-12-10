@@ -71,7 +71,11 @@
       '<tr><td>weil / da</td><td>因为</td></tr><tr><td>dass</td><td>引出内容（说/想/知道…）</td></tr>' +
       '<tr><td>ob</td><td>是否（间接一般疑问）</td></tr><tr><td>wenn</td><td>如果；每当</td></tr>' +
       '<tr><td>obwohl</td><td>尽管</td></tr><tr><td>wann, wo, wie, warum…</td><td>间接特殊疑问</td></tr></table></div>' +
-      '<div class="note"><b>denn</b> 也表示“因为”，但它不是从句连词：<i>…, denn ich <b>bin</b> krank.</i>（主句语序）</div>',
+      '<div class="note"><b>denn</b> 也表示“因为”，但它不是从句连词：<i>…, denn ich <b>bin</b> krank.</i>（主句语序）</div>' +
+      '<h4>间接疑问句</h4>' +
+      '<p>把问题放进另一句话里（Weißt du …? Ich frage mich …），它就变成从句，动词放句末。一般疑问用 <b>ob</b>，特殊疑问保留疑问词：</p>' +
+      ex('Kommt er morgen? → Ich weiß nicht, <b>ob</b> er morgen <b class="k">kommt</b>.', '他明天来吗？→ 我不知道他明天来不来。') +
+      ex('Wo wohnt sie? → Weißt du, <b>wo</b> sie <b class="k">wohnt</b>?', '她住在哪儿？→ 你知道她住在哪儿吗？'),
     ex: [
       C('Ich bleibe heute zu Hause, ___ ich krank bin.', ['weil', 'denn', 'obwohl', 'ob'], '动词 bin 在句末 → 从句连词。表示原因 → weil。denn 后要用主句语序。'),
       C('Ich weiß nicht, ___ er heute noch kommt.', ['ob', 'als', 'wenn', 'weil'], '不确定“是否” → ob。'),

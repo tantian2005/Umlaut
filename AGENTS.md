@@ -6,6 +6,7 @@
 
 - 用中文回复用户。
 - 每次发布都要改 `sw.js` 里的 `CACHE` 版本号，否则手机上会一直拿到旧文件。
+- `sw.js` 缓存优先：启动完全不等网络，所有文件在安装新版本时一次下好。所以改了任何应用文件都必须改 `CACHE`（CI 会查），否则用户永远拿不到新文件。新版本接管时，如果刚打开且不在练习中，页面会自动刷新一次；否则提示下次打开生效。
 - localStorage 的键 `grammatik.v1` 不能改，用户进度全在里面。
 - 界面文案尽量少：不加说明文字和口号。
 
@@ -97,6 +98,15 @@
 - 听写题的跳过按钮写「不便听」。点了以后这道题不判错、不记录，换成同一句的原题（不在本课时），否则换同单元的其他题（不出配对和听写；单元第一课不出改写、找错、短文）。本课剩下的听写一起换掉；已经答错、等着重做的听写直接算做完。
 - 暂停 30 分钟，结束时间存在 localStorage 的 `umlaut.dict.pause`，不放进 `grammatik.v1`，也不导出。`lesson.js` 的 `G.dictPause` 读写它，`G.canDictate()` 已经算上了暂停：单元课、复习都不出听写，到期的听写复习留到暂停结束后。
 - 提前恢复：设置里「听写 · 现在恢复」，或者在复习页主动点「听写」练习。
+
+## 错误类型、词卡、速查（v0.5）
+
+- `js/errors.js`：`G.errors.classify(ex, unit, 判分结果, 题目视图)` 在第一次答错时调用（`lesson.js` 的 `answer()`），结果写进 `items[id].ec`。视图提供答案：选择题 `picked()`，填空 `given()`，短文 `given()`（每个空 `{ v, ok }`），组句视图带 `tiles: true`；翻译判分的部分正确结果带 `kind`。新单元要在 `G.errors.UNIT` 里加一项，否则测试失败。
+- 词卡：`app.js` 的 `G.cardIndex`，id 是 `'w:' + 词条`，题型 `w`，课程类型 `cards`。故意不放进 `G.itemIndex`：错题本、统计、普通复习都只看 itemIndex。`lesson.js` 里取题目信息一律用 `info(id)`，不要直接写 `G.itemIndex[id]`。`store.js` 对 `w:` 开头的 id 不计入每天的记忆复习名额。
+- 新名词加进 `words.js` 时，同时在 `plurals.js` 写复数（不问复数写 `-`），测试会检查。
+- 速查数据 `js/data/ref.js`：中文和英文写成 `[中文, English]`，德语格子里 `*…*` 标出词尾。测试会检查行和表头的格数一致、英文里没有中文。
+- TestDaF 模拟测验：课程类型 `mock`（`testLike()` 包含它），`G.lesson.start({ kind: 'mock', ids, minutes })` 带时限；抽题 `G.mockPick()`、结束页 `G.onMock()` 在 `app.js`。结束页里带 `data-goto` 的按钮会关掉课程再跳到那个地址。
+- `js/data/topics.js` 的格式：选择题和填空题 `# 中文解析 ~ 英文解析 ~ 中文意思 ~ 英文意思`，选择题再接 ` ! 理由 | 理由 | 理由 ! reason | reason | reason`；组句题 `# 中文解析 ~ 英文解析 ~ 英文题目`。
 
 ## 复习的数据结构
 
