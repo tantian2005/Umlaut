@@ -94,6 +94,9 @@
 
   // ---------- lesson state ----------
   var L = null;
+  // exercises (G.itemIndex) and word cards (G.cardIndex, app.js) share the lesson screen
+  function info(id) { return G.itemIndex[id] || (G.cardIndex && G.cardIndex[id]); }
+  var infoOf = info;
 
   // tests (chapter test, placement test): no grammar tip, a wrong answer is not repeated
   function testLike() { return !!L && (L.kind === 'test' || L.kind === 'place'); }
@@ -180,7 +183,7 @@
         '<button class="icon-btn" data-act="quit" aria-label="' + tr('Lektion beenden') + '">' + ICON.close + '</button>' +
         '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="' + tr('Fortschritt') + '"><i style="width:0"></i></div>' +
         '<div class="count" aria-hidden="true"></div>' +
-        (testLike() ? '' : '<button class="icon-btn" data-act="tip" aria-label="' + tr('Grammatik') + '">' + ICON.book + '</button>') +
+        (testLike() || L.kind === 'cards' ? '' : '<button class="icon-btn" data-act="tip" aria-label="' + tr('Grammatik') + '">' + ICON.book + '</button>') +
       '</div>' +
       '<div class="lesson-body"><div class="q-wrap"></div></div>' +
       '<div class="lesson-foot"><div class="foot-in"></div></div>';
@@ -191,7 +194,7 @@
 
   function showTip() {
     if (!L || !L.cur || L.finished) return;
-    var u = G.itemIndex[L.cur.id].unit;
+    var u = info(L.cur.id).unit;
     var s = G.ui.sheet(
       '<div class="sheet-head"><div><span class="tag' + G.lvc(u.level) + '">' + u.ch + '</span>' +
       '<h2 style="margin-top:8px" lang="de">' + esc(u.title) + '</h2></div>' +
@@ -216,7 +219,7 @@
     if (!e) return finish();
     L.cur = e;
     L.answered = false;
-    var info = G.itemIndex[e.id];
+    var info = infoOf(e.id);
     L.view = makeView(info.ex, info.unit, e);
     var body = root.querySelector('.lesson-body');
     body.innerHTML = '';
@@ -257,7 +260,7 @@
       foot.insertBefore(bar, foot.firstChild);
     }
     foot.querySelector('.foot-in').innerHTML =
-      '<button class="btn ghost skip" data-act="skip">' + skipLabel(G.itemIndex[L.cur.id].ex) + '</button>' +
+      '<button class="btn ghost skip" data-act="skip">' + skipLabel(info(L.cur.id).ex) + '</button>' +
       (auto ? '' : '<button class="btn ok" data-act="check" disabled>' + tr('Prüfen') + '</button>');
     foot.querySelector('[data-act="skip"]').onclick = skip;
     var chk = foot.querySelector('[data-act="check"]');
@@ -269,7 +272,7 @@
   function skipLabel(ex) { return tr(ex.t === 'd' ? 'Jetzt nicht hören' : 'Überspringen'); }
   function skip() {
     if (L.answered) return;
-    if (G.itemIndex[L.cur.id].ex.t === 'd') skipDictation();
+    if (info(L.cur.id).ex.t === 'd') skipDictation();
     else answer(false, true);
   }
 
@@ -292,7 +295,7 @@
     var qs = root.querySelector('.q-skip'); if (qs) qs.hidden = true;
     // phones: close the keyboard so the result panel gets the whole bottom of the screen
     if (touchUI.matches && isField(document.activeElement)) document.activeElement.blur();
-    var e = L.cur, info = G.itemIndex[e.id], ex = info.ex;
+    var e = L.cur, info = infoOf(e.id), ex = info.ex;
     var first = !L.attempted[e.id];
     L.attempted[e.id] = true;
     e.tries++;
@@ -445,6 +448,7 @@
     if (ex.t === 'o' || ex.t === 'd' || ex.t === 'u') return ex.a;
     if (ex.t === 'f') return fixedSentence(ex, arr(ex.a)[0]);
     if (ex.t === 'm') return ex.pairs.map(function (p) { return p[0] + ' – ' + p[1]; }).join(' · ');
+    if (ex.t === 'w') return ex.pl ? ex.de + ', die ' + ex.pl[0] : ex.de;
     return '';
   }
   // find the error: the sentence with the wrong word replaced (punctuation around it kept)
@@ -486,7 +490,7 @@
   function titleFor(ex, unit) {
     var p = ex.p || (unit && unit.cPrompt && ex.t === 'c' ? unit.cPrompt : '');
     if (p && !promptParts(p)) return tr(p);
-    return tr({ c: 'Wähle die richtige Antwort.', i: 'Ergänze die Lücke.', o: 'Bilde den Satz.', m: 'Finde die Paare.', d: 'Schreib, was du hörst.', f: 'Finde den Fehler und verbessere ihn.', p: 'Ergänze den Text.' }[ex.t]);
+    return tr({ c: 'Wähle die richtige Antwort.', i: 'Ergänze die Lücke.', o: 'Bilde den Satz.', m: 'Finde die Paare.', d: 'Schreib, was du hörst.', w: 'Wie heißt das auf Deutsch?', f: 'Finde den Fehler und verbessere ihn.', p: 'Ergänze den Text.' }[ex.t]);
   }
   function headHTML(ex, unit, title, zh) {
     return kindLabel(ex, unit) + '<h2 class="q-title">' + esc(title) + (zh ? '<br><span class="zh">' + esc(zh) + '</span>' : '') + '</h2>';
@@ -518,6 +522,7 @@
     if (ex.t === 'm') return viewMatch(wrap, head, ex);
     if (ex.t === 'd') return viewDictation(wrap, head, ex);
     if (ex.t === 'u') return viewRewrite(wrap, headHTML(ex, unit, taskTitle(ex.p), ''), ex);
+    if (ex.t === 'w') return viewCard(wrap, headHTML(ex, unit, titleFor(ex, unit), ''), ex);
     throw new Error('unknown exercise type ' + ex.t);
   }
 
@@ -531,7 +536,7 @@
   function pickTranslations(kind, stage, ids) {
     var out = {};
     if (kind === 'test' || kind === 'place' || kind === 'unit' && stage < 2) return out;
-    var os = ids.filter(function (id) { return G.itemIndex[id].ex.t === 'o'; });
+    var os = ids.filter(function (id) { return info(id).ex.t === 'o'; });
     var need = kind === 'unit' ? 1 : 2;
     if (hardMode()) {
       os.forEach(function (id) { var it = S.item(id); if (kind === 'unit' || it && it.c >= need) out[id] = true; });
@@ -731,7 +736,7 @@
     dictPause.start();
     var keep = [];
     [L.cur].concat(L.queue).forEach(function (e) {
-      if (G.itemIndex[e.id].ex.t !== 'd') { keep.push(e); return; }
+      if (info(e.id).ex.t !== 'd') { keep.push(e); return; }
       if (L.attempted[e.id]) { L.solved++; return; }
       var r = swapFor(e.id);
       if (r) { keep.push({ id: r, tries: 0 }); L.queueIds.push(r); }
@@ -1057,6 +1062,87 @@
     };
   }
 
+  // word card: the meaning is shown, the learner writes the German word (nouns with article, and the plural if it has one)
+  var ARTICLE = /^(der|die|das)$/;
+  function cardForms(de) {
+    // "der/die Jugendliche" → both; "sich kümmern" → with or without sich (with is the full answer)
+    var m = /^(der|die|das)\/(der|die|das) (.+)$/.exec(de);
+    if (m) return [m[1] + ' ' + m[3], m[2] + ' ' + m[3], de];
+    return [de];
+  }
+  function gradeCard(ex, word, plural) {
+    var v = norm(word), forms = cardForms(ex.de), ok = false, note = null, i;
+    for (i = 0; i < forms.length; i++) if (v === norm(forms[i])) ok = true;
+    if (!ok) for (i = 0; i < forms.length; i++) if (translit(v) === translit(norm(forms[i]))) { ok = true; note = tr('Schreibweise: {a}', { a: ex.de }); }
+    if (!ok && /^sich /.test(ex.de) && norm(ex.de.slice(5)) === v) { ok = true; note = tr('Mit sich: {a}', { a: ex.de }); }
+    if (!ok && ex.type === 'n') {
+      // right noun, wrong or missing article
+      var noun = ex.de.replace(/^(der|die|das) /, ''), w = v.split(' ');
+      var given = w.length > 1 && ARTICLE.test(w[0]) ? w.slice(1).join(' ') : v;
+      if (translit(given) === translit(norm(noun))) note = tr('Artikel: {a}', { a: ex.de });
+    }
+    if (ex.pl && plural != null) {
+      var p = norm(plural).replace(/^die /, ''), pok = false;
+      for (i = 0; i < ex.pl.length; i++) {
+        if (p === norm(ex.pl[i])) pok = true;
+        else if (translit(p) === translit(norm(ex.pl[i]))) { pok = true; note = note || tr('Schreibweise: {a}', { a: ex.pl[i] }); }
+      }
+      if (!pok) { if (ok) note = tr('Plural: {a}', { a: 'die ' + ex.pl[0] }); ok = false; }
+    }
+    return { ok: ok, note: note };
+  }
+  function viewCard(wrap, head, ex) {
+    var noun = ex.type === 'n';
+    function field(id, label, ph, pre) {
+      return '<div class="card-field">' + fieldLabel(id, label) + (pre ? '<span class="card-pre" aria-hidden="true">' + pre + '</span>' : '') +
+        '<input id="' + id + '" class="gap-input card-in" type="text" lang="de" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="' + (pre ? 'done' : ex.pl ? 'next' : 'done') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '></div>';
+    }
+    wrap.innerHTML = head +
+      '<p class="card-mean">' + esc(ex.zh || '') + '</p>' +
+      '<div class="card-fields">' +
+        field('ans-w', tr('Antwort'), noun ? 'der / die / das …' : '') +
+        (ex.pl ? '<small class="card-lbl">' + tr('Plural') + '</small>' + field('ans-pl', tr('Plural'), '', 'die') : '') +
+      '</div>' +
+      '<div class="keys" aria-label="' + tr('Sonderzeichen') + '">' +
+      UMLAUTS.map(function (c) { return '<button type="button" tabindex="-1" data-k="' + c + '">' + c + '</button>'; }).join('') +
+      '</div>';
+    var inps = Array.prototype.slice.call(wrap.querySelectorAll('.card-in')), last = inps[0];
+    inps.forEach(function (inp, k) {
+      inp.addEventListener('focus', function () { last = inp; });
+      inp.addEventListener('input', updateCheck);
+      inp.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault(); e.stopPropagation();
+        if (L.answered) next();
+        else if (inps[k + 1]) inps[k + 1].focus();
+        else check();
+      });
+    });
+    function insert(ch) {
+      if (L.answered) return;
+      var inp = last, s = inp.selectionStart != null ? inp.selectionStart : inp.value.length;
+      var en = inp.selectionEnd != null ? inp.selectionEnd : inp.value.length;
+      inp.value = inp.value.slice(0, s) + ch + inp.value.slice(en);
+      inp.focus();
+      inp.setSelectionRange(s + 1, s + 1);
+      updateCheck();
+    }
+    wrap.querySelectorAll('.keys button').forEach(function (b) {
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+      b.onclick = function () { insert(b.dataset.k); };
+    });
+    var res = null;
+    return {
+      el: wrap,
+      insert: insert,
+      focus: function () { if (window.matchMedia('(hover: hover)').matches) inps[0].focus({ preventScroll: true }); },
+      ready: function () { return inps.every(function (i) { return i.value.trim().length > 0; }); },
+      grade: function () { res = gradeCard(ex, inps[0].value, ex.pl ? inps[1].value : null); return res; },
+      reveal: function (ok) { inps.forEach(function (inp) { inp.readOnly = true; inp.classList.add(ok ? 'ok' : 'bad'); }); },
+      key: function () { return false; }
+    };
+  }
+
   function viewInput(wrap, head, ex) {
     var answers = arr(ex.a);
     var longest = answers.reduce(function (m, a) { return Math.max(m, a.length); }, 4);
@@ -1378,7 +1464,7 @@
   function mistakesHTML(ids) {
     if (!ids.length) return '';
     return '<div class="mistakes"><h3>' + tr('Fehler') + '</h3>' + ids.map(function (id) {
-      var ex = G.itemIndex[id].ex;
+      var ex = info(id).ex;
       return '<div class="mrow"><p lang="de" data-say="' + esc(fullSentence(ex)) + '">' + esc(answerText(ex)) + '</p>' + (ex.e ? '<small>' + ex.e + '</small>' : '') + '</div>';
     }).join('') + '</div>';
   }
@@ -1449,7 +1535,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     var inInput = e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA');
     if (e.key === 'Escape') { e.preventDefault(); askQuit(); return; }
-    if ((e.key === 'h' || e.key === 'H') && !inInput && !testLike()) { e.preventDefault(); showTip(); return; }
+    if ((e.key === 'h' || e.key === 'H') && !inInput && !testLike() && L.kind !== 'cards') { e.preventDefault(); showTip(); return; }
     if (e.key === 'Enter') {
       if (inInput) return;
       if (L.finished) { e.preventDefault(); close(); }
@@ -1464,6 +1550,6 @@
     start: start,
     get active() { return !!L; },
     pickForUnit: pickForUnit,
-    _norm: norm, _gradeTr: gradeTranslation, _cur: function () { return L && L.cur && !L.finished ? L.cur.id : null; }
+    _norm: norm, _gradeTr: gradeTranslation, _gradeCard: gradeCard, _cur: function () { return L && L.cur && !L.finished ? L.cur.id : null; }
   };
 })();

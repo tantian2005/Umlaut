@@ -561,6 +561,7 @@ button.row:hover { border-color: var(--line-strong); }
 .row-ic svg { width: 24px; height: 24px; fill: currentColor; }
 .row-ic.mix { --c: var(--primary); }
 .row-ic.dict { --c: var(--b2); }
+.row-ic.cards { --c: var(--c1); }
 .mini-meter { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
 .mini-meter i { display: block; height: 100%; background: var(--ok); border-radius: inherit; }
 .section-title { font-size: 18px; margin: 26px 0 12px; display: flex; align-items: center; gap: 8px; }
@@ -641,6 +642,7 @@ button.row:hover { border-color: var(--line-strong); }
 .stat.wc { flex-direction: column; align-items: flex-start; gap: 8px; }
 .stat.wc > div { width: 100%; }
 .stat.wc b { font-size: 18px; }
+.words-page .list.practice { margin-bottom: 12px; }
 .word-tools { display: flex; flex-direction: column; flex-wrap: wrap; align-items: stretch; gap: 10px; margin: 18px 0 12px; }
 .search {
   flex: none; width: 100%; min-width: 0; height: 40px; padding: 0 14px; border-radius: 12px;
@@ -787,6 +789,14 @@ label.sw-row .switch input { pointer-events: none; }
 .fx-w.sel.bad:not(.was) { text-decoration: line-through; }
 .fx-fix { margin-top: 18px; font-size: 20px; }
 .fx-fix .gap-input { width: 100%; padding: 6px 10px; }
+/* word card: the meaning, then the German word (and the plural for nouns) */
+.card-mean { margin: 4px 0 22px; font-size: 24px; font-weight: 800; line-height: 1.35; }
+.card-fields { display: flex; flex-direction: column; gap: 8px; font-size: 20px; }
+.card-field { display: flex; align-items: baseline; gap: 8px; }
+.card-field .gap-input { flex: 1; width: 100%; padding: 6px 10px; }
+.card-field .gap-input::placeholder { color: var(--ink-3); font-weight: 600; }
+.card-pre { font-weight: 700; color: var(--ink-2); }
+.card-lbl { margin-top: 10px; font-size: 13px; font-weight: 800; color: var(--ink-3); }
 /* choice */
 .options { display: grid; gap: 12px; }
 .options.two { grid-template-columns: 1fr 1fr; }

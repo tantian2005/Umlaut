@@ -141,10 +141,10 @@
           it.k = 1; it.kd = now + KNOWN[1];
         } else if (it.k < KNOWN.length) {
           if (it.kd <= now) {
-            // a due memory review: next step (counts against today's cap)
+            // a due memory review: next step (counts against today's cap; word cards have their own sessions)
             var t = dayKey();
             if (state.review.day !== t) { state.review.day = t; state.review.n = 0; }
-            state.review.n++;
+            if (id.indexOf('w:') !== 0) state.review.n++;
             it.k++;
             it.kd = it.k < KNOWN.length ? now + KNOWN[it.k] : 0;
           } else {

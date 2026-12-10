@@ -104,7 +104,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div class="statusbar-bg" aria-hidden="true"></div>
 </template>
-<script type="application/json" id="scripts">["js/data/dsl.js","js/data/b1.js","js/data/b2.js","js/data/b1x.js","js/data/b2x.js","js/data/more-b1.js","js/data/more-b2.js","js/data/c1.js","js/data/context.js","js/data/tips-plus.js","js/data/chapters.js","js/data/words.js","js/data/c1-plus.js","js/data/c1-more.js","js/data/match-notes.js","js/data/fix.js","js/data/texts.js","js/data/topics.js","js/store.js","js/i18n.js","js/sound.js","js/backup.js","js/lesson.js","js/errors.js","js/vocab.js","js/app.js"]</script>
+<script type="application/json" id="scripts">["js/data/dsl.js","js/data/b1.js","js/data/b2.js","js/data/b1x.js","js/data/b2x.js","js/data/more-b1.js","js/data/more-b2.js","js/data/c1.js","js/data/context.js","js/data/tips-plus.js","js/data/chapters.js","js/data/words.js","js/data/plurals.js","js/data/c1-plus.js","js/data/c1-more.js","js/data/match-notes.js","js/data/fix.js","js/data/texts.js","js/data/topics.js","js/store.js","js/i18n.js","js/sound.js","js/backup.js","js/lesson.js","js/errors.js","js/vocab.js","js/app.js"]</script>
 <div id="report"><div class="in">
   <h1>Umlaut 测试</h1>
   <p class="sum" id="sum">加载中…</p>
@@ -359,6 +359,38 @@
     if (E.of('x', { unit: { id: 'b1-passiv' }, ex: { t: 'c' } }, { w: 1 }) !== 'verb') errs.push('没有记录类型的旧错题按单元归类');
     var unmapped = G.units.filter(function (x) { return !E.UNIT[x.id]; }).map(function (x) { return x.id + '  没有对应的错误类型'; });
     check('按答案和单元归类（' + (14 + G.units.length) + ' 项）', errs.concat(unmapped));
+  })();
+
+  // ---------- word cards ----------
+  section('词卡');
+  (function () {
+    var gc = G.lesson._gradeCard, errs = [], C = G.cardIndex;
+    function card(de, type, pl) { return { t: 'w', de: de, type: type, pl: pl || null }; }
+    // [card, word, plural, expected ok]
+    [[card('die Stadt', 'n', ['Städte']), 'die Stadt', 'Städte', true],
+     [card('die Stadt', 'n', ['Städte']), 'die Stadt', 'die Städte', true],
+     [card('die Stadt', 'n', ['Städte']), 'die Stadt', 'Staedte', true],
+     [card('die Stadt', 'n', ['Städte']), 'der Stadt', 'Städte', false],
+     [card('die Stadt', 'n', ['Städte']), 'Stadt', 'Städte', false],
+     [card('die Stadt', 'n', ['Städte']), 'die Stadt', 'Stadten', false],
+     [card('das Wetter', 'n'), 'das Wetter', null, true],
+     [card('der Fragebogen', 'n', ['Fragebögen', 'Fragebogen']), 'der Fragebogen', 'Fragebogen', true],
+     [card('der/die Jugendliche', 'x'), 'die Jugendliche', null, true],
+     [card('sich kümmern', 'v'), 'kümmern', null, true],
+     [card('anrufen', 'v'), 'anrufen', null, true],
+     [card('anrufen', 'v'), 'rufen', null, false]
+    ].forEach(function (c) {
+      var r = gc(c[0], c[1], c[2]);
+      if (!!r.ok !== c[3]) errs.push(c[0].de + ' ← ' + c[1] + (c[2] ? ' / ' + c[2] : '') + '  得到 ' + (r.ok ? '对' : '错') + '，应为 ' + (c[3] ? '对' : '错'));
+    });
+    var r1 = gc(card('die Stadt', 'n', ['Städte']), 'der Stadt', 'Städte');
+    if (!r1.note) errs.push('冠词错时要提示正确冠词');
+    var ids = Object.keys(C);
+    if (ids.length !== G.vocab.list.length) errs.push('词卡数 ' + ids.length + ' 和词汇数 ' + G.vocab.list.length + ' 不同');
+    var plMiss = G.vocab.list.filter(function (w) { return w.type === 'n' && !(('w:' + w.id) in C && C['w:' + w.id].ex.pl !== undefined && window.GRAMMATIK_PLURALS.indexOf('\n' + w.id + ':') >= 0); });
+    plMiss.forEach(function (w) { errs.push(w.id + '  plurals.js 里没有这个名词'); });
+    if (ids.some(function (id) { return G.itemIndex[id]; })) errs.push('词卡不应出现在 itemIndex（错题本、统计、普通复习）里');
+    check('看中文写德语：冠词、复数、变音字母和 sich（' + (16 + G.vocab.list.length) + ' 项）', errs);
   })();
 
   // ---------- review schedule (store.js), with a fake clock ----------

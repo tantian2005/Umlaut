@@ -90,6 +90,22 @@
   });
   G.units = units;
   G.itemIndex = itemIndex;
+
+  // word cards: one per exam word ("w:" + lemma), stored in items like exercises but kept apart
+  // (not in itemIndex: no mistake notebook, stats or general review; they have their own sessions)
+  var PLURAL = {};
+  String(window.GRAMMATIK_PLURALS || '').split('\n').forEach(function (l) {
+    var k = l.indexOf(':');
+    if (k > 0) { var v = l.slice(k + 1).trim(); PLURAL[l.slice(0, k).trim()] = v === '-' ? null : v.split(';'); }
+  });
+  var cardIndex = {}, cardIds = [], cardUnits = {};
+  G.vocab.list.forEach(function (w) {
+    var u = cardUnits[w.lv] || (cardUnits[w.lv] = { id: 'words', title: t('Wortkarten'), level: w.lv, ch: w.lv, tip: '', ids: [] });
+    var id = 'w:' + w.id;
+    cardIndex[id] = { unit: u, ex: { t: 'w', de: w.de, zh: w.zh, type: w.type, lv: w.lv, pl: w.type === 'n' ? PLURAL[w.id] || null : null } };
+    cardIds.push(id);
+  });
+  G.cardIndex = cardIndex;
   G.chapters = chapters;
 
   // lessons needed to master a unit: about one lesson per 8 exercises, 3 to 5
@@ -440,6 +456,40 @@
     return { by: by, total: total, seen: got };
   }
 
+  // ---------- word cards ----------
+  // due: wrong cards (box) and cards answered right that are due again (3 / 10 / 30 / 90 days, store.js)
+  var CARD_SIZE = 10;
+  function cardDue() {
+    var now = Date.now();
+    return cardIds.filter(function (id) {
+      var it = S.item(id);
+      return it && (it.box > 0 ? it.due <= now : it.k > 0 && it.k < S.KNOWN_STEPS && it.kd <= now);
+    }).sort(function (a, b) { var A = S.item(a), B = S.item(b); return (A.box > 0 ? A.due : A.kd) - (B.box > 0 ? B.due : B.kd); });
+  }
+  // new cards: words already met in exercises first, then by level (B1 → C1) in list order
+  function cardNew() {
+    var seen = S.state.words || {}, LV = { B1: 0, B2: 1, C1: 2 };
+    return cardIds.filter(function (id) { return !S.item(id); })
+      .map(function (id, i) { var ex = cardIndex[id].ex; return { id: id, s: (seen[id.slice(2)] ? 0 : 10) + (LV[ex.lv] || 0) * 3 + i / 1000 }; })
+      .sort(function (a, b) { return a.s - b.s; }).map(function (x) { return x.id; });
+  }
+  function cardStats() {
+    var learned = 0;
+    cardIds.forEach(function (id) { var it = S.item(id); if (it && it.c > 0 && it.box === 0) learned++; });
+    return { due: cardDue().length, learned: learned, total: cardIds.length };
+  }
+  function startCards() {
+    var ids = cardDue().slice(0, CARD_SIZE);
+    cardNew().forEach(function (id) { if (ids.length < CARD_SIZE) ids.push(id); });
+    if (ids.length) G.lesson.start({ kind: 'cards', ids: G.shuffle(ids) });
+  }
+  function cardRowHTML() {
+    var cs = cardStats();
+    return '<button class="row card-row" data-act="cards"><span class="row-ic cards">' + PR_ICON.cards + '</span>' +
+      '<span class="grow"><span class="t">' + t('Wortkarten') + '</span><span class="s">' +
+      (cs.due ? t('{n} fällig', { n: cs.due }) + ' · ' : '') + t('{a} von {b} gelernt', { a: cs.learned, b: cs.total }) + '</span></span>' + PR_ICON.go + '</button>';
+  }
+
   // ---------- chrome (topbar, rail, nav) ----------
   function chips() {
     var st = S.streak(), today = S.todayXP(), goal = S.state.settings.goal;
@@ -553,6 +603,7 @@
   // practice rows under the review card: mixed training, dictation
   var PR_ICON = {
     mix: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zm.3 9.4-1.4 1.4 3.1 3.1-2 2.1H20v-5.5l-2 2z"/></svg>',
+    cards: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3.2 10.5h1.9l.5-1.5h2.8l.5 1.5h1.9L15 6h-1.8zm2.9-3.1.9-2.8.9 2.8zM3 7h1.5v12a.5.5 0 0 0 .5.5h12V21H5a2 2 0 0 1-2-2z"/></svg>',
     dict: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a9 9 0 0 0-9 9v7a3 3 0 0 0 3 3h3v-8H5v-2a7 7 0 0 1 14 0v2h-4v8h3a3 3 0 0 0 3-3v-7a9 9 0 0 0-9-9z"/></svg>',
     go: '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6z"/></svg>'
   };
@@ -565,6 +616,7 @@
     var rows = [prRow('mixed', 'mix', t('Gemischtes Training'), t(started.length === 1 ? '{n} Einheit' : '{n} Einheiten', { n: started.length }))];
     var paused = G.dictPause.clock();
     if (G.sound.canSpeak() && G.sound.hasGermanVoice() && dictationPool().length) rows.push(prRow('dict', 'dict', t('Diktat'), paused ? t('Pausiert bis {t}', { t: paused }) : t('{n} Sätze', { n: 10 })));
+    rows.push(cardRowHTML());
     return '<div class="list practice">' + rows.join('') + '</div>';
   }
 
@@ -593,6 +645,7 @@
     var r = view.querySelector('[data-act="review"]'); if (r) r.onclick = startReview;
     var m = view.querySelector('[data-act="mixed"]'); if (m) m.onclick = startMixed;
     var dc = view.querySelector('[data-act="dict"]'); if (dc) dc.onclick = startDictation;
+    var cb = view.querySelector('[data-act="cards"]'); if (cb) cb.onclick = startCards;
     view.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () { unitSheet(unitById[b.dataset.u]); }; });
   }
 
@@ -827,12 +880,13 @@
         return '<button aria-pressed="' + (o[0] === cur) + '" data-wf="' + name + '" data-v="' + o[0] + '">' + o[1] + '</button>';
       }).join('') + '</div>';
     }
-    view.innerHTML = '<div>' +
+    view.innerHTML = '<div class="words-page">' +
       '<div class="page-head"><h1>' + t('Wortschatz') + '</h1></div>' +
       '<div class="word-cards">' + levels.map(function (lv) {
         var b = ws.by[lv] || { total: 0, seen: 0 };
         return '<div class="stat wc"><span class="tag' + lvc(lv) + '">' + lv + '</span><div><b>' + b.seen + ' / ' + b.total + '</b><div class="mini-meter"><i style="width:' + (100 * b.seen / Math.max(1, b.total)) + '%"></i></div></div></div>';
       }).join('') + '</div>' +
+      '<div class="list practice">' + cardRowHTML() + '</div>' +
       (unseenItems ? '<button class="row" data-act="words-go"><span class="grow"><span class="t">' + t('Neue Wörter üben') + '</span><span class="s" style="display:block">' + t('{n} Übungen mit neuen Wörtern', { n: unseenItems }) + '</span></span><span class="btn small">' + t('Start') + '</span></button>' : '') +
       '<div class="word-tools">' +
         '<input type="search" class="search" enterkeyhint="search" placeholder="' + t('Suchen') + '" aria-label="' + t('Suchen') + '" value="' + esc(wf.q) + '">' +
@@ -853,6 +907,7 @@
       '</div>';
     wireSpeak(view);
     var go = view.querySelector('[data-act="words-go"]'); if (go) go.onclick = startWords;
+    view.querySelector('[data-act="cards"]').onclick = startCards;
     var more = view.querySelector('[data-act="w-more"]');
     if (more) more.onclick = function () { wf.shown += 200; var y = scroller().scrollTop; viewWords(); scroller().scrollTop = y; };
     view.querySelectorAll('[data-wf]').forEach(function (b) {
