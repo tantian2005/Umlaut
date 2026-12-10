@@ -400,6 +400,25 @@
     return { done: done, start: start };
   };
 
+  // first start: ask once whether to take the placement test (the card on the learning path stays)
+  function placementWelcome() {
+    if (!placementOffered() || S.state.settings.placeAsked || location.hash.replace(/^#\/?/, '') !== '') return;
+    S.set('placeAsked', true);
+    var s = openSheet(
+      '<div class="sheet-head"><div><h2>' + t('Willkommen bei Umlaut') + '</h2>' +
+        '<p>' + t('Kurzer Test: {n} Fragen, etwa 5 Minuten. Kapitel, die du schon kannst, werden als erledigt markiert.', { n: PLACE_PER * chapters.length }) + '</p></div>' +
+        '<button class="icon-btn" data-close aria-label="' + t('Schließen') + '">' + UI.close + '</button></div>' +
+      '<button class="btn block" data-act="go" data-autofocus>' + t('Test starten') + '</button>' +
+      '<button class="btn ghost block" data-act="skip" style="margin-top:10px">' + t('Bei B1.1 anfangen') + '</button>');
+    s.el.querySelector('[data-act="go"]').onclick = function () { s.close(); startPlacement(); };
+    s.el.querySelector('[data-act="skip"]').onclick = function () { s.close(); };
+  }
+  // settings: take the placement test again; it only marks chapters as done and moves the starting point, nothing is erased
+  function replace() {
+    home();
+    startPlacement();
+  }
+
   // ---------- TestDaF mock test ----------
   // 30 items from all chapters in exam order, 30 minutes, after chapter C1.1. Unlocks nothing; every result is kept.
   var MOCK_PARTS = [
@@ -710,6 +729,7 @@
     mock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v2h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zm2 2v2h6V4zm-3.6 8.4L7 14l1.6-1.6L10 14l3.6-3.6L15 11.8l-5 5zM13 15h5v2h-5z"/></svg>',
     cards: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3.2 10.5h1.9l.5-1.5h2.8l.5 1.5h1.9L15 6h-1.8zm2.9-3.1.9-2.8.9 2.8zM3 7h1.5v12a.5.5 0 0 0 .5.5h12V21H5a2 2 0 0 1-2-2z"/></svg>',
     ref: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a1 1 0 0 1 1 1v9.2a6 6 0 0 0-2-1.6V9h-6v2.3a6 6 0 0 0-2 1.7v-4H5v4h5.1a6 6 0 0 0-.1 1v1H5v4h5.6a6 6 0 0 0 1.3 2H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v2h4V5zm6 0v2h8V5zm5 8a4 4 0 0 1 3.4 6.1l2.3 2.3-1.4 1.4-2.3-2.3A4 4 0 1 1 16 13zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>',
+    list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2v2H4zm4 0h12v2H8zM4 11h2v2H4zm4 0h12v2H8zm-4 6h2v2H4zm4 0h12v2H8z"/></svg>',
     dict: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a9 9 0 0 0-9 9v7a3 3 0 0 0 3 3h3v-8H5v-2a7 7 0 0 1 14 0v2h-4v8h3a3 3 0 0 0 3-3v-7a9 9 0 0 0-9-9z"/></svg>',
     go: '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6z"/></svg>'
   };
@@ -865,8 +885,8 @@
       (a.weak.length ? '<h4>' + t('Schwächste Einheiten') + '</h4><div class="list">' + a.weak.map(function (w) {
         var p = Math.round(100 * w.c / w.n), u = w.unit;
         return '<button class="row" data-weak="' + u.id + '"><span class="tag' + lvc(u.level) + '">' + u.ch + '</span>' +
-          '<span class="grow"><span class="t" lang="de">' + esc(u.title) + '</span><div class="mini-meter ' + accClass(p) + '"><i style="width:' + p + '%"></i></div></span>' +
-          '<span class="pct">' + p + '%</span>' + PR_ICON.go + '</button>';
+          '<span class="grow"><span class="t" lang="de">' + esc(u.title) + '</span>' +
+          '<span class="mline"><span class="mini-meter ' + accClass(p) + '"><i style="width:' + p + '%"></i></span><span class="pct">' + p + '%</span></span></span>' + PR_ICON.go + '</button>';
       }).join('') + '</div>' : '') +
     '</div>';
   }
@@ -895,8 +915,8 @@
       var go = e.cat !== 'spell' || G.canDictate();
       return '<button class="row" data-ecat="' + e.cat + '"' + (go ? '' : ' disabled') + '>' +
         '<span class="grow"><span class="t">' + t(G.errors.NAMES[e.cat]) + '</span>' +
-        '<div class="mini-meter ' + (e.open ? 'low' : 'ok') + '"><i style="width:' + Math.round(100 * e.n / max) + '%"></i></div></span>' +
-        '<span class="pct">' + (e.open ? t('{n} offen', { n: e.open }) : e.n) + '</span>' + (go ? PR_ICON.go : '') + '</button>';
+        '<span class="mline"><span class="mini-meter ' + (e.open ? 'low' : 'ok') + '"><i style="width:' + Math.round(100 * e.n / max) + '%"></i></span>' +
+        '<span class="pct">' + (e.open ? t('{n} offen', { n: e.open }) : e.n) + '</span></span></span>' + (go ? PR_ICON.go : '') + '</button>';
     }).join('') + '</div>';
   }
   // 10 items of one category: open mistakes first, then other items once answered wrong,
@@ -972,9 +992,27 @@
 
   // ---------- vocabulary ----------
   var wf = { q: '', lv: 'all', st: 'all', shown: 120 };
+  // the Words tab: progress, word cards, grammar lookup and practice; the full word list is one level down (#/words/list)
   function viewWords() {
-    var ws = wordStats(), seen = S.state.words || {};
+    var ws = wordStats();
     var unseenItems = unseenWordItems().length;
+    var levels = ['B1', 'B2', 'C1'];
+    view.innerHTML = '<div class="words-page">' +
+      '<div class="page-head"><h1>' + t('Wortschatz') + '</h1></div>' +
+      '<div class="word-cards">' + levels.map(function (lv) {
+        var b = ws.by[lv] || { total: 0, seen: 0 };
+        return '<div class="stat wc"><span class="tag' + lvc(lv) + '">' + lv + '</span><div><b>' + b.seen + ' / ' + b.total + '</b><div class="mini-meter"><i style="width:' + (100 * b.seen / Math.max(1, b.total)) + '%"></i></div></div></div>';
+      }).join('') + '</div>' +
+      '<div class="list practice">' + cardRowHTML() +
+        '<a class="row" href="#/words/list"><span class="row-ic list">' + PR_ICON.list + '</span><span class="grow"><span class="t">' + t('Wortliste') + '</span><span class="s">' + t('{n} Wörter · suchen und anhören', { n: ws.total }) + '</span></span>' + PR_ICON.go + '</a>' +
+        refRowHTML() + '</div>' +
+      (unseenItems ? '<button class="row" data-act="words-go"><span class="grow"><span class="t">' + t('Neue Wörter üben') + '</span><span class="s" style="display:block">' + t('{n} Übungen mit neuen Wörtern', { n: unseenItems }) + '</span></span><span class="btn small">' + t('Start') + '</span></button>' : '') +
+      '</div>';
+    var go = view.querySelector('[data-act="words-go"]'); if (go) go.onclick = startWords;
+    view.querySelector('[data-act="cards"]').onclick = startCards;
+  }
+  function viewWordList() {
+    var ws = wordStats(), seen = S.state.words || {};
     var levels = ['B1', 'B2', 'C1'];
     var q = wf.q.trim().toLowerCase();
     var rows = G.vocab.list.filter(function (w) {
@@ -989,13 +1027,7 @@
       }).join('') + '</div>';
     }
     view.innerHTML = '<div class="words-page">' +
-      '<div class="page-head"><h1>' + t('Wortschatz') + '</h1></div>' +
-      '<div class="word-cards">' + levels.map(function (lv) {
-        var b = ws.by[lv] || { total: 0, seen: 0 };
-        return '<div class="stat wc"><span class="tag' + lvc(lv) + '">' + lv + '</span><div><b>' + b.seen + ' / ' + b.total + '</b><div class="mini-meter"><i style="width:' + (100 * b.seen / Math.max(1, b.total)) + '%"></i></div></div></div>';
-      }).join('') + '</div>' +
-      '<div class="list practice">' + cardRowHTML() + refRowHTML() + '</div>' +
-      (unseenItems ? '<button class="row" data-act="words-go"><span class="grow"><span class="t">' + t('Neue Wörter üben') + '</span><span class="s" style="display:block">' + t('{n} Übungen mit neuen Wörtern', { n: unseenItems }) + '</span></span><span class="btn small">' + t('Start') + '</span></button>' : '') +
+      '<div class="page-head"><a class="icon-btn" href="#/words" aria-label="' + t('Zurück') + '">' + UI.back + '</a><h1>' + t('Wortliste') + '</h1></div>' +
       '<div class="word-tools">' +
         '<input type="search" class="search" enterkeyhint="search" placeholder="' + t('Suchen') + '" aria-label="' + t('Suchen') + '" value="' + esc(wf.q) + '">' +
         '<div class="word-filter">' +
@@ -1014,18 +1046,16 @@
       (rows.length > wf.shown ? '<button class="btn ghost block small" data-act="w-more" style="margin-top:12px">' + t('Mehr anzeigen') + '</button>' : '') +
       '</div>';
     wireSpeak(view);
-    var go = view.querySelector('[data-act="words-go"]'); if (go) go.onclick = startWords;
-    view.querySelector('[data-act="cards"]').onclick = startCards;
     var more = view.querySelector('[data-act="w-more"]');
-    if (more) more.onclick = function () { wf.shown += 200; var y = scroller().scrollTop; viewWords(); scroller().scrollTop = y; };
+    if (more) more.onclick = function () { wf.shown += 200; var y = scroller().scrollTop; viewWordList(); scroller().scrollTop = y; };
     view.querySelectorAll('[data-wf]').forEach(function (b) {
-      b.onclick = function () { wf[b.dataset.wf] = b.dataset.v; wf.shown = 120; viewWords(); };
+      b.onclick = function () { wf[b.dataset.wf] = b.dataset.v; wf.shown = 120; viewWordList(); };
     });
     var inp = view.querySelector('.search');
     inp.oninput = function () {
       wf.q = inp.value; wf.shown = 120;
       var pos = inp.selectionStart;
-      viewWords();
+      viewWordList();
       var again = view.querySelector('.search');
       again.focus(); again.setSelectionRange(pos, pos);
     };
@@ -1057,7 +1087,7 @@
   }
   function viewRef() {
     view.innerHTML = '<div class="ref-page">' +
-      '<div class="page-head"><h1>' + t('Grammatik nachschlagen') + '</h1></div>' +
+      '<div class="page-head"><a class="icon-btn" href="#/words" aria-label="' + t('Zurück') + '">' + UI.back + '</a><h1>' + t('Grammatik nachschlagen') + '</h1></div>' +
       '<div class="word-tools"><input type="search" class="search" enterkeyhint="search" placeholder="' + t('Suchen') + '" aria-label="' + t('Suchen') + '" value="' + esc(refQ) + '"></div>' +
       '<div class="ref-list">' + refHTML() + '</div></div>';
     var inp = view.querySelector('.search'), list = view.querySelector('.ref-list');
@@ -1120,6 +1150,8 @@
         sw('reviewBadge', t('Wiederholungs-Hinweis')) +
         '<div class="setting"><span>' + t('Design') + '</span>' + seg('theme', [['auto', t('Auto')], ['light', t('Hell')], ['dark', t('Dunkel')]], s.theme) + '</div>' +
       '</div>' +
+      '<div class="list" style="margin-top:12px"><div class="setting"><span>' + t('Neu einstufen') + '<small>' + t('Einstufungstest noch einmal machen. Fortschritt wird nicht gelöscht.') + '</small></span>' +
+        '<button class="btn ghost small" data-act="replace">' + t('Start') + '</button></div></div>' +
       '<h2 class="section-title">' + t('Daten') + ' <button class="info" data-tip="' + t('Fortschritt wird nur in diesem Browser gespeichert. Mit Export/Import auf ein anderes Gerät übertragen.') + '" aria-label="' + t('Info: Fortschritt wird nur in diesem Browser gespeichert') + '">i</button></h2>' +
       backupRow() +
       '<div class="btn-row">' +
@@ -1152,6 +1184,7 @@
         if (k === 'tts' || k === 'reviewBadge') refresh();
       };
     });
+    view.querySelector('[data-act="replace"]').onclick = replace;
     var dr = view.querySelector('[data-act="dict-resume"]');
     if (dr) dr.onclick = function () { G.dictPause.clear(); refresh(); };
     view.querySelector('[data-act="export"]').onclick = function () {
@@ -1224,12 +1257,12 @@
     if (r === 'unit') { viewUnit(parts[1]); nav = 'learn'; }
     else if (r === 'review') viewReview();
     else if (r === 'stats') { viewStats(); var cs = view.querySelector('.cal-scroll'); if (cs) cs.scrollLeft = cs.scrollWidth; }
-    else if (r === 'words') viewWords();
+    else if (r === 'words') { if (parts[1] === 'list') viewWordList(); else viewWords(); }
     else if (r === 'ref') { viewRef(); nav = 'words'; }
     else if (r === 'settings') viewSettings();
     else { viewLearn(); nav = 'learn'; }
     renderChrome(nav);
-    return r;
+    return r === 'words' && parts[1] ? r + '/' + parts[1] : r;
   }
   // tablets scroll #view (see the tablet rules in css/app.css); phones and desktops scroll the document
   function scroller() {
@@ -1310,6 +1343,7 @@
   window.addEventListener('hashchange', onHash);
   window.addEventListener('resize', function () { document.documentElement.style.setProperty('--tb', topbar.offsetHeight + 'px'); });
   onHash();
+  placementWelcome();
   // keep "due" counts fresh when returning to the app
   document.addEventListener('visibilitychange', function () { if (!document.hidden && !G.lesson.active) refresh(); });
 

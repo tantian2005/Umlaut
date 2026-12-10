@@ -572,6 +572,7 @@ button.row:hover, a.row:hover { border-color: var(--line-strong); }
 .row-ic.cards { --c: var(--c1); }
 .row-ic.mock { --c: var(--gold-deep); }
 .row-ic.ref { --c: var(--b1); }
+.row-ic.list { --c: var(--b2); }
 button.row:disabled { opacity: .6; cursor: default; }
 .mini-meter { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
 .mini-meter i { display: block; height: 100%; background: var(--ok); border-radius: inherit; }
@@ -615,6 +616,11 @@ button.row:disabled { opacity: .6; cursor: default; }
 .meter.low > i, .mini-meter.low i { background: var(--bad); }
 .weak-card h4 { margin: 18px 0 10px; font-size: 15px; color: var(--ink-2); }
 .weak-card .row { padding: 12px 14px; }
+/* title on its own line, meter and number under it, so a long German title never runs into the number */
+.weak-card .row .t { display: block; overflow-wrap: anywhere; hyphens: auto; }
+.mline { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.mline .mini-meter { display: block; flex: 1; margin-top: 0; }
+.mline .pct { flex: none; font-size: 14px; }
 
 /* week bars grow from the baseline */
 .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 150px; padding-top: 10px; }
@@ -984,6 +990,7 @@ label.sw-row .switch input { pointer-events: none; }
 /* the solution, its speaker on the right */
 .fb-text .ans { display: flex; align-items: flex-start; gap: 10px; font-weight: 700; color: var(--ink); margin: 0 0 4px; }
 .fb-text .ans > span { flex: 1; min-width: 0; }
+.ans b.hl, .mrow b.hl { color: var(--ok-deep); background: var(--ok-soft); border-radius: 6px; padding: 0 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .fb-text .ans .say { flex: none; margin: -3px 0 0; }
 .fb-text .mine { margin: 2px 0 6px; color: var(--ink-2); font-weight: 600; }
 .fb-text .mine mark { background: color-mix(in srgb, var(--gold) 35%, transparent); color: inherit; border-radius: 4px; padding: 0 2px; }

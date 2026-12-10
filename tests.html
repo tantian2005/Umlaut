@@ -12,7 +12,7 @@
    3. no service-worker registration.
    The interface is Chinese here (the checks read the Chinese content); English is checked separately. */
 (function () {
-  var mem = { 'grammatik.v1': '{"settings":{"lang":"zh"}}' };
+  var mem = { 'grammatik.v1': '{"settings":{"lang":"zh","placeAsked":true}}' };
   var P = Storage.prototype;
   P.getItem = function (k) { return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : null; };
   P.setItem = function (k, v) { mem[k] = String(v); };
@@ -362,6 +362,21 @@
   })();
 
   // ---------- word cards ----------
+  section('正确答案高亮');
+  (function () {
+    var ah = G.lesson._answerHTML, at = G.lesson._answerText, bad = [], n = 0;
+    var box = document.createElement('div');
+    Object.keys(G.itemIndex).forEach(function (id) {
+      var ex = G.itemIndex[id].ex;
+      var gap = (ex.t === 'c' && ex.q && ex.q.indexOf('___') >= 0) || ex.t === 'i' || ex.t === 'p' || ex.t === 'f';
+      var h = ah(ex); box.innerHTML = h;
+      if (box.textContent !== at(ex)) bad.push(id + '  文字不一致：' + box.textContent + ' ≠ ' + at(ex));
+      else if (gap && !box.querySelector('b.hl')) bad.push(id + '  没有标出答案');
+      else if (gap) n++;
+    });
+    check('填空、选择、短文、找错的「正确答案」里标出了答案，句子和原来一样（' + n + ' 道）', bad);
+  })();
+
   section('词卡');
   (function () {
     var gc = G.lesson._gradeCard, errs = [], C = G.cardIndex;

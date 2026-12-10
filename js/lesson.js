@@ -387,7 +387,7 @@
     var ovr = !ok && !softWrong && !L.skipped && L.view.override && !(L.partial && L.partial.strict) ? '<button class="ovr" data-act="ovr">' + tr('Ich hatte recht') + '</button>' : '';
     var ans = '';
     if (!ok && !softWrong && ex.t === 'm') { head = tr('Fast!'); ans = briefOf(ex) ? '<p class="exp brief">' + briefOf(ex) + '</p>' : ''; }
-    else if (!ok && !softWrong) ans = '<p class="ans"><span>' + esc(answerText(ex)) + '</span>' + speak + '</p>';
+    else if (!ok && !softWrong) ans = '<p class="ans"><span>' + answerHTML(ex) + '</span>' + speak + '</p>';
     // correct: no need to repeat the sentence (it is in the explanation sheet) — just the short reason
     else if (ok && briefOf(ex) && !note) ans = '<p class="exp brief">' + briefOf(ex) + '</p>';
     var words = G.vocab ? G.vocab.of(L.cur.id) : [];
@@ -478,6 +478,16 @@
     if (ex.t === 'w') return ex.pl ? ex.de + ', die ' + ex.pl[0] : ex.de;
     return '';
   }
+  // the same text as HTML, with the filled-in or corrected words marked
+  var HL_A = '\u0001', HL_B = '\u0002';
+  function answerHTML(ex) {
+    var s;
+    if (ex.t === 'c' && ex.q && ex.q.indexOf('___') >= 0) s = fillGaps(ex.q, ex.o[0], true);
+    else if (ex.t === 'i' || ex.t === 'p') s = fillGaps(ex.q, arr(ex.a)[0], true);
+    else if (ex.t === 'f') s = fixedSentence(ex, HL_A + arr(ex.a)[0] + HL_B);
+    else return esc(answerText(ex));
+    return esc(s).split(HL_A).join('<b class="hl">').split(HL_B).join('</b>');
+  }
   // find the error: the sentence with the wrong word replaced (punctuation around it kept)
   var EDGE = /^([„“"(]*)(.*?)([.,!?;:“”")]*)$/;
   function fixedSentence(ex, word) {
@@ -490,10 +500,10 @@
     if (ex.say) return ex.say;
     return answerText(ex);
   }
-  function fillGaps(q, ans) {
+  function fillGaps(q, ans, mark) {
     var parts = String(ans).split(' / ');
     var i = 0;
-    return q.replace(/___/g, function () { var p = parts[Math.min(i, parts.length - 1)]; i++; return p; })
+    return q.replace(/___/g, function () { var p = parts[Math.min(i, parts.length - 1)]; i++; return mark ? HL_A + p + HL_B : p; })
       .replace(/\s+([,.!?])/g, '$1').replace(/\s{2,}/g, ' ').trim();
   }
   G.fillGaps = fillGaps;
@@ -1497,7 +1507,7 @@
     if (!ids.length) return '';
     return '<div class="mistakes"><h3>' + tr('Fehler') + '</h3>' + ids.map(function (id) {
       var ex = info(id).ex;
-      return '<div class="mrow"><p lang="de" data-say="' + esc(fullSentence(ex)) + '">' + esc(answerText(ex)) + '</p>' + (ex.e ? '<small>' + ex.e + '</small>' : '') + '</div>';
+      return '<div class="mrow"><p lang="de" data-say="' + esc(fullSentence(ex)) + '">' + answerHTML(ex) + '</p>' + (ex.e ? '<small>' + ex.e + '</small>' : '') + '</div>';
     }).join('') + '</div>';
   }
   G.answerText = answerText;
@@ -1585,6 +1595,6 @@
     start: start,
     get active() { return !!L; },
     pickForUnit: pickForUnit,
-    _norm: norm, _gradeTr: gradeTranslation, _gradeCard: gradeCard, _cur: function () { return L && L.cur && !L.finished ? L.cur.id : null; }
+    _norm: norm, _gradeTr: gradeTranslation, _gradeCard: gradeCard, _answerHTML: answerHTML, _answerText: answerText, _cur: function () { return L && L.cur && !L.finished ? L.cur.id : null; }
   };
 })();
