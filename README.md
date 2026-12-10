@@ -73,7 +73,7 @@ js/sound.js              音效和德语朗读
 js/lesson.js             答题引擎（各题型、词卡、判分、解析）
 js/errors.js             把答错的题归到错误类型
 js/app.js                路由和各个页面
-sw.js                    离线缓存：联网时取新文件，网络 3 秒没回应或断网时用缓存（每次发布都要提高 CACHE 版本号）
+sw.js                    离线缓存：缓存优先，启动不等网络，新版本在后台下载（每次发布都要提高 CACHE 版本号）
 tests.html               测试页：数据检查、离线缓存列表、翻译判分用例、全部题目自动作答
 tools/run-tests.js       在无头浏览器里跑 tests.html（GitHub Actions 用，本地也能用）
 CHECKLIST.md             真机验收清单

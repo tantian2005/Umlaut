@@ -606,7 +606,7 @@
 
   function refRowHTML() {
     return '<a class="row" href="#/ref"><span class="row-ic ref">' + PR_ICON.ref + '</span>' +
-      '<span class="grow"><span class="t">' + t('Grammatik nachschlagen') + '</span><span class="s">' + t('Endungen, Präpositionen, Konnektoren …') + '</span></span>' + PR_ICON.go + '</a>';
+      '<span class="grow"><span class="t">' + t('Grammatik nachschlagen') + '</span></span>' + PR_ICON.go + '</a>';
   }
 
   // ---------- chrome (topbar, rail, nav) ----------
@@ -1004,7 +1004,7 @@
         return '<div class="stat wc"><span class="tag' + lvc(lv) + '">' + lv + '</span><div><b>' + b.seen + ' / ' + b.total + '</b><div class="mini-meter"><i style="width:' + (100 * b.seen / Math.max(1, b.total)) + '%"></i></div></div></div>';
       }).join('') + '</div>' +
       '<div class="list practice">' + cardRowHTML() +
-        '<a class="row" href="#/words/list"><span class="row-ic list">' + PR_ICON.list + '</span><span class="grow"><span class="t">' + t('Wortliste') + '</span><span class="s">' + t('{n} Wörter · suchen und anhören', { n: ws.total }) + '</span></span>' + PR_ICON.go + '</a>' +
+        '<a class="row" href="#/words/list"><span class="row-ic list">' + PR_ICON.list + '</span><span class="grow"><span class="t">' + t('Wortliste') + '</span></span>' + PR_ICON.go + '</a>' +
         refRowHTML() + '</div>' +
       (unseenItems ? '<button class="row" data-act="words-go"><span class="grow"><span class="t">' + t('Neue Wörter üben') + '</span><span class="s" style="display:block">' + t('{n} Übungen mit neuen Wörtern', { n: unseenItems }) + '</span></span><span class="btn small">' + t('Start') + '</span></button>' : '') +
       '</div>';
@@ -1349,5 +1349,13 @@
 
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
     window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+    // the cache answers every start, so a new version arrives in the background. When it takes over:
+    // right after opening and outside a lesson, reload at once (from the cache, fast); otherwise it is used next time.
+    var opened = Date.now(), hadSW = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadSW) return;
+      if (Date.now() - opened < 15000 && !G.lesson.active) location.reload();
+      else toast(t('Neue Version beim nächsten Öffnen'));
+    });
   }
 })();
