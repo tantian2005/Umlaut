@@ -400,18 +400,65 @@
     return { done: done, start: start };
   };
 
-  // first start: ask once whether to take the placement test (the card on the learning path stays)
+  // first start, full screen: 1. interface language, 2. placement test (can be skipped).
+  // Changing the language reloads the page (English content is loaded at start), so step 2 is remembered in settings.onboard.
   function placementWelcome() {
-    if (!placementOffered() || S.state.settings.placeAsked || location.hash.replace(/^#\/?/, '') !== '') return;
-    S.set('placeAsked', true);
-    var s = openSheet(
-      '<div class="sheet-head"><div><h2>' + t('Willkommen bei Umlaut') + '</h2>' +
-        '<p>' + t('Kurzer Test: {n} Fragen, etwa 5 Minuten. Kapitel, die du schon kannst, werden als erledigt markiert.', { n: PLACE_PER * chapters.length }) + '</p></div>' +
-        '<button class="icon-btn" data-close aria-label="' + t('Schließen') + '">' + UI.close + '</button></div>' +
-      '<button class="btn block" data-act="go" data-autofocus>' + t('Test starten') + '</button>' +
-      '<button class="btn ghost block" data-act="skip" style="margin-top:10px">' + t('Bei B1.1 anfangen') + '</button>');
-    s.el.querySelector('[data-act="go"]').onclick = function () { s.close(); startPlacement(); };
-    s.el.querySelector('[data-act="skip"]').onclick = function () { s.close(); };
+    var st = S.state.settings;
+    if (!placementOffered() || st.placeAsked || location.hash.replace(/^#\/?/, '') !== '') return;
+    var el = document.createElement('div');
+    el.className = 'onboard';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    document.body.appendChild(el);
+    document.documentElement.classList.add('onboarding');
+    var still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.innerHTML = '<div class="ob-bg" aria-hidden="true"><i></i><i></i><i></i></div><div class="ob-stage"></div>';
+    var stage = el.querySelector('.ob-stage');
+    function show(html) { stage.innerHTML = html; }
+    // the current step slides out, the next one comes in
+    function swap(next) {
+      if (still) return next();
+      stage.classList.add('out');
+      setTimeout(function () { stage.classList.remove('out'); next(); }, 220);
+    }
+    // the whole screen lifts away to the learning path (or into the test)
+    function leave(then) {
+      function end() { el.remove(); document.documentElement.classList.remove('onboarding'); if (then) then(); }
+      if (still) return end();
+      el.classList.add('leave');
+      setTimeout(end, 320);
+    }
+    function dots(n) { return '<div class="ob-dots" aria-hidden="true"><i' + (n === 1 ? ' class="on"' : '') + '></i><i' + (n === 2 ? ' class="on"' : '') + '></i></div>'; }
+    function step1() {
+      show('<div class="ob-body">' + dots(1) +
+        '<img class="ob-logo ob-in" style="--i:0" src="icons/icon-192.png" alt="" width="72" height="72">' +
+        '<p class="ob-hello ob-in" style="--i:1" lang="de" aria-hidden="true"><span>Hallo!</span><span>你好！</span><span>Hello!</span></p>' +
+        '<h1 class="ob-in" style="--i:2">Umlaut</h1><p class="ob-sub ob-in" style="--i:3">选择界面语言<br>Choose your language</p>' +
+        '<div class="ob-btns"><button class="btn block ob-in" style="--i:4" data-lang="zh">中文</button><button class="btn ghost block ob-in" style="--i:5" data-lang="en">English</button></div></div>');
+      el.querySelectorAll('[data-lang]').forEach(function (b) {
+        b.onclick = function () {
+          var l = b.dataset.lang;
+          S.set('onboard', 2);
+          if (l !== G.i18n.lang()) { S.set('lang', l); S.flush(); location.reload(); return; }
+          swap(step2);
+        };
+      });
+    }
+    function step2() {
+      show('<div class="ob-body">' + dots(2) +
+        '<div class="ob-levels ob-in" style="--i:0" aria-hidden="true">' + chapters.map(function (c, i) {
+          return '<span class="tag' + lvc(c.level) + '" style="--j:' + i + '">' + c.id + '</span>';
+        }).join('') + '</div>' +
+        '<h1 class="ob-in" style="--i:1">' + t('Einstufungstest') + '</h1>' +
+        '<p class="ob-sub ob-in" style="--i:2">' + t('Kurzer Test: {n} Fragen, etwa 5 Minuten. Kapitel, die du schon kannst, werden als erledigt markiert.', { n: PLACE_PER * chapters.length }) + '</p>' +
+        '<div class="ob-btns"><button class="btn block ob-in" style="--i:3" data-act="go">' + t('Test starten') + '</button>' +
+        '<button class="btn ghost block ob-in" style="--i:4" data-act="skip">' + t('Bei B1.1 anfangen') + '</button></div></div>');
+      function done(then) { S.set('placeAsked', true); S.set('onboard', 0); leave(then); }
+      el.querySelector('[data-act="go"]').onclick = function () { done(startPlacement); };
+      el.querySelector('[data-act="skip"]').onclick = function () { done(); };
+      el.querySelector('[data-act="go"]').focus();
+    }
+    if (st.onboard === 2) step2(); else step1();
   }
   // settings: take the placement test again; it only marks chapters as done and moves the starting point, nothing is erased
   function replace() {

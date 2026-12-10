@@ -276,6 +276,7 @@
       var keep = state.settings;
       delete keep.lastUnit;
       delete keep.placeAsked;
+      delete keep.onboard;
       state = blank();
       state.settings = keep;
       flush(); emit();
