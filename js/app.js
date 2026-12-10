@@ -1399,7 +1399,7 @@
     // the cache answers every start, so a new version arrives in the background. When it takes over:
     // right after opening and outside a lesson, reload at once (from the cache, fast); otherwise it is used next time.
     var opened = Date.now(), hadSW = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (navigator.serviceWorker.addEventListener) navigator.serviceWorker.addEventListener('controllerchange', function () {
       if (!hadSW) return;
       if (Date.now() - opened < 15000 && !G.lesson.active) location.reload();
       else toast(t('Neue Version beim nächsten Öffnen'));
