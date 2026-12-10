@@ -99,7 +99,7 @@
   var infoOf = info;
 
   // tests (chapter test, placement test): no grammar tip, a wrong answer is not repeated
-  function testLike() { return !!L && (L.kind === 'test' || L.kind === 'place'); }
+  function testLike() { return !!L && (L.kind === 'test' || L.kind === 'place' || L.kind === 'mock'); }
   function start(opts) {
     var ids = opts.ids || (opts.unit ? pickForUnit(opts.unit) : []);
     if (!ids.length) return;
@@ -119,7 +119,8 @@
       t0: Date.now(),
       cur: null,
       answered: false,
-      closing: false
+      closing: false,
+      limit: opts.minutes ? opts.minutes * 60000 : 0   // timed (TestDaF mock test): ends when the time is up
     };
     L.tr = pickTranslations(L.kind, L.stage, ids);
     root.classList.toggle('hard', hardMode());
@@ -130,6 +131,31 @@
     render();
     fitViewport();
     next();
+    if (L.limit) startTimer();
+  }
+
+  // ---------- time limit ----------
+  var timerId = 0;
+  function startTimer() {
+    clearInterval(timerId);
+    tick();
+    timerId = setInterval(tick, 1000);
+  }
+  function tick() {
+    if (!L || L.finished) { clearInterval(timerId); return; }
+    var left = Math.max(0, L.t0 + L.limit - Date.now()), el = root.querySelector('.timer');
+    if (el) {
+      var m = Math.floor(left / 60000), sec = Math.floor(left / 1000) % 60;
+      el.textContent = m + ':' + (sec < 10 ? '0' : '') + sec;
+      el.classList.toggle('low', left < 120000);
+    }
+    if (left > 0) return;
+    // time is up: what was not answered counts as wrong (not recorded as a mistake: it was never tried)
+    clearInterval(timerId);
+    L.timeUp = true;
+    L.queue = [];
+    if (document.querySelector('.scrim')) document.querySelectorAll('.scrim').forEach(function (x) { x.remove(); });
+    finish();
   }
 
   // keep the lesson exactly inside the visible area while the on-screen keyboard is open.
@@ -182,6 +208,7 @@
       '<div class="lesson-top">' +
         '<button class="icon-btn" data-act="quit" aria-label="' + tr('Lektion beenden') + '">' + ICON.close + '</button>' +
         '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="' + tr('Fortschritt') + '"><i style="width:0"></i></div>' +
+        (L.limit ? '<div class="timer" role="timer" aria-label="' + tr('Restzeit') + '"></div>' : '') +
         '<div class="count" aria-hidden="true"></div>' +
         (testLike() || L.kind === 'cards' ? '' : '<button class="icon-btn" data-act="tip" aria-label="' + tr('Grammatik') + '">' + ICON.book + '</button>') +
       '</div>' +
@@ -479,7 +506,7 @@
     return m ? { genre: G.i18n.genre(m[1]), plain: true } : null;
   }
   function kindLabel(ex, unit) {
-    var name = L && L.kind === 'test' ? tr('{lv} · Test', { lv: L.level }) : L && L.kind === 'place' ? tr('Einstufungstest') + ' · ' + unit.ch : unit.title;
+    var name = L && L.kind === 'test' ? tr('{lv} · Test', { lv: L.level }) : L && L.kind === 'place' ? tr('Einstufungstest') + ' · ' + unit.ch : L && L.kind === 'mock' ? tr('TestDaF-Probe') : unit.title;
     var pp = promptParts(ex.p);
     return '<div class="q-kind">' +
       '<span class="tag tg-u' + G.lvc(unit.level) + '">' + esc(name) + '</span>' +
@@ -1415,7 +1442,8 @@
 
   // ---------- finish / quit ----------
   function finish() {
-    var ms = Date.now() - L.t0;
+    clearInterval(timerId);
+    var ms = Math.min(Date.now() - L.t0, L.limit || Infinity);
     var unique = L.total;
     var perfect = Object.keys(L.wrongIds).length === 0;
     var xp = 10 + L.firstOK + (perfect ? 5 : 0);
@@ -1427,6 +1455,8 @@
     var isTest = L.kind === 'test', passed = acc >= S.PASS;
     // placement test: earlier chapters are marked done (app.js); the headline names where to go on
     var place = L.kind === 'place' && G.onPlacement ? G.onPlacement(L.queueIds, L.wrongIds) : null;
+    // mock test: score by part, a short verdict and units to go back to (app.js)
+    var mock = L.kind === 'mock' && G.onMock ? G.onMock(L.queueIds, L.attempted, L.wrongIds, acc, ms) : null;
     var mm = Math.floor(ms / 60000), ss = Math.floor(ms / 1000) % 60;
     G.sound.done();
     var foot = root.querySelector('.lesson-foot');
@@ -1435,7 +1465,7 @@
     root.querySelector('.lesson-body').innerHTML =
       '<div class="done-wrap">' +
         '<div class="done-badge' + (isTest && !passed ? ' fail' : '') + '">' + ICON.trophy + '</div>' +
-        '<h2' + (isTest && !passed ? ' class="fail"' : '') + '>' + (place ? (place.start ? tr('Weiter mit {ch}', { ch: place.start }) : tr('Alles bestanden!')) : isTest ? (passed ? tr('{lv} bestanden!', { lv: L.level }) : tr('Noch nicht bestanden')) : tr(mastered ? 'Einheit gemeistert!' : perfect ? 'Fehlerfrei!' : 'Lektion geschafft!')) + '</h2>' +
+        '<h2' + (isTest && !passed ? ' class="fail"' : '') + '>' + (mock ? (L.timeUp ? tr('Zeit abgelaufen') : tr('TestDaF-Probe')) + ' · ' + acc + '%' : place ? (place.start ? tr('Weiter mit {ch}', { ch: place.start }) : tr('Alles bestanden!')) : isTest ? (passed ? tr('{lv} bestanden!', { lv: L.level }) : tr('Noch nicht bestanden')) : tr(mastered ? 'Einheit gemeistert!' : perfect ? 'Fehlerfrei!' : 'Lektion geschafft!')) + '</h2>' +
         (isTest && !passed ? '<p class="need">' + tr('ab {p}%', { p: S.PASS }) + '</p>' : '') +
         (place && place.done.length ? '<p class="need">' + tr('Als erledigt markiert: {list}', { list: place.done.join(', ') }) + '</p>' : '') +
         '<div class="result-cards">' +
@@ -1447,6 +1477,7 @@
           (res.extended ? '<span class="streak-up">' + ICON.flame + tr(res.streak === 1 ? '{n} Tag' : '{n} Tage', { n: res.streak }) + '</span>' : '') +
           (xpBefore < goal && xpBefore + xp >= goal ? '<span class="goal-up">' + ICON.target + tr('Tagesziel erreicht') + '</span>' : '') +
         '</div>' +
+        (mock ? mock.html : '') +
         mistakesHTML(Object.keys(L.wrongIds)) +
       '</div>';
     var fk = foot.querySelector('.foot-keys'); if (fk) fk.remove();
@@ -1455,9 +1486,10 @@
     b.onclick = close;
     setTimeout(function () { b.focus({ preventScroll: true }); }, 50);
     G.ui.wireSpeak(root.querySelector('.done-wrap'));
+    root.querySelectorAll('.done-wrap [data-goto]').forEach(function (a) { a.onclick = function () { L.after = a.dataset.goto; close(); }; });
     var tipBtn = root.querySelector('[data-act="tip"]'); if (tipBtn) tipBtn.hidden = true;
     L.finished = true;
-    if (!isTest || passed) confetti(perfect || mastered || isTest ? 90 : 40);
+    if ((!isTest || passed) && !mock) confetti(perfect || mastered || isTest ? 90 : 40);
     G.sound.haptic([20, 60, 20]);
   }
 
@@ -1504,7 +1536,8 @@
 
   function close() {
     if (!L) return;
-    var goHome = !!L.finished;
+    var goHome = !!L.finished, after = L.after || null;
+    clearInterval(timerId);
     L = null;
     document.body.classList.remove('in-lesson');
     G.sound.stop();
@@ -1512,16 +1545,18 @@
     root.style.height = root.style.top = ''; lastH = lastTop = 0; root.classList.remove('kb');
     root.innerHTML = '';
     document.body.style.overflow = '';
-    if (history.state && history.state.lesson) { closingNav = true; pendingHome = goHome; history.back(); }
+    if (history.state && history.state.lesson) { closingNav = true; pendingHome = goHome; pendingAfter = after; history.back(); }
+    else if (after) location.hash = after;
     else if (goHome) G.app.home();
     G.app.refresh();
   }
 
-  var closingNav = false, pendingHome = false;
+  var closingNav = false, pendingHome = false, pendingAfter = null;
   window.addEventListener('popstate', function () {
     if (closingNav) {
       closingNav = false;
-      if (pendingHome) { pendingHome = false; G.app.home(); }
+      if (pendingAfter) { var to = pendingAfter; pendingAfter = null; pendingHome = false; location.hash = to; }
+      else if (pendingHome) { pendingHome = false; G.app.home(); }
       return;
     }
     if (L) {

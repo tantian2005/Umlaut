@@ -569,6 +569,8 @@ button.row:hover { border-color: var(--line-strong); }
 .row-ic.mix { --c: var(--primary); }
 .row-ic.dict { --c: var(--b2); }
 .row-ic.cards { --c: var(--c1); }
+.row-ic.mock { --c: var(--gold-deep); }
+button.row:disabled { opacity: .6; cursor: default; }
 .mini-meter { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
 .mini-meter i { display: block; height: 100%; background: var(--ok); border-radius: inherit; }
 .section-title { font-size: 18px; margin: 26px 0 12px; display: flex; align-items: center; gap: 8px; }
@@ -738,6 +740,8 @@ label.sw-row .switch input { pointer-events: none; }
 .count { font-weight: 800; color: var(--muted); font-size: 14px; min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
 .lesson.hard .progress i { background: linear-gradient(90deg, #ffc233, var(--flame)); }
 .lesson.hard .count { color: var(--flame); }
+.timer { font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ink-2); padding: 3px 9px; border-radius: 999px; background: var(--surface-2); }
+.timer.low { color: var(--bad-deep); background: var(--bad-soft); }
 .lesson-body { overflow-y: auto; overscroll-behavior: contain; padding: 12px 20px 24px; -webkit-overflow-scrolling: touch; }
 
 /* ============ Lesson: question ============ */
@@ -1097,6 +1101,13 @@ label.sw-row .switch input { pointer-events: none; }
 .streak-up svg { width: 22px; height: 22px; }
 .goal-up { color: var(--ok); }
 .goal-up svg { width: 22px; height: 22px; fill: currentColor; }
+.mock-result { margin-top: 22px; text-align: left; }
+.mock-result h3 { font-size: 15px; margin: 16px 0 8px; }
+.mock-verdict { margin: 14px 0 0; font-weight: 700; }
+.mock-verdict small { color: var(--ink-2); font-weight: 600; }
+.mock-h { font-size: 15px; margin: 4px 0 0; }
+.mock-trend { height: 130px; margin-bottom: 16px; grid-template-columns: repeat(8, 1fr); }
+.mock-card { margin-top: 28px; }
 .mistakes { margin-top: 26px; text-align: left; display: flex; flex-direction: column; gap: 8px; }
 .mistakes h3 { margin: 0 0 2px; font-size: 15px; color: var(--ink-3); }
 .mrow { padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 2px solid var(--line); border-left: 5px solid var(--bad); }

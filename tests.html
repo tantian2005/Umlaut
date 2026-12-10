@@ -419,6 +419,23 @@
     check('表格完整，中英文都有（' + n + ' 行）', errs);
   })();
 
+  // ---------- TestDaF mock test ----------
+  section('模拟测验');
+  (function () {
+    var errs = [], ids = G.mockPick(), by = {};
+    if (ids.length !== 30) errs.push('应抽 30 题，抽到 ' + ids.length);
+    if (ids.some(function (id, i) { return ids.indexOf(id) !== i; })) errs.push('有重复的题');
+    ids.forEach(function (id) { var t = idx[id].ex.t; by[t] = (by[t] || 0) + 1; if (t === 'd' || t === 'm' || t === 'o') errs.push(id + '  不该出现的题型 ' + t); });
+    if (by.p !== 4 || by.f !== 6 || by.u !== 6) errs.push('题型数量不对：' + JSON.stringify(by));
+    var before = (S.state.mock || []).length, att = {}, wrong = {};
+    ids.forEach(function (id, i) { if (i < 25) att[id] = true; if (i < 5) wrong[id] = true; });
+    var r = G.onMock(ids, att, wrong, 67, 60000);
+    if ((S.state.mock || []).length !== before + 1) errs.push('成绩没有记下来');
+    if (!/goal-line/.test(r.html) || !/data-goto="#\/unit\//.test(r.html)) errs.push('结束页缺少分项成绩或单元链接');
+    S.state.mock = S.state.mock.slice(0, before);
+    check('抽 30 题（结构 8、连接词 6、找错 6、改写 6、短文 4），记录成绩，给出分项和要复习的单元', errs);
+  })();
+
   // ---------- review schedule (store.js), with a fake clock ----------
   section('复习计划');
   (function () {

@@ -25,6 +25,7 @@
       items: {},         // itemId -> { c, w, box, due, last, k, kd }  (k/kd: memory review step and due time)
       review: { day: null, n: 0 },  // memory reviews done today (daily cap)
       placed: false,     // placement test taken
+      mock: [],          // TestDaF mock tests: { d: day, s: score %, ms }, the last 20
       totals: { answered: 0, correct: 0, lessons: 0, ms: 0 },
       settings: {
         goal: 20, hard: false, sound: true, tts: true, autoSpeak: true, haptic: true, reviewBadge: true, theme: 'auto',
@@ -245,6 +246,11 @@
         if (u.lessons < need[id]) u.lessons = need[id];
       }
       state.placed = true;
+      save(); emit();
+    },
+
+    addMock: function (r) {
+      state.mock = (state.mock || []).concat([r]).slice(-20);
       save(); emit();
     },
 

@@ -400,6 +400,101 @@
     return { done: done, start: start };
   };
 
+  // ---------- TestDaF mock test ----------
+  // 30 items from all chapters in exam order, 30 minutes, after chapter C1.1. Unlocks nothing; every result is kept.
+  var MOCK_PARTS = [
+    { id: 'gram', name: 'Strukturen', n: 8 },     // choice and gap fill from B2 / C1 units (not connectors)
+    { id: 'conn', name: 'Konnektoren', n: 6 },    // choice and gap fill from the connector units
+    { id: 'fix', name: 'Fehlersuche', n: 6 },
+    { id: 'rew', name: 'Umformung', n: 6 },
+    { id: 'text', name: 'Textlücken', n: 4 }
+  ];
+  var MOCK_MIN = 30, MOCK_AFTER = 'C1.1';
+  function mockPart(id) {
+    var info = itemIndex[id], t = info.ex.t;
+    if (t === 'p') return 'text';
+    if (t === 'f') return 'fix';
+    if (t === 'u') return 'rew';
+    if (t !== 'c' && t !== 'i') return null;
+    if (G.errors.UNIT[info.unit.id] === 'conn') return 'conn';
+    return info.unit.level === 'B1' ? null : 'gram';
+  }
+  function mockPick() {
+    var pools = {};
+    Object.keys(itemIndex).forEach(function (id) {
+      var k = itemIndex[id].ex.t === 'd' ? null : mockPart(id);
+      if (k) (pools[k] = pools[k] || []).push(id);
+    });
+    var out = [];
+    MOCK_PARTS.forEach(function (p) {
+      // one item per unit first, so a part covers as many topics as it can
+      var seen = {}, pick = [];
+      G.shuffle(pools[p.id] || []).forEach(function (id) {
+        var u = itemIndex[id].unit.id;
+        if (pick.length < p.n && !seen[u]) { seen[u] = 1; pick.push(id); }
+      });
+      G.shuffle(pools[p.id] || []).forEach(function (id) { if (pick.length < p.n && pick.indexOf(id) < 0) pick.push(id); });
+      out = out.concat(pick);
+    });
+    return out;
+  }
+  G.mockPick = mockPick;
+  function mockUnlocked() {
+    var c = chapterById[MOCK_AFTER];
+    return !c || c.units.every(function (u) { return unitState(u) === 'done'; });
+  }
+  function mockSheet() {
+    var hist = (S.state.mock || []).slice(-8), best = hist.reduce(function (m, r) { return Math.max(m, r.s); }, 0);
+    var s = openSheet(
+      '<div class="sheet-head"><div><span class="tag c1">TestDaF</span>' +
+        '<h2 style="margin-top:8px">' + t('TestDaF-Probe') + '</h2>' +
+        '<p>' + t('{n} Aufgaben · {m} Minuten', { n: MOCK_PARTS.reduce(function (a, p) { return a + p.n; }, 0), m: MOCK_MIN }) + (best ? ' · ' + t('Bestwert {n}%', { n: best }) : '') + '</p></div>' +
+        '<button class="icon-btn" data-close aria-label="' + t('Schließen') + '">' + UI.close + '</button></div>' +
+      (hist.length ? '<h3 class="mock-h">' + t('Letzte Ergebnisse') + '</h3><div class="week mock-trend">' + hist.map(function (r) {
+        return '<div class="bar' + (r.s >= S.PASS ? ' goal' : '') + '"><em>' + r.s + '</em><i style="height:' + Math.max(4, r.s) + '%"></i><span>' + r.d.slice(5).replace('-', '/') + '</span></div>';
+      }).join('') + '</div>' : '') +
+      '<button class="btn gold block" data-act="go" data-autofocus>' + t('Test starten') + '</button>', { wide: true });
+    s.el.querySelector('[data-act="go"]').onclick = function () { s.close(); startMock(); };
+  }
+  function startMock() {
+    var ids = mockPick();
+    if (ids.length) G.lesson.start({ kind: 'mock', ids: ids, minutes: MOCK_MIN });
+  }
+  function mockRowHTML() {
+    var open = mockUnlocked(), last = (S.state.mock || []).slice(-1)[0];
+    return '<button class="row" data-act="mock"' + (open ? '' : ' disabled') + '><span class="row-ic mock">' + PR_ICON.mock + '</span>' +
+      '<span class="grow"><span class="t">' + t('TestDaF-Probe') + '</span><span class="s">' +
+      (open ? (last ? t('Zuletzt {n}%', { n: last.s }) + ' · ' : '') + t('{n} Aufgaben · {m} Minuten', { n: 30, m: MOCK_MIN }) : t('Nach {ch} freigeschaltet', { ch: MOCK_AFTER })) +
+      '</span></span>' + (open ? PR_ICON.go : '') + '</button>';
+  }
+  // end of a mock test (lesson.js): score by part, a verdict, the units behind the mistakes
+  G.onMock = function (ids, attempted, wrong, score, ms) {
+    var parts = {}, units = {}, cats = {};
+    ids.forEach(function (id) {
+      var k = mockPart(id), p = parts[k] || (parts[k] = { n: 0, ok: 0 });
+      p.n++;
+      if (attempted[id] && !wrong[id]) { p.ok++; return; }
+      var u = itemIndex[id].unit;
+      units[u.id] = (units[u.id] || 0) + 1;
+      if (attempted[id]) { var c = G.errors.of(id, itemIndex[id], S.item(id)); if (c) cats[c] = (cats[c] || 0) + 1; }
+    });
+    S.addMock({ d: S.dayKey(), s: score, ms: ms });
+    var rows = MOCK_PARTS.filter(function (p) { return parts[p.id]; }).map(function (p) {
+      var x = parts[p.id], pc = Math.round(100 * x.ok / x.n);
+      return { name: t(p.name), pc: pc, html: '<div class="goal-line"><span class="acc-name">' + t(p.name) + '</span><div class="meter ' + accClass(pc) + '"><i style="width:' + pc + '%"></i></div><b>' + x.ok + '/' + x.n + '</b></div>' };
+    });
+    var weak = rows.filter(function (r) { return r.pc < 70; }).sort(function (a, b) { return a.pc - b.pc; }).slice(0, 2);
+    var cat = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a]; })[0];
+    var verdict = weak.length ? t('Noch unsicher: {list}', { list: weak.map(function (r) { return r.name; }).join(t(', ')) }) : t('Sicher in allen Teilen.');
+    var top = Object.keys(units).sort(function (a, b) { return units[b] - units[a]; }).slice(0, 3);
+    return { html: '<div class="mock-result card"><div class="acc-list">' + rows.map(function (r) { return r.html; }).join('') + '</div>' +
+      '<p class="mock-verdict">' + esc(verdict) + (cat ? '<br><small>' + esc(t('Häufigster Fehler: {c}', { c: t(G.errors.NAMES[cat]) })) + '</small>' : '') + '</p>' +
+      (top.length ? '<h3>' + t('Diese Einheiten wiederholen') + '</h3><div class="list">' + top.map(function (id) {
+        var u = unitById[id];
+        return '<button class="row" data-goto="#/unit/' + id + '"><span class="tag' + lvc(u.level) + '">' + u.ch + '</span><span class="grow"><span class="t" lang="de">' + esc(u.title) + '</span></span>' + PR_ICON.go + '</button>';
+      }).join('') + '</div>' : '') + '</div>' };
+  };
+
   // mistakes first, then items that are due again to stay in memory
   function startReview() {
     var ids = dueMistakes().slice(0, 10);
@@ -569,8 +664,12 @@
     if (placementOffered()) html = '<div class="card place-card"><div class="grow"><h3>' + t('Einstufungstest') + '</h3>' +
       '<p>' + t('{n} Fragen. Was du schon kannst, wird übersprungen.', { n: PLACE_PER * chapters.length }) + '</p></div>' +
       '<button class="btn small" data-act="place">' + t('Start') + '</button></div>' + html;
+    if (mockUnlocked()) html += '<div class="card place-card mock-card"><div class="grow"><h3>' + t('TestDaF-Probe') + '</h3>' +
+      '<p>' + t('{n} Aufgaben · {m} Minuten', { n: 30, m: MOCK_MIN }) + '</p></div>' +
+      '<button class="btn gold small" data-act="mock">' + t('Start') + '</button></div>';
     view.innerHTML = '<div>' + html + '</div>';
     var pl = view.querySelector('[data-act="place"]'); if (pl) pl.onclick = startPlacement;
+    var mk = view.querySelector('[data-act="mock"]'); if (mk) mk.onclick = mockSheet;
     view.querySelectorAll('[data-test]').forEach(function (b) {
       b.onclick = function () { testSheet(b.dataset.test); };
     });
@@ -603,6 +702,7 @@
   // practice rows under the review card: mixed training, dictation
   var PR_ICON = {
     mix: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zm.3 9.4-1.4 1.4 3.1 3.1-2 2.1H20v-5.5l-2 2z"/></svg>',
+    mock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v2h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zm2 2v2h6V4zm-3.6 8.4L7 14l1.6-1.6L10 14l3.6-3.6L15 11.8l-5 5zM13 15h5v2h-5z"/></svg>',
     cards: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3.2 10.5h1.9l.5-1.5h2.8l.5 1.5h1.9L15 6h-1.8zm2.9-3.1.9-2.8.9 2.8zM3 7h1.5v12a.5.5 0 0 0 .5.5h12V21H5a2 2 0 0 1-2-2z"/></svg>',
     dict: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a9 9 0 0 0-9 9v7a3 3 0 0 0 3 3h3v-8H5v-2a7 7 0 0 1 14 0v2h-4v8h3a3 3 0 0 0 3-3v-7a9 9 0 0 0-9-9z"/></svg>',
     go: '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6z"/></svg>'
@@ -617,6 +717,7 @@
     var paused = G.dictPause.clock();
     if (G.sound.canSpeak() && G.sound.hasGermanVoice() && dictationPool().length) rows.push(prRow('dict', 'dict', t('Diktat'), paused ? t('Pausiert bis {t}', { t: paused }) : t('{n} Sätze', { n: 10 })));
     rows.push(cardRowHTML());
+    rows.push(mockRowHTML());
     return '<div class="list practice">' + rows.join('') + '</div>';
   }
 
@@ -646,6 +747,7 @@
     var m = view.querySelector('[data-act="mixed"]'); if (m) m.onclick = startMixed;
     var dc = view.querySelector('[data-act="dict"]'); if (dc) dc.onclick = startDictation;
     var cb = view.querySelector('[data-act="cards"]'); if (cb) cb.onclick = startCards;
+    var mk = view.querySelector('[data-act="mock"]'); if (mk) mk.onclick = mockSheet;
     view.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () { unitSheet(unitById[b.dataset.u]); }; });
   }
 
