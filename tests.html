@@ -104,7 +104,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div class="statusbar-bg" aria-hidden="true"></div>
 </template>
-<script type="application/json" id="scripts">["js/data/dsl.js","js/data/b1.js","js/data/b2.js","js/data/b1x.js","js/data/b2x.js","js/data/more-b1.js","js/data/more-b2.js","js/data/c1.js","js/data/context.js","js/data/tips-plus.js","js/data/chapters.js","js/data/words.js","js/data/c1-plus.js","js/data/c1-more.js","js/data/match-notes.js","js/data/fix.js","js/data/texts.js","js/data/topics.js","js/store.js","js/i18n.js","js/sound.js","js/backup.js","js/lesson.js","js/vocab.js","js/app.js"]</script>
+<script type="application/json" id="scripts">["js/data/dsl.js","js/data/b1.js","js/data/b2.js","js/data/b1x.js","js/data/b2x.js","js/data/more-b1.js","js/data/more-b2.js","js/data/c1.js","js/data/context.js","js/data/tips-plus.js","js/data/chapters.js","js/data/words.js","js/data/c1-plus.js","js/data/c1-more.js","js/data/match-notes.js","js/data/fix.js","js/data/texts.js","js/data/topics.js","js/store.js","js/i18n.js","js/sound.js","js/backup.js","js/lesson.js","js/errors.js","js/vocab.js","js/app.js"]</script>
 <div id="report"><div class="in">
   <h1>Umlaut 测试</h1>
   <p class="sum" id="sum">加载中…</p>
@@ -338,6 +338,28 @@
   });
   var gd = row(grFails.length ? 'fail' : 'pass', '语序容错和明显错误识别（' + CASES.length + ' 例）', grFails.length || '', grFails.length ? grFails : null);
   var det = document.createElement('details'); det.innerHTML = '<summary>全部用例</summary><pre>' + esc(grLog.join('\n')) + '</pre>'; gd.appendChild(det);
+
+  // ---------- mistake types (errors.js) ----------
+  section('错误类型');
+  (function () {
+    var E = G.errors, errs = [];
+    // [wrong answer, right answer, unit category, expected]
+    [['bin', 'habe', 'verb', 'verb'], ['großem', 'großen', 'end', 'end'], ['obwohl', 'weil', 'conn', 'conn'],
+     ['bei', 'mit', 'prep', 'prep'], ['nicht den Film gesehen', 'den Film nicht gesehen', 'order', 'order'],
+     ['macht', 'machte', 'verb', 'verb'], ['mir', 'mich', 'end', 'end'], ['wenn', 'wann', 'order', 'conn'],
+     ['den Mann', 'dem Mann', 'prep', 'end'], ['Haus', 'Auto', 'end', null]
+    ].forEach(function (c) {
+      var got = E.compare(c[0], c[1], c[2]);
+      if (got !== c[3]) errs.push(c[0] + ' / ' + c[1] + '  得到 ' + got + '，应为 ' + c[3]);
+    });
+    var u = { id: 'b1-adjektiv' };
+    if (E.classify({ t: 'o' }, u, { kind: 'form' }, {}) !== 'end') errs.push('翻译题词尾错误应归为「词尾和格」');
+    if (E.classify({ t: 'o' }, u, { ok: false }, { tiles: true }) !== 'order') errs.push('组句题答错应归为「语序」');
+    if (E.classify({ t: 'd' }, u, {}, {}) !== 'spell') errs.push('听写答错应归为「听写拼写」');
+    if (E.of('x', { unit: { id: 'b1-passiv' }, ex: { t: 'c' } }, { w: 1 }) !== 'verb') errs.push('没有记录类型的旧错题按单元归类');
+    var unmapped = G.units.filter(function (x) { return !E.UNIT[x.id]; }).map(function (x) { return x.id + '  没有对应的错误类型'; });
+    check('按答案和单元归类（' + (14 + G.units.length) + ' 项）', errs.concat(unmapped));
+  })();
 
   // ---------- review schedule (store.js), with a fake clock ----------
   section('复习计划');

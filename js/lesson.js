@@ -282,6 +282,7 @@
     if (L.answered || !L.view.ready()) return;
     var r = L.view.grade();
     L.partial = r.partial ? r : null;
+    L.graded = r;
     answer(r.ok, false, r.note);
   }
 
@@ -302,7 +303,12 @@
     var isMatch = ex.t === 'm';
     L.snap = { id: e.id, first: first, before: first ? JSON.stringify(S.item(e.id) || null) : null };
     if (first) S.markItem(e.id, ok);
-    else if (ok && S.item(e.id) && S.item(e.id).box === 1) { /* retry success inside lesson: keep box */ }
+    // file the mistake under a grammar category (stats page: "common mistakes")
+    if (first && !ok && !skipped && G.errors && S.item(e.id)) {
+      var cat = G.errors.classify(ex, info.unit, L.graded, L.view);
+      if (cat) S.item(e.id).ec = cat; else delete S.item(e.id).ec;
+    }
+    L.graded = null;
 
     if (ok) {
       L.solved++;
@@ -675,7 +681,7 @@
     var missing = best.kind === 'missing' && (String(best.src).split(/\s+/).map(function (w) { return w.replace(/[.,!?;:„“"]/g, ''); })
       .filter(function (w) { return translit(w.toLowerCase()) === best.word; })[0] || best.word);
     var msg = missing ? tr('Es fehlt ein Wort: {a}', { a: missing }) : tr(NOTE[best.kind]);
-    return { ok: false, partial: true, note: msg, diff: shown, strict: best.kind === 'orderWrong' };
+    return { ok: false, partial: true, note: msg, diff: shown, strict: best.kind === 'orderWrong', kind: best.kind };
   }
 
   // ---------- dictation ----------
@@ -972,6 +978,7 @@
       insert: insert,
       focus: function () { if (window.matchMedia('(hover: hover)').matches) inps[0].focus({ preventScroll: true }); },
       ready: function () { return inps.every(function (i) { return i.value.trim().length > 0; }); },
+      given: function () { return inps.map(function (inp, k) { return { v: inp.value, ok: gapOK(k) }; }); },
       grade: function () {
         marks = inps.map(function (_, k) { return gapOK(k); });
         var n = marks.filter(Boolean).length;
@@ -1083,6 +1090,7 @@
       insert: insert,
       focus: function () { if (window.matchMedia('(hover: hover)').matches) inp.focus({ preventScroll: true }); },
       ready: function () { return inp.value.trim().length > 0; },
+      given: function () { return inp.value; },
       grade: function () {
         var v = norm(inp.value);
         for (var i = 0; i < answers.length; i++) if (v === norm(answers[i])) return { ok: true };
@@ -1244,6 +1252,7 @@
     }
     return {
       el: wrap,
+      tiles: true,
       ready: function () { return chosen.length > 0; },
       grade: function () {
         var s = norm(chosen.map(function (k) { return tiles[k].w; }).join(' '));

@@ -666,6 +666,7 @@
       weakHTML() +
       '</div>';
     view.querySelectorAll('[data-weak]').forEach(function (b) { b.onclick = function () { startWeak(unitById[b.dataset.weak]); }; });
+    view.querySelectorAll('[data-ecat]').forEach(function (b) { b.onclick = function () { startErrorType(b.dataset.ecat); }; });
   }
 
   // ---------- weak spots (stats page): accuracy by question type and by unit ----------
@@ -699,6 +700,7 @@
         return '<div class="goal-line"><span class="acc-name">' + t(TYPE_NAMES[y.t] || y.t) + '</span>' +
           '<div class="meter ' + accClass(p) + '"><i style="width:' + p + '%"></i></div><b>' + p + '%</b></div>';
       }).join('') + '</div>' +
+      errorTypesHTML() +
       (a.weak.length ? '<h4>' + t('Schwächste Einheiten') + '</h4><div class="list">' + a.weak.map(function (w) {
         var p = Math.round(100 * w.c / w.n), u = w.unit;
         return '<button class="row" data-weak="' + u.id + '"><span class="tag' + lvc(u.level) + '">' + u.ch + '</span>' +
@@ -707,6 +709,55 @@
       }).join('') + '</div>' : '') +
     '</div>';
   }
+  // ---------- common mistakes (stats page): mistakes by grammar category (js/errors.js) ----------
+  // Every item answered wrong at least once counts under its category; "open" ones are still in the mistake review.
+  var ERR_SHOW = 4;
+  function errorTypeStats() {
+    var by = {};
+    Object.keys(S.state.items).forEach(function (id) {
+      var info = itemIndex[id], it = S.state.items[id];
+      if (!info || !(it.w > 0)) return;
+      var cat = G.errors.of(id, info, it);
+      if (!cat) return;
+      var b = by[cat] || (by[cat] = { cat: cat, n: 0, open: 0, ids: [] });
+      b.n++; b.ids.push(id);
+      if (it.box > 0) b.open++;
+    });
+    return G.errors.CATS.filter(function (c) { return by[c]; }).map(function (c) { return by[c]; })
+      .sort(function (a, b) { return b.open - a.open || b.n - a.n; });
+  }
+  function errorTypesHTML() {
+    var list = errorTypeStats().slice(0, ERR_SHOW);
+    if (!list.length) return '';
+    var max = list.reduce(function (m, e) { return Math.max(m, e.n); }, 1);
+    return '<h4>' + t('Häufige Fehler') + '</h4><div class="list err-types">' + list.map(function (e) {
+      var go = e.cat !== 'spell' || G.canDictate();
+      return '<button class="row" data-ecat="' + e.cat + '"' + (go ? '' : ' disabled') + '>' +
+        '<span class="grow"><span class="t">' + t(G.errors.NAMES[e.cat]) + '</span>' +
+        '<div class="mini-meter ' + (e.open ? 'low' : 'ok') + '"><i style="width:' + Math.round(100 * e.n / max) + '%"></i></div></span>' +
+        '<span class="pct">' + (e.open ? t('{n} offen', { n: e.open }) : e.n) + '</span>' + (go ? PR_ICON.go : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  // 10 items of one category: open mistakes first, then other items once answered wrong,
+  // then items of studied units about this category
+  function startErrorType(cat) {
+    var st = errorTypeStats().filter(function (e) { return e.cat === cat; })[0];
+    var mine = st ? st.ids.filter(function (id) { return itemIndex[id].ex.t !== 'm' && (itemIndex[id].ex.t !== 'd' || G.canDictate()); }) : [];
+    var open = G.shuffle(mine.filter(function (id) { return S.item(id).box > 0; }));
+    var pick = open.slice(0, 6);
+    G.shuffle(mine).forEach(function (id) { if (pick.length < WEAK_SIZE && pick.indexOf(id) < 0) pick.push(id); });
+    if (pick.length < WEAK_SIZE) {
+      var more = [];
+      units.forEach(function (u) {
+        if (!S.unit(u.id).lessons || G.errors.UNIT[u.id] !== cat) return;
+        u.ids.forEach(function (id) { if (itemIndex[id].ex.t !== 'm') more.push(id); });
+      });
+      if (cat === 'spell' && G.canDictate()) more = dictationPool();
+      G.shuffle(more).forEach(function (id) { if (pick.length < WEAK_SIZE && pick.indexOf(id) < 0) pick.push(id); });
+    }
+    if (pick.length) G.lesson.start({ kind: 'practice', ids: G.shuffle(pick) });
+  }
+
   // 10 items from one unit: the most often missed first, then ones never answered right, then the rest
   function startWeak(u) {
     if (!u) return;
