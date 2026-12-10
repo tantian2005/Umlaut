@@ -585,6 +585,11 @@
       (cs.due ? t('{n} fällig', { n: cs.due }) + ' · ' : '') + t('{a} von {b} gelernt', { a: cs.learned, b: cs.total }) + '</span></span>' + PR_ICON.go + '</button>';
   }
 
+  function refRowHTML() {
+    return '<a class="row" href="#/ref"><span class="row-ic ref">' + PR_ICON.ref + '</span>' +
+      '<span class="grow"><span class="t">' + t('Grammatik nachschlagen') + '</span><span class="s">' + t('Endungen, Präpositionen, Konnektoren …') + '</span></span>' + PR_ICON.go + '</a>';
+  }
+
   // ---------- chrome (topbar, rail, nav) ----------
   function chips() {
     var st = S.streak(), today = S.todayXP(), goal = S.state.settings.goal;
@@ -704,6 +709,7 @@
     mix: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 9.2 5.4 4 4 5.4l5.2 5.2zM14.5 4l2 2L4 18.6 5.4 20 18 7.5l2 2V4zm.3 9.4-1.4 1.4 3.1 3.1-2 2.1H20v-5.5l-2 2z"/></svg>',
     mock: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10v2h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zm2 2v2h6V4zm-3.6 8.4L7 14l1.6-1.6L10 14l3.6-3.6L15 11.8l-5 5zM13 15h5v2h-5z"/></svg>',
     cards: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h11a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3.2 10.5h1.9l.5-1.5h2.8l.5 1.5h1.9L15 6h-1.8zm2.9-3.1.9-2.8.9 2.8zM3 7h1.5v12a.5.5 0 0 0 .5.5h12V21H5a2 2 0 0 1-2-2z"/></svg>',
+    ref: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a1 1 0 0 1 1 1v9.2a6 6 0 0 0-2-1.6V9h-6v2.3a6 6 0 0 0-2 1.7v-4H5v4h5.1a6 6 0 0 0-.1 1v1H5v4h5.6a6 6 0 0 0 1.3 2H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v2h4V5zm6 0v2h8V5zm5 8a4 4 0 0 1 3.4 6.1l2.3 2.3-1.4 1.4-2.3-2.3A4 4 0 1 1 16 13zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>',
     dict: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a9 9 0 0 0-9 9v7a3 3 0 0 0 3 3h3v-8H5v-2a7 7 0 0 1 14 0v2h-4v8h3a3 3 0 0 0 3-3v-7a9 9 0 0 0-9-9z"/></svg>',
     go: '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6z"/></svg>'
   };
@@ -988,7 +994,7 @@
         var b = ws.by[lv] || { total: 0, seen: 0 };
         return '<div class="stat wc"><span class="tag' + lvc(lv) + '">' + lv + '</span><div><b>' + b.seen + ' / ' + b.total + '</b><div class="mini-meter"><i style="width:' + (100 * b.seen / Math.max(1, b.total)) + '%"></i></div></div></div>';
       }).join('') + '</div>' +
-      '<div class="list practice">' + cardRowHTML() + '</div>' +
+      '<div class="list practice">' + cardRowHTML() + refRowHTML() + '</div>' +
       (unseenItems ? '<button class="row" data-act="words-go"><span class="grow"><span class="t">' + t('Neue Wörter üben') + '</span><span class="s" style="display:block">' + t('{n} Übungen mit neuen Wörtern', { n: unseenItems }) + '</span></span><span class="btn small">' + t('Start') + '</span></button>' : '') +
       '<div class="word-tools">' +
         '<input type="search" class="search" enterkeyhint="search" placeholder="' + t('Suchen') + '" aria-label="' + t('Suchen') + '" value="' + esc(wf.q) + '">' +
@@ -1219,7 +1225,7 @@
     else if (r === 'review') viewReview();
     else if (r === 'stats') { viewStats(); var cs = view.querySelector('.cal-scroll'); if (cs) cs.scrollLeft = cs.scrollWidth; }
     else if (r === 'words') viewWords();
-    else if (r === 'ref') viewRef();
+    else if (r === 'ref') { viewRef(); nav = 'words'; }
     else if (r === 'settings') viewSettings();
     else { viewLearn(); nav = 'learn'; }
     renderChrome(nav);
