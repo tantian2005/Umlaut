@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.3';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.5';   // shown in settings; raise it with each release (sw.js CACHE separately)
   G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');

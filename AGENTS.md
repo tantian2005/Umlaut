@@ -98,6 +98,14 @@
 - 暂停 30 分钟，结束时间存在 localStorage 的 `umlaut.dict.pause`，不放进 `grammatik.v1`，也不导出。`lesson.js` 的 `G.dictPause` 读写它，`G.canDictate()` 已经算上了暂停：单元课、复习都不出听写，到期的听写复习留到暂停结束后。
 - 提前恢复：设置里「听写 · 现在恢复」，或者在复习页主动点「听写」练习。
 
+## 错误类型、词卡、速查（v0.5）
+
+- `js/errors.js`：`G.errors.classify(ex, unit, 判分结果, 题目视图)` 在第一次答错时调用（`lesson.js` 的 `answer()`），结果写进 `items[id].ec`。视图提供答案：选择题 `picked()`，填空 `given()`，短文 `given()`（每个空 `{ v, ok }`），组句视图带 `tiles: true`；翻译判分的部分正确结果带 `kind`。新单元要在 `G.errors.UNIT` 里加一项，否则测试失败。
+- 词卡：`app.js` 的 `G.cardIndex`，id 是 `'w:' + 词条`，题型 `w`，课程类型 `cards`。故意不放进 `G.itemIndex`：错题本、统计、普通复习都只看 itemIndex。`lesson.js` 里取题目信息一律用 `info(id)`，不要直接写 `G.itemIndex[id]`。`store.js` 对 `w:` 开头的 id 不计入每天的记忆复习名额。
+- 新名词加进 `words.js` 时，同时在 `plurals.js` 写复数（不问复数写 `-`），测试会检查。
+- 速查数据 `js/data/ref.js`：中文和英文写成 `[中文, English]`，德语格子里 `*…*` 标出词尾。测试会检查行和表头的格数一致、英文里没有中文。
+- `js/data/topics.js` 的格式：选择题和填空题 `# 中文解析 ~ 英文解析 ~ 中文意思 ~ 英文意思`，选择题再接 ` ! 理由 | 理由 | 理由 ! reason | reason | reason`；组句题 `# 中文解析 ~ 英文解析 ~ 英文题目`。
+
 ## 复习的数据结构
 
 - `items[id]`：`c` / `w` 是答对 / 答错次数。错题复习用 `box`（大于 0 表示还是错题）和 `due`；记忆复习用 `k`（阶段 0–5，5 表示已掌握）和 `kd`（到期时间）。
