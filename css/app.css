@@ -769,7 +769,7 @@ label.sw-row .switch input { pointer-events: none; }
   background: var(--surface); border: 2px solid var(--line);
   margin-bottom: 22px; word-wrap: break-word;
 }
-.sentence .hint { color: var(--ink-3); font-weight: 600; }
+.sentence .hint { color: var(--ink-3); font-weight: 600; white-space: nowrap; }
 /* the blank takes the result colour */
 .gap {
   display: inline-block; min-width: 4.5em; padding: 0 8px;
@@ -815,6 +815,11 @@ label.sw-row .switch input { pointer-events: none; }
 .card-field .gap-input { flex: 1; width: 100%; padding: 6px 10px; }
 .card-field .gap-input::placeholder { color: var(--ink-3); font-weight: 600; }
 .card-pre { font-weight: 700; color: var(--ink-2); }
+/* noun cards: der / die / das as buttons above the word */
+.art-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 0 12px; }
+.art-pick .opt { justify-content: center; min-height: 52px; padding: 8px; font-size: 20px; font-weight: 700; }
+.art-pick .opt.ok { animation: okpop .34s cubic-bezier(.3,1.6,.5,1); }
+.art-pick .opt.bad { animation: shake .35s; }
 .card-lbl { margin-top: 10px; font-size: 13px; font-weight: 800; color: var(--ink-3); }
 /* choice */
 .options { display: grid; gap: 12px; }
@@ -949,11 +954,15 @@ label.sw-row .switch input { pointer-events: none; }
 
 /* ============ Lesson: footer and result panel ============ */
 .lesson-foot {
+  position: relative;
   border-top: 2px solid var(--line);
   padding: 18px 20px calc(18px + var(--sb));
   background: var(--bg);
   transition: background .2s, border-color .2s;
 }
+/* iOS can leave the lesson a little shorter than the screen (after the keyboard closes, 100dvh is stale);
+   the footer's colour carries on below it, so no strip of page shows under the result panel */
+.lesson-foot::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 50vh; background: inherit; pointer-events: none; }
 .foot-in { max-width: 1000px; margin: 0 auto; display: flex; align-items: center; gap: 16px; justify-content: space-between; }
 .foot-in .btn { min-width: 160px; }
 .lesson-foot.ok { background: var(--ok-soft); border-color: transparent; border-top: 2px solid color-mix(in srgb, var(--ok) 55%, transparent); box-shadow: 0 -6px 18px rgb(0 0 0 / .08); }
