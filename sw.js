@@ -1,5 +1,5 @@
 /* Offline cache, cache first: starts never wait for the network; a new CACHE version is fetched in the background */
-var CACHE = 'umlaut-v52';
+var CACHE = 'umlaut-v54';
 var ASSETS = [
   './', 'index.html', 'css/app.css',
   'js/data/dsl.js', 'js/data/b1.js', 'js/data/b2.js', 'js/data/b1x.js', 'js/data/b2x.js',

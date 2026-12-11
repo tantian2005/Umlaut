@@ -198,6 +198,33 @@
   root.addEventListener('focusin', function (e) { if (isField(e.target)) fitNow(); });
   // tapping the ä/ö/ü keys keeps the focus; only a real blur closes the keyboard
   root.addEventListener('focusout', function () { setTimeout(fitNow, 60); });
+
+  // iOS home-screen app: once the keyboard has been open, the viewport (innerHeight, 100dvh) can stay
+  // shorter than the screen after it closes, so the whole app — lesson panel, bottom nav — sits lifted
+  // with a strip below. Hiding and showing a full-height element makes WebKit measure the viewport again.
+  var maxVH = {};
+  function standalone() { return navigator.standalone || window.matchMedia('(display-mode: standalone)').matches; }
+  function orient() { return window.innerWidth > window.innerHeight ? 'l' : 'p'; }
+  function noteVH() {
+    if (isField(document.activeElement)) return;   // keyboard may be open
+    var o = orient(); maxVH[o] = Math.max(maxVH[o] || 0, window.innerHeight);
+  }
+  noteVH();
+  window.addEventListener('resize', noteVH);
+  function healViewport() {
+    if (!touchUI.matches || !standalone() || isField(document.activeElement)) return;
+    var m = maxVH[orient()];
+    if (!m || m - window.innerHeight <= 4) return;
+    var b = document.body, sc = G.app.scroller(), y = sc.scrollTop, body = root.querySelector('.lesson-body'), by = body ? body.scrollTop : 0;
+    b.style.display = 'none';
+    void b.offsetHeight;
+    b.style.display = '';
+    sc.scrollTop = y;
+    if (body) body.scrollTop = by;
+    noteVH();
+  }
+  // any text field, in a lesson or not (word search): check once the keyboard has closed
+  document.addEventListener('focusout', function (e) { if (isField(e.target)) setTimeout(healViewport, 160); });
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', fitViewport);
     window.visualViewport.addEventListener('scroll', fitViewport);
@@ -972,13 +999,19 @@
   }
 
   // short text with several gaps: right only when every gap is right; each gap is marked on its own
+  // a gap hint is a base form ("haben") or, for small words, a kind ("#Grund") shown with the first letter: "原因 · w…"
+  function gapHint(h, answer) {
+    if (h.charAt(0) !== '#') return h;
+    var k = tr(h);
+    return (k === h ? h.slice(1) : k) + ' · ' + answer.charAt(0) + '…';
+  }
   function viewText(wrap, head, ex) {
     var hints = ex.hints || [];
     wrap.innerHTML = head +
       '<div class="sentence ptext" lang="de">' + sentenceHTML(ex.q, function (i) {
         return fieldLabel('ans-' + i, tr('Lücke {n}', { n: i + 1 })) +
           '<input id="ans-' + i + '" class="gap-input" type="text" lang="de" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next">' +
-          (hints[i] ? ' <span class="hint">(' + esc(hints[i]) + ')</span>' : '');
+          (hints[i] ? ' <span class="hint">(' + esc(gapHint(hints[i], ex.gaps[i][0])) + ')</span>' : '');
       }) + '</div>' +
       '<div class="keys" aria-label="' + tr('Sonderzeichen') + '">' +
       UMLAUTS.map(function (c) { return '<button type="button" tabindex="-1" data-k="' + c + '">' + c + '</button>'; }).join('') +
@@ -1134,10 +1167,15 @@
       return '<div class="card-field">' + fieldLabel(id, label) + (pre ? '<span class="card-pre" aria-hidden="true">' + pre + '</span>' : '') +
         '<input id="' + id + '" class="gap-input card-in" type="text" lang="de" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="' + (pre ? 'done' : ex.pl ? 'next' : 'done') + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '></div>';
     }
+    // nouns: the article is picked with three buttons, only the word is typed
+    var arts = noun ? cardForms(ex.de).map(function (f) { return f.split(' ')[0]; }).filter(function (a) { return ARTICLE.test(a); }) : [];
     wrap.innerHTML = head +
       '<p class="card-mean">' + esc(ex.zh || '') + '</p>' +
+      (noun ? '<div class="art-pick" role="group" aria-label="' + tr('Artikel') + '">' +
+        ['der', 'die', 'das'].map(function (a) { return '<button type="button" class="opt art" lang="de" aria-pressed="false" data-art="' + a + '">' + a + '</button>'; }).join('') +
+      '</div>' : '') +
       '<div class="card-fields">' +
-        field('ans-w', tr('Antwort'), noun ? 'der / die / das …' : '') +
+        field('ans-w', tr('Antwort'), '') +
         (ex.pl ? '<small class="card-lbl">' + tr('Plural') + '</small>' + field('ans-pl', tr('Plural'), '', 'die') : '') +
       '</div>' +
       '<div class="keys" aria-label="' + tr('Sonderzeichen') + '">' +
@@ -1168,14 +1206,36 @@
       b.addEventListener('mousedown', function (e) { e.preventDefault(); });
       b.onclick = function () { insert(b.dataset.k); };
     });
+    var art = null, artBtns = Array.prototype.slice.call(wrap.querySelectorAll('.art'));
+    artBtns.forEach(function (b) {
+      b.onclick = function () {
+        if (L.answered) return;
+        art = b.dataset.art;
+        artBtns.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        updateCheck();
+        if (!inps[0].value.trim()) inps[0].focus({ preventScroll: true });
+      };
+    });
+    // an article typed into the field still counts (old habit), otherwise the picked one is put in front
+    function typedArt() { var w = norm(inps[0].value).split(' '); return w.length > 1 && ARTICLE.test(w[0]) ? w[0] : null; }
+    function word() { return noun && !typedArt() && art ? art + ' ' + inps[0].value.trim() : inps[0].value; }
     var res = null;
     return {
       el: wrap,
       insert: insert,
       focus: function () { if (window.matchMedia('(hover: hover)').matches) inps[0].focus({ preventScroll: true }); },
-      ready: function () { return inps.every(function (i) { return i.value.trim().length > 0; }); },
-      grade: function () { res = gradeCard(ex, inps[0].value, ex.pl ? inps[1].value : null); return res; },
-      reveal: function (ok) { inps.forEach(function (inp) { inp.readOnly = true; inp.classList.add(ok ? 'ok' : 'bad'); }); },
+      ready: function () { return (!noun || art || typedArt()) && inps.every(function (i) { return i.value.trim().length > 0; }); },
+      grade: function () { res = gradeCard(ex, word(), ex.pl ? inps[1].value : null); return res; },
+      reveal: function (ok) {
+        inps.forEach(function (inp) { inp.readOnly = true; inp.classList.add(ok ? 'ok' : 'bad'); });
+        var chosen = typedArt() || art;
+        artBtns.forEach(function (b) {
+          b.disabled = true;
+          var a = b.dataset.art, right = arts.indexOf(a) >= 0;
+          if (a === chosen) b.classList.add(right ? 'ok' : 'bad');
+          else if (right && arts.indexOf(chosen) < 0) b.classList.add('ok');
+        });
+      },
       key: function () { return false; }
     };
   }
@@ -1555,6 +1615,7 @@
     root.style.height = root.style.top = ''; lastH = lastTop = 0; root.classList.remove('kb');
     root.innerHTML = '';
     document.body.style.overflow = '';
+    setTimeout(healViewport, 0);
     if (history.state && history.state.lesson) { closingNav = true; pendingHome = goHome; pendingAfter = after; history.back(); }
     else if (after) location.hash = after;
     else if (goHome) G.app.home();
