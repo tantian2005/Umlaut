@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.5.1';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.5.2';   // shown in settings; raise it with each release (sw.js CACHE separately)
   G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
@@ -1353,7 +1353,7 @@
     if (location.hash.replace(/^#\/?/, '') !== '') location.replace('#/');
     else { refresh(); scroller().scrollTop = 0; }
   }
-  G.app = { refresh: refresh, toast: toast, home: home };
+  G.app = { refresh: refresh, toast: toast, home: home, scroller: scroller };
   // phones: while the keyboard is open, newer iOS shrinks the page and fixed bars ride up on top of it.
   // Hide the bottom tab bar (and sticky buttons) as long as a text field outside the lesson has focus.
   (function () {

@@ -198,6 +198,33 @@
   root.addEventListener('focusin', function (e) { if (isField(e.target)) fitNow(); });
   // tapping the ä/ö/ü keys keeps the focus; only a real blur closes the keyboard
   root.addEventListener('focusout', function () { setTimeout(fitNow, 60); });
+
+  // iOS home-screen app: once the keyboard has been open, the viewport (innerHeight, 100dvh) can stay
+  // shorter than the screen after it closes, so the whole app — lesson panel, bottom nav — sits lifted
+  // with a strip below. Hiding and showing a full-height element makes WebKit measure the viewport again.
+  var maxVH = {};
+  function standalone() { return navigator.standalone || window.matchMedia('(display-mode: standalone)').matches; }
+  function orient() { return window.innerWidth > window.innerHeight ? 'l' : 'p'; }
+  function noteVH() {
+    if (isField(document.activeElement)) return;   // keyboard may be open
+    var o = orient(); maxVH[o] = Math.max(maxVH[o] || 0, window.innerHeight);
+  }
+  noteVH();
+  window.addEventListener('resize', noteVH);
+  function healViewport() {
+    if (!touchUI.matches || !standalone() || isField(document.activeElement)) return;
+    var m = maxVH[orient()];
+    if (!m || m - window.innerHeight <= 4) return;
+    var b = document.body, sc = G.app.scroller(), y = sc.scrollTop, body = root.querySelector('.lesson-body'), by = body ? body.scrollTop : 0;
+    b.style.display = 'none';
+    void b.offsetHeight;
+    b.style.display = '';
+    sc.scrollTop = y;
+    if (body) body.scrollTop = by;
+    noteVH();
+  }
+  // any text field, in a lesson or not (word search): check once the keyboard has closed
+  document.addEventListener('focusout', function (e) { if (isField(e.target)) setTimeout(healViewport, 160); });
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', fitViewport);
     window.visualViewport.addEventListener('scroll', fitViewport);
@@ -1588,6 +1615,7 @@
     root.style.height = root.style.top = ''; lastH = lastTop = 0; root.classList.remove('kb');
     root.innerHTML = '';
     document.body.style.overflow = '';
+    setTimeout(healViewport, 0);
     if (history.state && history.state.lesson) { closingNav = true; pendingHome = goHome; pendingAfter = after; history.back(); }
     else if (after) location.hash = after;
     else if (goHome) G.app.home();
