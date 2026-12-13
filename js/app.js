@@ -372,66 +372,67 @@
   }
 
   // ---------- placement test ----------
-  // Adaptive, easiest chapter first. Each question comes from another unit of the chapter being tested.
-  // A chapter is known after 2 right answers and not known after 2 wrong ones (so 2–3 questions each);
-  // the test ends at the first chapter that is not known. The question type follows the answers:
-  // multiple choice to begin with and after a mistake, gap filling (harder: no options to recognise)
-  // while the last answers were right. Chapters known in a row from A1 on are marked done.
-  var PLACE_PER = 3, PLACE_OK = 2;
+  // Adaptive level search over the chapters A1 … C1.2 (a binary search for where the learner's level ends).
+  // It probes one chapter at a time: 2 right answers = known, the search moves up; 2 wrong = not known,
+  // it moves down; each probe takes 2–3 questions, each from another unit of that chapter. The first probe
+  // is B1.1 (index 2); the search ends when the known and the not-known chapter are next to each other.
+  // Chapters up to the highest known one are marked done; the next one is where to start.
+  // The question type also follows the answers: gap filling while the last answers were right,
+  // multiple choice after a mistake.
+  var PLACE_OK = 2, PLACE_FIRST = 2;
   function placementOffered() {
     return !S.state.placed && !units.some(function (u) { return S.unit(u.id).lessons > 0; });
   }
-  // where the test stands: per chapter right / wrong, the chapter being tested, and the recent answers
+  function midOf(lo, hi) { return lo === -1 && hi === chapters.length ? Math.min(PLACE_FIRST, chapters.length - 1) : Math.floor((lo + hi) / 2); }
+  // replay the answers: lo = highest chapter known so far, hi = lowest not known, mid = chapter being probed
   function placeState(asked, wrong) {
-    var by = {}, recent = [];
+    var lo = -1, hi = chapters.length, mid = midOf(lo, hi), r = 0, w = 0, used = {}, recent = [];
     asked.forEach(function (id) {
-      var ch = itemIndex[id].unit.ch, b = by[ch] || (by[ch] = { r: 0, w: 0, units: {} });
-      if (wrong[id]) b.w++; else b.r++;
-      b.units[itemIndex[id].unit.id] = true;
+      if (hi - lo <= 1) return;
+      used[itemIndex[id].unit.id] = true;
       recent.push(!wrong[id]);
+      if (wrong[id]) w++; else r++;
+      if (r >= PLACE_OK || w >= PLACE_OK) {
+        if (r >= PLACE_OK) lo = mid; else hi = mid;
+        r = w = 0; used = {};
+        mid = midOf(lo, hi);
+      }
     });
-    for (var i = 0; i < chapters.length; i++) {
-      var b = by[chapters[i].id] || { r: 0, w: 0, units: {} };
-      if (b.w >= PLACE_OK) return { over: true };
-      if (b.r < PLACE_OK) return { ch: chapters[i], b: b, i: i, recent: recent };
-    }
-    return { over: true };
+    return { lo: lo, hi: hi, mid: mid, r: r, w: w, used: used, recent: recent, over: hi - lo <= 1 };
   }
+  // most questions the search can take (3 per probe, worst path), for the welcome text
+  function placeMax() {
+    function probes(lo, hi) { if (hi - lo <= 1) return 0; var m = midOf(lo, hi); return 1 + Math.max(probes(m, hi), probes(lo, m)); }
+    return 3 * probes(-1, chapters.length);
+  }
+  var PLACE_MAX = placeMax();
   G.placeNext = function (asked, wrong) {
     var st = placeState(asked, wrong);
     if (st.over) return null;
+    var ch = chapters[st.mid];
     var last3 = st.recent.slice(-3), right = last3.filter(Boolean).length;
     var hard = last3.length > 0 && last3[last3.length - 1] && right >= Math.min(2, last3.length);
-    var fresh = st.ch.units.filter(function (u) { return !st.b.units[u.id]; });
+    var fresh = ch.units.filter(function (u) { return !st.used[u.id]; });
     var pick = null;
-    G.shuffle(fresh.length ? fresh : st.ch.units.slice()).some(function (u) {
+    G.shuffle(fresh.length ? fresh : ch.units.slice()).some(function (u) {
       var pool = u.ids.filter(function (id) { return asked.indexOf(id) < 0 && itemIndex[id].ex.t === (hard ? 'i' : 'c'); });
       if (!pool.length) pool = u.ids.filter(function (id) { var t = itemIndex[id].ex.t; return asked.indexOf(id) < 0 && (t === 'c' || t === 'i'); });
       if (pool.length) pick = G.shuffle(pool)[0];
       return !!pick;
     });
     if (!pick) return null;
-    // progress bar: what is left of this chapter plus two questions for each later one
-    var left = (PLACE_OK - Math.max(st.b.r, st.b.w)) + PLACE_OK * (chapters.length - st.i - 1);
-    return { id: pick, total: asked.length + left };
+    // progress bar: rest of this probe plus about two questions for each probe still to come
+    var after = Math.ceil(Math.log(Math.max(1, (st.hi - st.lo) / 2)) / Math.LN2);
+    return { id: pick, total: asked.length + (PLACE_OK - Math.max(st.r, st.w)) + PLACE_OK * after };
   };
   function startPlacement() {
     var first = G.placeNext([], {});
     if (first) G.lesson.start({ kind: 'place', ids: [first.id], total: first.total });
   }
   G.onPlacement = function (ids, wrong) {
-    var right = {}, asked = {};
-    ids.forEach(function (id) {
-      var ch = itemIndex[id].unit.ch;
-      asked[ch] = (asked[ch] || 0) + 1;
-      if (!wrong[id]) right[ch] = (right[ch] || 0) + 1;
-    });
-    var done = [], start = null, need = {};
-    for (var i = 0; i < chapters.length; i++) {
-      var c = chapters[i];
-      if (asked[c.id] && (right[c.id] || 0) >= Math.min(PLACE_OK, asked[c.id])) done.push(c.id);
-      else { start = c.id; break; }
-    }
+    var st = placeState(ids, wrong), need = {};
+    var done = chapters.slice(0, st.lo + 1).map(function (c) { return c.id; });
+    var start = st.lo + 1 < chapters.length ? chapters[st.lo + 1].id : null;
     done.forEach(function (id) { chapterById[id].units.forEach(function (u) { if (unitState(u) !== 'done') need[u.id] = G.need(u); }); });
     S.placeUnits(need);
     // the learning path lights these up one by one when it is shown next (glowPath)
@@ -490,7 +491,7 @@
           return '<span class="tag' + lvc(c.level) + '" style="--j:' + i + '">' + c.id + '</span>';
         }).join('') + '</div>' +
         '<h1 class="ob-in" style="--i:1">' + t('Einstufungstest') + '</h1>' +
-        '<p class="ob-sub ob-in" style="--i:2">' + t('Kurzer Test, der sich deinen Antworten anpasst: höchstens {n} Fragen. Kapitel, die du schon kannst, werden als erledigt markiert.', { n: PLACE_PER * chapters.length }) + '</p>' +
+        '<p class="ob-sub ob-in" style="--i:2">' + t('Kurzer Test, der sich deinen Antworten anpasst: höchstens {n} Fragen. Kapitel, die du schon kannst, werden als erledigt markiert.', { n: PLACE_MAX }) + '</p>' +
         '<div class="ob-btns"><button class="btn block ob-in" style="--i:3" data-act="go">' + t('Test starten') + '</button>' +
         '<button class="btn ghost block ob-in" style="--i:4" data-act="skip">' + t('Bei A1 anfangen') + '</button></div></div>');
       function done(then) { S.set('placeAsked', true); S.set('onboard', 0); leave(then); }
@@ -778,7 +779,7 @@
       html += '</div></section>';
     });
     if (placementOffered()) html = '<div class="card place-card"><div class="grow"><h3>' + t('Einstufungstest') + '</h3>' +
-      '<p>' + t('Höchstens {n} Fragen. Was du schon kannst, wird übersprungen.', { n: PLACE_PER * chapters.length }) + '</p></div>' +
+      '<p>' + t('Höchstens {n} Fragen. Was du schon kannst, wird übersprungen.', { n: PLACE_MAX }) + '</p></div>' +
       '<button class="btn small" data-act="place">' + t('Start') + '</button></div>' + html;
     if (mockUnlocked()) html += '<div class="card place-card mock-card"><div class="grow"><h3>' + t('TestDaF-Probe') + '</h3>' +
       '<p>' + t('{n} Aufgaben · {m} Minuten', { n: 30, m: MOCK_MIN }) + '</p></div>' +

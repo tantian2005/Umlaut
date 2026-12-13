@@ -537,57 +537,48 @@
 
   section('起点测试');
   (function () {
-    var saved = S.exportJSON(), errs = [], idx = G.itemIndex;
+    var saved = S.exportJSON(), errs = [], idx = G.itemIndex, CH = G.chapters.map(function (c) { return c.id; });
     function expect(name, cond) { if (!cond) errs.push(name); }
-    // three questions per chapter, picked like the app does (choice / gap fill)
-    function qs(ch) { return Object.keys(idx).filter(function (id) { var x = idx[id]; return x.unit.ch === ch && (x.ex.t === 'c' || x.ex.t === 'i'); }).slice(0, 3); }
-    var CH = ['A1', 'A2', 'B1.1', 'B1.2', 'B2.1', 'B2.2', 'C1.1', 'C1.2'], all = [];
-    CH.forEach(function (c) { all = all.concat(qs(c)); });
-    function lessons(uid) { return S.unit(uid).lessons; }
-    function firstUnit(ch) { return idx[qs(ch)[0]].unit; }
-    try {
-      S.reset();
-      var wrong = {}; wrong[qs('B2.1')[0]] = 1; wrong[qs('B2.1')[1]] = 1;
-      var r = G.onPlacement(all, wrong);
-      expect('B2.1 错 2 题：从 B2.1 开始', r.start === 'B2.1' && r.done.join() === 'A1,A2,B1.1,B1.2');
-      expect('前面章节的单元标为完成', lessons(firstUnit('B1.2').id) === G.need(firstUnit('B1.2')));
-      expect('后面章节不动', lessons(firstUnit('B2.1').id) === 0 && lessons(firstUnit('C1.1').id) === 0);
-      expect('记下做过起点测试，下一课指向 B2.1', S.state.placed && S.state.settings.lastUnit === firstUnit('B2.1').id);
-      S.reset();
-      wrong = {}; wrong[qs('B1.1')[2]] = 1; wrong[qs('C1.1')[0]] = 1;
-      r = G.onPlacement(all, wrong);
-      expect('每章错 1 题仍算通过', r.start === null && r.done.length === 8);
-      S.reset();
-      wrong = {}; wrong[qs('A1')[0]] = 1; wrong[qs('A1')[1]] = 1;
-      r = G.onPlacement(all, wrong);
-      expect('A1 没通过：不标任何单元，从 A1 开始', r.start === 'A1' && !r.done.length && !Object.keys(S.state.units).length);
-    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
-    S.importJSON(saved);
-    row(errs.length ? 'fail' : 'pass', '每章 3 题、答对 2 题算会，从 A1 起连续会的章节标为完成（6 项）', errs.length || '', errs);
-  })();
-  (function () {
-    var errs = [], idx = G.itemIndex;
-    function expect(name, cond) { if (!cond) errs.push(name); }
-    // answer with a rule (id, n) → right?; returns the asked ids and the wrong ones
+    // answer with a rule (id, k) → right?, the way the lesson asks for one question after another
     function run(rule) {
       var asked = [], wrong = {}, n;
       for (var k = 0; k < 60 && (n = G.placeNext(asked, wrong)); k++) { asked.push(n.id); if (!rule(n.id, k)) wrong[n.id] = 1; }
       return { asked: asked, wrong: wrong };
     }
+    function upTo(ch) { var m = CH.indexOf(ch); return function (id) { return CH.indexOf(idx[id].unit.ch) <= m; }; }
+    function chs(r) { var out = []; r.asked.forEach(function (id) { var c = idx[id].unit.ch; if (out[out.length - 1] !== c) out.push(c); }); return out.join(','); }
+    function firstUnit(ch) { return G.chapters[CH.indexOf(ch)].units[0]; }
     try {
-      var all = run(function () { return true; });
-      expect('全对：每章 2 题，共 ' + 2 * G.chapters.length + ' 题', all.asked.length === 2 * G.chapters.length);
-      expect('全对：第一题是选择题，之后是填空题', idx[all.asked[0]].ex.t === 'c' && all.asked.slice(1).every(function (id) { return idx[id].ex.t === 'i'; }));
-      expect('同一章的两题来自不同单元', idx[all.asked[0]].unit.id !== idx[all.asked[1]].unit.id);
-      var r = run(function (id) { return idx[id].unit.ch !== 'B1.1'; });
-      expect('B1.1 错 2 题就结束', r.asked.length === 6 && Object.keys(r.wrong).length === 2);
+      var r = run(function () { return true; });
+      expect('第一题考 B1.1', idx[r.asked[0]].unit.ch === 'B1.1');
+      expect('全对：往上跳 B1.1 → B2.2 → C1.1 → C1.2（' + chs(r) + '）', chs(r) === 'B1.1,B2.2,C1.1,C1.2' && r.asked.length === 8);
+      S.reset();
+      var res = G.onPlacement(r.asked, r.wrong);
+      expect('全对：全部章节标为完成', res.start === null && res.done.length === CH.length);
+      r = run(function () { return false; });
+      expect('全错：往下 B1.1 → A1 就结束（' + chs(r) + '）', chs(r) === 'B1.1,A1' && r.asked.length === 4);
+      S.reset();
+      res = G.onPlacement(r.asked, r.wrong);
+      expect('全错：不标任何单元，从 A1 开始', res.start === 'A1' && !res.done.length && !Object.keys(S.state.units).length);
+      r = run(upTo('B1.2'));
+      S.reset();
+      res = G.onPlacement(r.asked, r.wrong);
+      expect('会到 B1.2：从 B2.1 开始（' + chs(r) + '）', res.start === 'B2.1' && res.done.join() === 'A1,A2,B1.1,B1.2');
+      expect('没考到的低章节也标为完成', S.unit(firstUnit('A1').id).lessons === G.need(firstUnit('A1')));
+      expect('后面章节不动', S.unit(firstUnit('B2.1').id).lessons === 0);
+      expect('记下做过起点测试，下一课指向 B2.1', S.state.placed && S.state.settings.lastUnit === firstUnit('B2.1').id);
+      r = run(upTo('A1'));
+      S.reset();
+      res = G.onPlacement(r.asked, r.wrong);
+      expect('只会 A1：从 A2 开始（' + chs(r) + '）', res.start === 'A2' && res.done.join() === 'A1');
       var mix = run(function (id, k) { return k !== 1; });
-      expect('答错后下一题换成选择题', idx[mix.asked[2]].ex.t === 'c');
-      expect('A1 一对一错时出第 3 题', idx[mix.asked[2]].unit.ch === 'A1');
-      var first = G.placeNext([], {});
-      expect('进度条按最多题数估计', first.total === 2 * G.chapters.length);
+      expect('一对一错时同一章出第 3 题，换成选择题', idx[mix.asked[2]].unit.ch === 'B1.1' && idx[mix.asked[2]].ex.t === 'c');
+      var all = run(function () { return true; });
+      expect('答对后出填空题', all.asked.slice(1).every(function (id) { return idx[id].ex.t === 'i'; }));
+      expect('同一章的两题来自不同单元', idx[all.asked[0]].unit.id !== idx[all.asked[1]].unit.id);
     } catch (e) { errs.push('出错：' + (e && e.message || e)); }
-    row(errs.length ? 'fail' : 'pass', '题目随答题调整：答对出填空，答错出选择；每章 2 对就过、2 错就停（7 项）', errs.length || '', errs);
+    S.importJSON(saved);
+    row(errs.length ? 'fail' : 'pass', '在 A1–C1 之间按对错上下跳着找水平，会的章节标为完成（13 项）', errs.length || '', errs);
   })();
 
   section('导出提醒');
