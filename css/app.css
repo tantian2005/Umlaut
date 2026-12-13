@@ -21,6 +21,8 @@
   --gold-deep: #c98800;
   --gold-soft: #fff3d1;
   --flame: #ff7a1a;
+  --a: #e8590c;
+  --a-deep: #c2410c;
   --b1: #3b5bdb;
   --b1-deep: #2b45b0;
   --b2: #8b3fd9;
@@ -61,6 +63,8 @@
     --gold: #ffc233;
     --gold-deep: #d49a10;
     --gold-soft: #3a3016;
+    --a: #ff8a3d;
+    --a-deep: #e0661f;
     --b1: #5b7bff;
     --b1-deep: #3d5ad6;
     --b2: #a866f0;
@@ -92,6 +96,8 @@
   --gold: #ffc233;
   --gold-deep: #d49a10;
   --gold-soft: #3a3016;
+  --a: #ff8a3d;
+  --a-deep: #e0661f;
   --b1: #5b7bff;
   --b1-deep: #3d5ad6;
   --b2: #a866f0;
@@ -299,6 +305,7 @@ button, a, img, .tile, .opt, .node, .nav-link, .chip, label.sw-row {
   font-size: 12px; font-weight: 800; letter-spacing: .06em;
   background: var(--primary-soft); color: var(--primary);
 }
+.tag.a1, .tag.a2 { background: color-mix(in srgb, var(--a) 16%, transparent); color: var(--a); }
 .tag.b2 { background: color-mix(in srgb, var(--b2) 16%, transparent); color: var(--b2); }
 .tag.c1 { background: color-mix(in srgb, var(--c1) 16%, transparent); color: var(--c1); }
 
@@ -368,6 +375,7 @@ p.speakable .say svg { width: 16px; height: 16px; }
   margin: 8px 0 34px;
 }
 .section-banner:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--cd), 0 calc(-1 * var(--cover, 12px)) 0 var(--bg); }
+.section-banner.a1, .section-banner.a2 { --c: var(--a); --cd: var(--a-deep); }
 .section-banner.b2 { --c: var(--b2); --cd: var(--b2-deep); }
 .section-banner.c1 { --c: var(--c1); --cd: var(--c1-deep); }
 .section-banner .sb-text { display: block; }
@@ -394,10 +402,12 @@ section.chapter { scroll-margin-top: calc(var(--tb, 0px) + 8px); }
   transition: transform .08s, box-shadow .08s;
 }
 .node:active { transform: translateY(6px); box-shadow: 0 1px 0 var(--cd); filter: brightness(.95); }
+.node.a1, .node.a2 { --c: var(--a); --cd: var(--a-deep); }
 .node.b2 { --c: var(--b2); --cd: var(--b2-deep); }
 .node.c1 { --c: var(--c1); --cd: var(--c1-deep); }
 .node.done { --c: var(--gold); --cd: var(--gold-deep); color: #4a3200; }
 .node.fresh { --c: color-mix(in srgb, var(--b1) 15%, var(--surface)); --cd: color-mix(in srgb, var(--b1) 32%, var(--surface)); color: var(--b1); }
+.node.a1.fresh, .node.a2.fresh { --c: color-mix(in srgb, var(--a) 15%, var(--surface)); --cd: color-mix(in srgb, var(--a) 32%, var(--surface)); color: var(--a); }
 .node.b2.fresh { --c: color-mix(in srgb, var(--b2) 15%, var(--surface)); --cd: color-mix(in srgb, var(--b2) 32%, var(--surface)); color: var(--b2); }
 .node.c1.fresh { --c: color-mix(in srgb, var(--c1) 15%, var(--surface)); --cd: color-mix(in srgb, var(--c1) 32%, var(--surface)); color: var(--c1); }
 .node svg { width: 34px; height: 34px; fill: currentColor; }
@@ -432,6 +442,7 @@ section.chapter { scroll-margin-top: calc(var(--tb, 0px) + 8px); }
 .pring circle { fill: none; stroke-width: 8; }
 .pring .track { stroke: var(--line); }
 .pring .fill { stroke: var(--b1); stroke-linecap: round; transition: stroke-dashoffset .6s; }
+.pring.a1 .fill, .pring.a2 .fill { stroke: var(--a); }
 .pring.b2 .fill { stroke: var(--b2); }
 .pring.c1 .fill { stroke: var(--c1); }
 .node-wrap.has-ring { margin-top: 22px; }
@@ -503,6 +514,7 @@ section.chapter { scroll-margin-top: calc(var(--tb, 0px) + 8px); }
 .tip th, .tip td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
 .tip th { background: var(--surface-2); font-weight: 700; }
 .tip .tbl { overflow-x: auto; }
+.tip .tbl td.nw { white-space: nowrap; }
 .tip .note { padding: 10px 14px; border-radius: 12px; background: var(--gold-soft); margin: 12px 0; }
 .tip .note.exam { border-left: 4px solid var(--gold); }
 .tip .note.exam b { display: block; margin-bottom: 4px; color: var(--gold-deep); }
@@ -655,10 +667,15 @@ button.row:disabled { opacity: .6; cursor: default; }
 .cal-legend i { display: inline-block; width: 12px; height: 12px; }
 
 /* ============ Words ============ */
-.word-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+.word-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 12px; }
 .stat.wc { flex-direction: column; align-items: flex-start; gap: 8px; }
 .stat.wc > div { width: 100%; }
 .stat.wc b { font-size: 18px; }
+@media (max-width: 700px) {
+  .word-cards { gap: 8px; }
+  .stat.wc { padding-left: 10px; padding-right: 10px; }
+  .stat.wc b { font-size: 15px; white-space: nowrap; }
+}
 .words-page .list.practice { margin-bottom: 12px; }
 .word-tools { display: flex; flex-direction: column; flex-wrap: wrap; align-items: stretch; gap: 10px; margin: 18px 0 12px; }
 .search {

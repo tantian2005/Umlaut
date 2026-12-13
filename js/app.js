@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.5.2';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.6';   // shown in settings; raise it with each release (sw.js CACHE separately)
   G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
@@ -70,7 +70,7 @@
     G.vocab.list.forEach(function (w) { w.zh = EN.words[w.id] || ''; });
   }
 
-  // dictation: every complete single sentence of the bank (5–16 words, C1 up to 24), once each.
+  // dictation: every complete single sentence of the bank (5–16 words, C1 up to 24, A1/A2 only 3–8), once each.
   // Stored as its own item (":d") so its review schedule is separate from the original exercise.
   var dictSeen = {};
   units.forEach(function (u) {
@@ -81,7 +81,8 @@
       var s = ex.t === 'o' ? ex.a : G.fullSentence(ex);
       if (!s || dictSeen[s] || !/[.!?]$/.test(s) || /[–—…()=]/.test(s) || /[.!?]\s+\S/.test(s)) return;
       var words = s.split(/\s+/).length;
-      if (words < 5 || words > (u.level === 'C1' ? 24 : 16)) return;
+      var aLv = /^A/.test(u.level);
+      if (words < (aLv ? 3 : 5) || words > (u.level === 'C1' ? 24 : aLv ? 8 : 16)) return;
       dictSeen[s] = true;
       var did = id + ':d';
       itemIndex[did] = { unit: u, ex: { t: 'd', a: s, src: id, e: ex.e, zh: ex.t === 'o' ? ex.zh : undefined } };
@@ -110,7 +111,7 @@
 
   // lessons needed to master a unit: about one lesson per 8 exercises, 3 to 5
   function need(u) { return Math.min(5, Math.max(3, Math.ceil(u.ex.length / 8))); }
-  function lvc(level) { return level === 'B2' ? ' b2' : level === 'C1' ? ' c1' : ''; }
+  function lvc(level) { return level === 'B2' ? ' b2' : level === 'C1' ? ' c1' : level === 'A1' ? ' a1' : level === 'A2' ? ' a2' : ''; }
   G.need = need;
   G.lvc = lvc;
 
@@ -187,7 +188,13 @@
   function currentUnit() {
     var last = S.state.settings.lastUnit && unitById[S.state.settings.lastUnit];
     if (last && unitState(last) !== 'done') return last;
-    for (var i = 0; i < units.length; i++) if (unitState(units[i]) !== 'done') return units[i];
+    // learners who already work further on (e.g. started before A1/A2 existed) are not sent back to A1
+    var from = 0;
+    for (var c = 0; c < chapters.length; c++) {
+      if (chapters[c].units.some(function (u) { return S.unit(u.id).lessons > 0; })) { from = units.indexOf(chapters[c].units[0]); break; }
+    }
+    for (var i = from; i < units.length; i++) if (unitState(units[i]) !== 'done') return units[i];
+    for (i = 0; i < from; i++) if (unitState(units[i]) !== 'done') return units[i];
     return null;
   }
   function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
@@ -452,7 +459,7 @@
         '<h1 class="ob-in" style="--i:1">' + t('Einstufungstest') + '</h1>' +
         '<p class="ob-sub ob-in" style="--i:2">' + t('Kurzer Test: {n} Fragen, etwa 5 Minuten. Kapitel, die du schon kannst, werden als erledigt markiert.', { n: PLACE_PER * chapters.length }) + '</p>' +
         '<div class="ob-btns"><button class="btn block ob-in" style="--i:3" data-act="go">' + t('Test starten') + '</button>' +
-        '<button class="btn ghost block ob-in" style="--i:4" data-act="skip">' + t('Bei B1.1 anfangen') + '</button></div></div>');
+        '<button class="btn ghost block ob-in" style="--i:4" data-act="skip">' + t('Bei A1 anfangen') + '</button></div></div>');
       function done(then) { S.set('placeAsked', true); S.set('onboard', 0); leave(then); }
       el.querySelector('[data-act="go"]').onclick = function () { done(startPlacement); };
       el.querySelector('[data-act="skip"]').onclick = function () { done(); };
@@ -483,7 +490,7 @@
     if (t === 'u') return 'rew';
     if (t !== 'c' && t !== 'i') return null;
     if (G.errors.UNIT[info.unit.id] === 'conn') return 'conn';
-    return info.unit.level === 'B1' ? null : 'gram';
+    return info.unit.level === 'B2' || info.unit.level === 'C1' ? 'gram' : null;
   }
   function mockPick() {
     var pools = {};
@@ -628,8 +635,13 @@
     }).sort(function (a, b) { var A = S.item(a), B = S.item(b); return (A.box > 0 ? A.due : A.kd) - (B.box > 0 ? B.due : B.kd); });
   }
   // new cards: words already met in exercises first, then by level (B1 → C1) in list order
+  // A1/A2 words come first for beginners; for learners already past A2 they come last
+  function pastA() {
+    return units.some(function (u) { return !/^A/.test(u.level) && S.unit(u.id).lessons > 0; }) ||
+      units.every(function (u) { return !/^A/.test(u.level) || unitState(u) === 'done'; });
+  }
   function cardNew() {
-    var seen = S.state.words || {}, LV = { B1: 0, B2: 1, C1: 2 };
+    var past = pastA(), seen = S.state.words || {}, LV = { A1: past ? 3 : -2, A2: past ? 3.5 : -1, B1: 0, B2: 1, C1: 2 };
     return cardIds.filter(function (id) { return !S.item(id); })
       .map(function (id, i) { var ex = cardIndex[id].ex; return { id: id, s: (seen[id.slice(2)] ? 0 : 10) + (LV[ex.lv] || 0) * 3 + i / 1000 }; })
       .sort(function (a, b) { return a.s - b.s; }).map(function (x) { return x.id; });
@@ -1043,11 +1055,13 @@
   function viewWords() {
     var ws = wordStats();
     var unseenItems = unseenWordItems().length;
-    var levels = ['B1', 'B2', 'C1'];
+    // A1 and A2 share one tile (few words)
+    var levels = ['A1–2', 'B1', 'B2', 'C1'];
     view.innerHTML = '<div class="words-page">' +
       '<div class="page-head"><h1>' + t('Wortschatz') + '</h1></div>' +
       '<div class="word-cards">' + levels.map(function (lv) {
-        var b = ws.by[lv] || { total: 0, seen: 0 };
+        var b = lv === 'A1–2' ? ['A1', 'A2'].reduce(function (s, l) { var x = ws.by[l] || { total: 0, seen: 0 }; return { total: s.total + x.total, seen: s.seen + x.seen }; }, { total: 0, seen: 0 }) : ws.by[lv] || { total: 0, seen: 0 };
+        if (lv === 'A1–2') return '<div class="stat wc"><span class="tag a1">' + lv + '</span><div><b>' + b.seen + ' / ' + b.total + '</b><div class="mini-meter"><i style="width:' + (100 * b.seen / Math.max(1, b.total)) + '%"></i></div></div></div>';
         return '<div class="stat wc"><span class="tag' + lvc(lv) + '">' + lv + '</span><div><b>' + b.seen + ' / ' + b.total + '</b><div class="mini-meter"><i style="width:' + (100 * b.seen / Math.max(1, b.total)) + '%"></i></div></div></div>';
       }).join('') + '</div>' +
       '<div class="list practice">' + cardRowHTML() +
@@ -1060,7 +1074,7 @@
   }
   function viewWordList() {
     var ws = wordStats(), seen = S.state.words || {};
-    var levels = ['B1', 'B2', 'C1'];
+    var levels = ['A1', 'A2', 'B1', 'B2', 'C1'];
     var q = wf.q.trim().toLowerCase();
     var rows = G.vocab.list.filter(function (w) {
       if (wf.lv !== 'all' && w.lv !== wf.lv) return false;

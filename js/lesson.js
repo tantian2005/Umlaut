@@ -80,7 +80,9 @@
     });
     // dictation from the second lesson on, sentences of this unit already answered correctly:
     // one per lesson; in advanced mode one per lesson already passed (up to two)
-    var nD = stageOf(unit) === 0 || !canDictate() ? 0 : hardMode() ? stageOf(unit) : 1;
+    // A1/A2: fewer, from the third lesson on, one at most (also in advanced mode)
+    var aLv = /^A/.test(unit.level);
+    var nD = !canDictate() || stageOf(unit) < (aLv ? 2 : 1) ? 0 : hardMode() && !aLv ? stageOf(unit) : 1;
     if (nD && unit.dIds) {
       var pool = unit.dIds.filter(function (id) { var src = S.item(G.itemIndex[id].ex.src); return src && src.c > 0; });
       var dPick = G.shuffle(pool).slice(0, nD);
@@ -596,19 +598,28 @@
   // which sentence-building items are typed as a translation; the rest stay tiles.
   // Unit lessons from the third on: one per lesson, preferably a sentence already built correctly.
   // Reviews and practice: up to two, only sentences built correctly at least twice. Tests: none.
-  // Advanced mode: all of them (unit lessons from the third on; elsewhere those built correctly twice).
+  // Advanced mode: all of them (unit lessons from the third on; elsewhere those built correctly twice),
+  // except A1/A2 sentences: they keep the normal rule (at most one typed per lesson).
   function pickTranslations(kind, stage, ids) {
     var out = {};
     if (kind === 'test' || kind === 'place' || kind === 'unit' && stage < 2) return out;
     var os = ids.filter(function (id) { return info(id).ex.t === 'o'; });
     var need = kind === 'unit' ? 1 : 2;
     if (hardMode()) {
-      os.forEach(function (id) { var it = S.item(id); if (kind === 'unit' || it && it.c >= need) out[id] = true; });
+      var isA = function (id) { return /^A/.test(info(id).unit.level); };
+      os.filter(function (id) { return !isA(id); }).forEach(function (id) { var it = S.item(id); if (kind === 'unit' || it && it.c >= need) out[id] = true; });
+      os = os.filter(isA);
+      if (!os.length) return out;
+      var aCand = os.filter(function (id) { var it = S.item(id); return it && it.c >= need; });
+      if (!aCand.length && kind === 'unit') aCand = os;
+      shuffle(aCand).slice(0, 1).forEach(function (id) { out[id] = true; });
       return out;
     }
     var cand = os.filter(function (id) { var it = S.item(id); return it && it.c >= need; });
     if (!cand.length && kind === 'unit') cand = os;
-    shuffle(cand).slice(0, kind === 'unit' ? 1 : 2).forEach(function (id) { out[id] = true; });
+    var nA = 0;
+    shuffle(cand).filter(function (id) { return !/^A/.test(info(id).unit.level) || nA++ < 1; })
+      .slice(0, kind === 'unit' ? 1 : 2).forEach(function (id) { out[id] = true; });
     return out;
   }
   function translateMode(id) { return !!L.tr[id]; }
