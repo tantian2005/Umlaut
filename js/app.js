@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.6';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.6.1';   // shown in settings; raise it with each release (sw.js CACHE separately)
   G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
@@ -323,7 +323,7 @@
   // quick jump between difficulty levels
   function chapterSheet() {
     var s = openSheet(
-      '<div class="sheet-head"><div><h2>' + t('Niveau wählen') + '</h2></div>' +
+      '<div class="sheet-head"><div><h2>' + t('Kapitel wählen') + '</h2></div>' +
         '<button class="icon-btn" data-close aria-label="' + t('Schließen') + '">' + UI.close + '</button></div>' +
       '<div class="list">' + chapters.map(function (c) {
         var done = c.units.filter(function (u) { return unitState(u) === 'done'; }).length;
@@ -372,21 +372,52 @@
   }
 
   // ---------- placement test ----------
-  // 3 questions per chapter (choice and gap fill, each from a different unit), easiest chapter first.
-  // A chapter counts as known with 2 of 3 right; chapters known in a row from B1.1 on are marked done.
+  // Adaptive, easiest chapter first. Each question comes from another unit of the chapter being tested.
+  // A chapter is known after 2 right answers and not known after 2 wrong ones (so 2–3 questions each);
+  // the test ends at the first chapter that is not known. The question type follows the answers:
+  // multiple choice to begin with and after a mistake, gap filling (harder: no options to recognise)
+  // while the last answers were right. Chapters known in a row from A1 on are marked done.
   var PLACE_PER = 3, PLACE_OK = 2;
   function placementOffered() {
     return !S.state.placed && !units.some(function (u) { return S.unit(u.id).lessons > 0; });
   }
-  function startPlacement() {
-    var ids = [];
-    chapters.forEach(function (c) {
-      G.shuffle(c.units.slice()).slice(0, PLACE_PER).forEach(function (u) {
-        var pool = u.ids.filter(function (id) { var t = itemIndex[id].ex.t; return t === 'c' || t === 'i'; });
-        if (pool.length) ids.push(G.shuffle(pool)[0]);
-      });
+  // where the test stands: per chapter right / wrong, the chapter being tested, and the recent answers
+  function placeState(asked, wrong) {
+    var by = {}, recent = [];
+    asked.forEach(function (id) {
+      var ch = itemIndex[id].unit.ch, b = by[ch] || (by[ch] = { r: 0, w: 0, units: {} });
+      if (wrong[id]) b.w++; else b.r++;
+      b.units[itemIndex[id].unit.id] = true;
+      recent.push(!wrong[id]);
     });
-    if (ids.length) G.lesson.start({ kind: 'place', ids: ids });
+    for (var i = 0; i < chapters.length; i++) {
+      var b = by[chapters[i].id] || { r: 0, w: 0, units: {} };
+      if (b.w >= PLACE_OK) return { over: true };
+      if (b.r < PLACE_OK) return { ch: chapters[i], b: b, i: i, recent: recent };
+    }
+    return { over: true };
+  }
+  G.placeNext = function (asked, wrong) {
+    var st = placeState(asked, wrong);
+    if (st.over) return null;
+    var last3 = st.recent.slice(-3), right = last3.filter(Boolean).length;
+    var hard = last3.length > 0 && last3[last3.length - 1] && right >= Math.min(2, last3.length);
+    var fresh = st.ch.units.filter(function (u) { return !st.b.units[u.id]; });
+    var pick = null;
+    G.shuffle(fresh.length ? fresh : st.ch.units.slice()).some(function (u) {
+      var pool = u.ids.filter(function (id) { return asked.indexOf(id) < 0 && itemIndex[id].ex.t === (hard ? 'i' : 'c'); });
+      if (!pool.length) pool = u.ids.filter(function (id) { var t = itemIndex[id].ex.t; return asked.indexOf(id) < 0 && (t === 'c' || t === 'i'); });
+      if (pool.length) pick = G.shuffle(pool)[0];
+      return !!pick;
+    });
+    if (!pick) return null;
+    // progress bar: what is left of this chapter plus two questions for each later one
+    var left = (PLACE_OK - Math.max(st.b.r, st.b.w)) + PLACE_OK * (chapters.length - st.i - 1);
+    return { id: pick, total: asked.length + left };
+  };
+  function startPlacement() {
+    var first = G.placeNext([], {});
+    if (first) G.lesson.start({ kind: 'place', ids: [first.id], total: first.total });
   }
   G.onPlacement = function (ids, wrong) {
     var right = {}, asked = {};
@@ -401,8 +432,10 @@
       if (asked[c.id] && (right[c.id] || 0) >= Math.min(PLACE_OK, asked[c.id])) done.push(c.id);
       else { start = c.id; break; }
     }
-    done.forEach(function (id) { chapterById[id].units.forEach(function (u) { need[u.id] = G.need(u); }); });
+    done.forEach(function (id) { chapterById[id].units.forEach(function (u) { if (unitState(u) !== 'done') need[u.id] = G.need(u); }); });
     S.placeUnits(need);
+    // the learning path lights these up one by one when it is shown next (glowPath)
+    pendingGlow = Object.keys(need);
     if (start) S.set('lastUnit', chapterById[start].units[0].id);
     return { done: done, start: start };
   };
@@ -457,7 +490,7 @@
           return '<span class="tag' + lvc(c.level) + '" style="--j:' + i + '">' + c.id + '</span>';
         }).join('') + '</div>' +
         '<h1 class="ob-in" style="--i:1">' + t('Einstufungstest') + '</h1>' +
-        '<p class="ob-sub ob-in" style="--i:2">' + t('Kurzer Test: {n} Fragen, etwa 5 Minuten. Kapitel, die du schon kannst, werden als erledigt markiert.', { n: PLACE_PER * chapters.length }) + '</p>' +
+        '<p class="ob-sub ob-in" style="--i:2">' + t('Kurzer Test, der sich deinen Antworten anpasst: höchstens {n} Fragen. Kapitel, die du schon kannst, werden als erledigt markiert.', { n: PLACE_PER * chapters.length }) + '</p>' +
         '<div class="ob-btns"><button class="btn block ob-in" style="--i:3" data-act="go">' + t('Test starten') + '</button>' +
         '<button class="btn ghost block ob-in" style="--i:4" data-act="skip">' + t('Bei A1 anfangen') + '</button></div></div>');
       function done(then) { S.set('placeAsked', true); S.set('onboard', 0); leave(then); }
@@ -745,7 +778,7 @@
       html += '</div></section>';
     });
     if (placementOffered()) html = '<div class="card place-card"><div class="grow"><h3>' + t('Einstufungstest') + '</h3>' +
-      '<p>' + t('{n} Fragen. Was du schon kannst, wird übersprungen.', { n: PLACE_PER * chapters.length }) + '</p></div>' +
+      '<p>' + t('Höchstens {n} Fragen. Was du schon kannst, wird übersprungen.', { n: PLACE_PER * chapters.length }) + '</p></div>' +
       '<button class="btn small" data-act="place">' + t('Start') + '</button></div>' + html;
     if (mockUnlocked()) html += '<div class="card place-card mock-card"><div class="grow"><h3>' + t('TestDaF-Probe') + '</h3>' +
       '<p>' + t('{n} Aufgaben · {m} Minuten', { n: 30, m: MOCK_MIN }) + '</p></div>' +
@@ -760,12 +793,89 @@
     view.querySelectorAll('.node[data-u]').forEach(function (b) {
       b.onclick = function () { unitSheet(unitById[b.dataset.u]); };
     });
-    if (!viewLearn._scrolled && cur) {
-      viewLearn._scrolled = true;
-      var el = view.querySelector('[data-u="' + cur.id + '"]');
-      if (el && units.indexOf(cur) > 2) setTimeout(function () { el.scrollIntoView({ block: 'center' }); }, 0);
-    }
+    if (pendingGlow && pendingGlow.length && !document.body.classList.contains('in-lesson')) { var g = pendingGlow; pendingGlow = null; glowPath(g); }
+    else scrollToCurrent();
   }
+  // after the placement test: the path starts at A1 and every unit marked done turns gold with a crown,
+  // one after the other, the page following along; then it moves on to the unit to continue with.
+  // A tap anywhere finishes it at once. Reduced motion: no animation, straight to the current unit.
+  var pendingGlow = null;
+  function glowPath(ids) {
+    var nodes = ids.map(function (id) { return view.querySelector('.node[data-u="' + id + '"]'); }).filter(Boolean);
+    if (!nodes.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { scrollToCurrent(); return; }
+    var chips = {}, timer = null, i = 0;
+    // back to how the units looked before the test
+    nodes.forEach(function (n) {
+      var u = unitById[n.dataset.u];
+      n._crown = n.innerHTML;
+      n.classList.remove('done');
+      n.classList.add('fresh', 'pre');
+      n.innerHTML = unitIcon(u, 'fresh');
+      var chip = n.closest('.chapter').querySelector('.section-banner .chip');
+      if (!chips[u.ch]) chips[u.ch] = { el: chip, n: parseInt(chip.textContent, 10) || 0 };
+      chips[u.ch].n--;
+    });
+    Object.keys(chips).forEach(function (k) { setChip(chips[k]); });
+    function setChip(c) { c.el.innerHTML = c.el.innerHTML.replace(/\d+(?= \/ )/, c.n); }
+    var sc = scroller();
+    sc.scrollTo(0, 0);
+    document.documentElement.classList.add('glowing');
+    var step = Math.max(110, Math.min(240, 3200 / nodes.length));
+    function light(n, quiet) {
+      var u = unitById[n.dataset.u], c = chips[u.ch];
+      n.classList.remove('fresh', 'pre');
+      n.classList.add('done');
+      n.innerHTML = n._crown;
+      c.n++; setChip(c);
+      if (quiet) return;
+      n.classList.add('lit');
+      c.el.classList.remove('bump'); void c.el.offsetWidth; c.el.classList.add('bump');
+      var fx = document.createElement('i');
+      fx.className = 'glow-burst';
+      n.parentNode.appendChild(fx);
+      setTimeout(function () { fx.remove(); n.classList.remove('lit'); }, 900);
+      n.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      G.sound.tap();
+    }
+    function tick() {
+      if (i >= nodes.length) return end();
+      light(nodes[i++]);
+      timer = setTimeout(tick, step);
+    }
+    function end() {
+      clearTimeout(timer);
+      while (i < nodes.length) light(nodes[i++], true);
+      document.removeEventListener('pointerdown', skip, true);
+      document.documentElement.classList.remove('glowing');
+      setTimeout(function () {
+        var cur = currentUnit(), el = cur && view.querySelector('.node[data-u="' + cur.id + '"]');
+        if (!el) return;
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        el.classList.add('hello');
+        setTimeout(function () { el.classList.remove('hello'); }, 1400);
+        G.sound.done();
+      }, 450);
+    }
+    function skip(e) { if (i < nodes.length) { e.preventDefault(); e.stopPropagation(); end(); } }
+    document.addEventListener('pointerdown', skip, true);
+    timer = setTimeout(tick, 500);
+  }
+  // the learning path always opens at the unit "继续 / Continue" points to (after start, tab switch, lesson end
+  // and when the app comes back after a while); twice, because fonts and the banner can still shift the layout
+  function scrollToCurrent() {
+    var cur = currentUnit();
+    var el = cur && view.querySelector('.node[data-u="' + cur.id + '"]');
+    if (!el) return;
+    function go() { if (el.isConnected) el.scrollIntoView({ block: units.indexOf(cur) > 1 ? 'center' : 'end' }); }
+    requestAnimationFrame(go);
+    setTimeout(go, 300);
+  }
+  var hiddenAt = 0;
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    var r = location.hash.replace(/^#\/?/, '');
+    if (hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000 && r === '' && !document.body.classList.contains('in-lesson') && !document.querySelector('.scrim')) scrollToCurrent();
+  });
 
   function viewUnit(id) {
     var u = unitById[id];

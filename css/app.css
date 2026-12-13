@@ -445,6 +445,29 @@ section.chapter { scroll-margin-top: calc(var(--tb, 0px) + 8px); }
 .pring.a1 .fill, .pring.a2 .fill { stroke: var(--a); }
 .pring.b2 .fill { stroke: var(--b2); }
 .pring.c1 .fill { stroke: var(--c1); }
+/* after the placement test: passed units turn gold one by one (glowPath in app.js) */
+.node.pre { transition: none; }
+.node.lit { animation: litpop .6s cubic-bezier(.3, 1.6, .5, 1); }
+.node.lit svg { animation: crownin .55s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes litpop { 0% { transform: scale(.72); filter: brightness(1.25); } 55% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes crownin { from { transform: translateY(-16px) scale(.3) rotate(-24deg); opacity: 0; } }
+.glow-burst {
+  position: absolute; top: 35px; left: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px;
+  border-radius: 50%; border: 4px solid var(--gold); box-shadow: 0 0 22px var(--gold);
+  pointer-events: none; animation: glowring .8s ease-out forwards;
+}
+.glow-burst::after {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 -44px var(--gold), 38px -22px var(--gold), 38px 22px var(--gold), 0 44px var(--gold), -38px 22px var(--gold), -38px -22px var(--gold);
+  animation: sparks .8s ease-out forwards;
+}
+@keyframes glowring { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+@keyframes sparks { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+.section-banner .chip.bump { animation: chipbump .4s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes chipbump { 45% { transform: scale(1.22); } }
+.node.hello { animation: hello 1.2s ease; }
+@keyframes hello { 15% { transform: translateY(-12px); } 30% { transform: none; } 45% { transform: translateY(-6px); } 60% { transform: none; } }
 .node-wrap.has-ring { margin-top: 22px; }
 .node-wrap.has-ring.current { margin-top: 58px; }
 .node-wrap.has-ring .node-label { margin-top: 28px; }
@@ -485,6 +508,7 @@ section.chapter { scroll-margin-top: calc(var(--tb, 0px) + 8px); }
 .prog-list { display: flex; flex-direction: column; gap: 10px; }
 .prog-list .tag { min-width: 42px; text-align: center; }
 .ch-row .pct { min-width: 48px; text-align: right; display: inline-flex; justify-content: flex-end; }
+.ch-row .tag { min-width: 48px; text-align: center; }
 
 /* ============ Grammar pages ============ */
 .page-head { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }

@@ -565,6 +565,30 @@
     S.importJSON(saved);
     row(errs.length ? 'fail' : 'pass', '每章 3 题、答对 2 题算会，从 A1 起连续会的章节标为完成（6 项）', errs.length || '', errs);
   })();
+  (function () {
+    var errs = [], idx = G.itemIndex;
+    function expect(name, cond) { if (!cond) errs.push(name); }
+    // answer with a rule (id, n) → right?; returns the asked ids and the wrong ones
+    function run(rule) {
+      var asked = [], wrong = {}, n;
+      for (var k = 0; k < 60 && (n = G.placeNext(asked, wrong)); k++) { asked.push(n.id); if (!rule(n.id, k)) wrong[n.id] = 1; }
+      return { asked: asked, wrong: wrong };
+    }
+    try {
+      var all = run(function () { return true; });
+      expect('全对：每章 2 题，共 ' + 2 * G.chapters.length + ' 题', all.asked.length === 2 * G.chapters.length);
+      expect('全对：第一题是选择题，之后是填空题', idx[all.asked[0]].ex.t === 'c' && all.asked.slice(1).every(function (id) { return idx[id].ex.t === 'i'; }));
+      expect('同一章的两题来自不同单元', idx[all.asked[0]].unit.id !== idx[all.asked[1]].unit.id);
+      var r = run(function (id) { return idx[id].unit.ch !== 'B1.1'; });
+      expect('B1.1 错 2 题就结束', r.asked.length === 6 && Object.keys(r.wrong).length === 2);
+      var mix = run(function (id, k) { return k !== 1; });
+      expect('答错后下一题换成选择题', idx[mix.asked[2]].ex.t === 'c');
+      expect('A1 一对一错时出第 3 题', idx[mix.asked[2]].unit.ch === 'A1');
+      var first = G.placeNext([], {});
+      expect('进度条按最多题数估计', first.total === 2 * G.chapters.length);
+    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
+    row(errs.length ? 'fail' : 'pass', '题目随答题调整：答对出填空，答错出选择；每章 2 对就过、2 错就停（7 项）', errs.length || '', errs);
+  })();
 
   section('导出提醒');
   (function () {
