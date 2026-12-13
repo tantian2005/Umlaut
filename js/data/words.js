@@ -1,4 +1,5 @@
-/* Exam vocabulary (Goethe B1/B2 word lists, TestDaF academic words).
+/* Exam vocabulary (basic A1/A2 words, Goethe B1/B2 word lists, TestDaF academic words).
+   A1/A2 words count as new words only in A1/A2 exercises (vocab.js).
    One entry per line:  lemma | 中文 | level | type | extra forms
    type n = noun (with article), v = verb (· marks a separable prefix), a = adjective/adverb, x = exact word
    Regular endings are generated automatically; list only irregular forms. */
@@ -480,4 +481,72 @@ erläutern|阐明|C1|v|erläutert
 subventionieren|补贴|C1|v|subventioniert
 anonymisieren|匿名化|C1|v|anonymisiert
 sich verständigen|达成一致|C1|v|verständigt
+// A1 / A2 basics (used in js/data/a1a2.js)
+der Tisch|桌子|A1|n|
+die Lampe|灯|A1|n|
+das Mädchen|女孩|A1|n|
+das Kind|孩子|A1|n|
+der Stuhl|椅子|A1|n|Stühle,Stühlen
+der Hund|狗|A1|n|
+die Uhr|钟、表；……点钟|A1|n|
+das Brötchen|小面包|A1|n|
+der Bruder|兄弟|A1|n|Brüder,Brüdern
+die Schwester|姐妹|A1|n|
+die Mutter|母亲|A1|n|Mütter,Müttern
+der Vater|父亲|A1|n|Väter,Vätern
+der Apfel|苹果|A1|n|Äpfel,Äpfeln
+der Supermarkt|超市|A1|n|Supermärkte,Supermärkten
+der Pullover|毛衣|A1|n|
+der Kaffee|咖啡|A1|n|
+der Tee|茶|A1|n|
+das Salz|盐|A1|n|
+der Film|电影|A1|n|
+das Kino|电影院|A1|n|
+das Wasser|水|A1|n|
+das Obst|水果|A1|n|
+das Kleid|连衣裙|A1|n|
+der Schuh|鞋|A1|n|
+die Suppe|汤|A1|n|
+das Foto|照片|A1|n|
+das Fahrrad|自行车|A1|n|Fahrräder,Fahrrädern
+die Post|邮局；邮件|A1|n|
+der Park|公园|A1|n|
+die Tante|姑姑、阿姨|A1|n|
+der Montag|星期一|A1|n|
+der Abend|晚上|A1|n|
+die Küche|厨房|A1|n|
+das Wohnzimmer|客厅|A1|n|
+das Sofa|沙发|A1|n|
+die Jacke|外套、夹克|A1|n|
+der Garten|花园|A1|n|Gärten
+das Brot|面包|A1|n|
+die Frau|女人；夫人|A1|n|
+der Mann|男人；丈夫|A1|n|Männer,Männern
+der Lehrer|老师|A1|n|Lehrerin
+die Tasche|包|A1|n|
+die Farbe|颜色|A1|n|
+das Wort|词|A1|n|Wörter,Wörtern
+wohnen|居住|A1|v|
+heißen|叫（名字）|A1|v|heißt,hieß,geheißen
+sprechen|说|A1|v|spricht,sprichst,sprach,gesprochen,sprich
+schlafen|睡觉|A1|v|schläft,schläfst,schlief,geschlafen
+essen|吃|A1|v|isst,aß,gegessen,iss
+kaufen|买|A1|v|
+brauchen|需要|A1|v|
+auf·stehen|起床|A1|v|steht,stehe,stand,aufgestanden
+ein·kaufen|购物|A1|v|
+der Gast|客人|A2|n|Gäste,Gästen
+das Geschenk|礼物|A2|n|
+der Laden|商店|A2|n|Läden
+der Kühlschrank|冰箱|A2|n|Kühlschränke,Kühlschränken
+die Fahrkarte|车票|A2|n|
+das Schwimmbad|游泳馆|A2|n|Schwimmbäder
+der Hunger|饥饿|A2|n|
+der Geburtstag|生日|A2|n|
+die Übung|练习|A2|n|
+die Großeltern|祖父母、外祖父母|A2|n|
+helfen|帮助|A2|v|hilft,hilfst,half,geholfen,hilf
+gefallen|让人喜欢|A2|v|gefällt,gefiel
+gehören|属于|A2|v|
+schmecken|味道（好）|A2|v|
 `;

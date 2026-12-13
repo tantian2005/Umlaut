@@ -12,6 +12,8 @@
   };
   // what a unit is mostly about (used when the answer does not tell)
   var UNIT = {
+    'a1-praesens': 'verb', 'a1-artikel': 'end', 'a1-akkusativ': 'end', 'a1-modal': 'verb',
+    'a2-dativ': 'end', 'a2-praep': 'prep', 'a2-konnektoren': 'conn', 'a2-pronomen': 'word',
     'b1-praeteritum': 'verb', 'b1-satzstellung': 'order', 'b1-nebensatz': 'order', 'b1-reflexiv': 'end',
     'b1-wechselpraep': 'prep', 'b1-adjektiv': 'end', 'b1-komparativ': 'end', 'b1-temporal': 'conn',
     'b1-relativ': 'end', 'b1-praepverben': 'prep', 'b1-zu': 'verb', 'b1-konjunktiv2': 'verb',

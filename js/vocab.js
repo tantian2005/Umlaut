@@ -99,7 +99,9 @@
       var ex = G.itemIndex[itemId] && G.itemIndex[itemId].ex;
       if (!ex) return [];
       var text = ex.t === 'm' ? ex.pairs.map(function (p) { return p.join(' '); }).join(' ') : G.fullSentence(ex);
-      return (cache[itemId] = find(text));
+      // A1/A2 words count only in A1/A2 exercises: elsewhere "Kind" or "Uhr" is not a new word
+      var aUnit = /^A/.test(G.itemIndex[itemId].unit.level);
+      return (cache[itemId] = find(text).filter(function (w) { return aUnit || !/^A/.test(w.lv); }));
     }
   };
 })();

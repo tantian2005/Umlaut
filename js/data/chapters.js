@@ -1,6 +1,11 @@
-/* Learning path, split like Goethe-Institut course levels (B1.1 … C1.2).
+/* Learning path, split like Goethe-Institut course levels (A1, A2, B1.1 … C1.2).
+   A1 and A2 are one chapter each: only the basics below B1 (js/data/a1a2.js).
    The C1 chapters target TestDaF TDN 4 grammar. */
 window.GRAMMATIK_CHAPTERS = [
+  { id: 'A1', level: 'A1', title: 'Erste Schritte', units: [
+    'a1-praesens', 'a1-artikel', 'a1-akkusativ', 'a1-modal'] },
+  { id: 'A2', level: 'A2', title: 'Alltag', units: [
+    'a2-dativ', 'a2-praep', 'a2-konnektoren', 'a2-pronomen'] },
   { id: 'B1.1', level: 'B1', title: 'Grundlagen festigen', units: [
     'b1-praeteritum', 'b1-satzstellung', 'b1-nebensatz', 'b1-reflexiv',
     'b1-wechselpraep', 'b1-adjektiv', 'b1-komparativ', 'b1-temporal'] },

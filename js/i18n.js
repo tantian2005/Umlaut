@@ -26,7 +26,7 @@
     'Info: Rot heißt noch offen, Grün heißt gelernt': '说明：红色表示未掌握，绿色表示已掌握',
     // stats
     'Rekord': '最长连续', 'XP': '经验', 'Lektionen': '课时', 'Genauigkeit': '正确率', 'Lernzeit': '学习时长',
-    'Einstufungstest': '起点测试', 'Willkommen bei Umlaut': '欢迎使用 Umlaut', 'Kurzer Test: {n} Fragen, etwa 5 Minuten. Kapitel, die du schon kannst, werden als erledigt markiert.': '先做个小测验：{n} 道题，大约 5 分钟。已经会的章节会标为完成，直接从适合你的地方开始。', 'Bei B1.1 anfangen': '不测了，从 B1.1 开始', 'Neu einstufen': '重新定级', 'Einstufungstest noch einmal machen. Fortschritt wird nicht gelöscht.': '再做一次起点测试。已有进度不会删除。', '{n} Fragen. Was du schon kannst, wird übersprungen.': '{n} 道题，已经会的章节直接跳过。', 'Weiter mit {ch}': '从 {ch} 开始', 'Alles bestanden!': '全部通过！', 'Als erledigt markiert: {list}': '已标为完成：{list}',
+    'Einstufungstest': '起点测试', 'Willkommen bei Umlaut': '欢迎使用 Umlaut', 'Kurzer Test: {n} Fragen, etwa 5 Minuten. Kapitel, die du schon kannst, werden als erledigt markiert.': '先做个小测验：{n} 道题，大约 5 分钟。已经会的章节会标为完成，直接从适合你的地方开始。', 'Bei A1 anfangen': '不测了，从 A1 开始', 'Neu einstufen': '重新定级', 'Einstufungstest noch einmal machen. Fortschritt wird nicht gelöscht.': '再做一次起点测试。已有进度不会删除。', '{n} Fragen. Was du schon kannst, wird übersprungen.': '{n} 道题，已经会的章节直接跳过。', 'Weiter mit {ch}': '从 {ch} 开始', 'Alles bestanden!': '全部通过！', 'Als erledigt markiert: {list}': '已标为完成：{list}',
     'Joker': '补签', 'Joker ×{n}': '补签 ×{n}', 'Alle 7 Tage in Folge gibt es einen Joker. Fehlt ein Tag, hält er die Serie.': '每连续学习 7 天送一次补签，漏掉一天时自动用掉，连续天数不断。',
     'Häufige Fehler': '常犯的错', '{n} offen': '{n} 道未改对', 'Endungen und Kasus': '词尾和格', 'Wortstellung': '语序和动词位置', 'Verbformen': '动词形式', 'Präpositionen und Verbindungen': '介词和固定搭配', 'Konnektoren': '连接词', 'Wortwahl': '用词和表达', 'Diktat: Rechtschreibung': '听写拼写',
     'Wortkarten': '词卡', 'Wie heißt das auf Deutsch?': '用德语怎么说？', 'Plural': '复数', 'Artikel': '冠词', 'Artikel: {a}': '冠词不对：{a}', 'Plural: {a}': '复数：{a}', 'Mit sich: {a}': '要带 sich：{a}', '{n} fällig': '{n} 张到期', '{a} von {b} gelernt': '已学 {a} / {b}',
@@ -87,7 +87,7 @@
     'Präposition ↔ Bedeutung': '介词 ↔ 含义', 'Redemittel ↔ Funktion': '表达 ↔ 功能', 'Funktion ↔ Ausdruck': '功能 ↔ 表达',
     'Schluss eines Aufsatzes': '议论文结尾', 'Gegenargument einleiten': '引出反方观点',
     // chapters & vocabulary
-    'Grundlagen festigen': '巩固基础', 'Sätze erweitern': '扩展句子', 'Argumentieren & vermuten': '论证与推测',
+    'Erste Schritte': '第一步', 'Alltag': '日常生活', 'Grundlagen festigen': '巩固基础', 'Sätze erweitern': '扩展句子', 'Argumentieren & vermuten': '论证与推测',
     'Schriftsprache': '书面语', 'Wissenschaftssprache': '学术语言', 'TestDaF-Schreiben': 'TestDaF 写作',
     'Ziel: TestDaF TDN 4': '目标：TestDaF 4 分', 'Wortschatz': '词汇', 'Wörter': '词汇', 'Tests bestanden': '通过的测试',
     'Neue Wörter üben': '练习未学词汇', '{n} Übungen mit neuen Wörtern': '{n} 道题含未学词汇', 'Suchen': '搜索',
@@ -126,7 +126,7 @@
     'Rot: noch in der Wiederholung. Grün: inzwischen richtig beantwortet.': 'Red: still under review. Green: answered correctly since.',
     'Info: Rot heißt noch offen, Grün heißt gelernt': 'Info: red means still open, green means learned',
     'Rekord': 'Best streak', 'XP': 'XP', 'Lektionen': 'Lessons', 'Genauigkeit': 'Accuracy', 'Lernzeit': 'Study time',
-    'Einstufungstest': 'Placement test', 'Willkommen bei Umlaut': 'Welcome to Umlaut', 'Kurzer Test: {n} Fragen, etwa 5 Minuten. Kapitel, die du schon kannst, werden als erledigt markiert.': 'A short test first: {n} questions, about 5 minutes. Chapters you already know are marked as done, so you start at the right place.', 'Bei B1.1 anfangen': 'Skip, start at B1.1', 'Neu einstufen': 'Redo placement', 'Einstufungstest noch einmal machen. Fortschritt wird nicht gelöscht.': 'Take the placement test again. Your progress is kept.', '{n} Fragen. Was du schon kannst, wird übersprungen.': '{n} questions. Chapters you already know are skipped.', 'Weiter mit {ch}': 'Start at {ch}', 'Alles bestanden!': 'All passed!', 'Als erledigt markiert: {list}': 'Marked as done: {list}',
+    'Einstufungstest': 'Placement test', 'Willkommen bei Umlaut': 'Welcome to Umlaut', 'Kurzer Test: {n} Fragen, etwa 5 Minuten. Kapitel, die du schon kannst, werden als erledigt markiert.': 'A short test first: {n} questions, about 5 minutes. Chapters you already know are marked as done, so you start at the right place.', 'Bei A1 anfangen': 'Skip, start at A1', 'Neu einstufen': 'Redo placement', 'Einstufungstest noch einmal machen. Fortschritt wird nicht gelöscht.': 'Take the placement test again. Your progress is kept.', '{n} Fragen. Was du schon kannst, wird übersprungen.': '{n} questions. Chapters you already know are skipped.', 'Weiter mit {ch}': 'Start at {ch}', 'Alles bestanden!': 'All passed!', 'Als erledigt markiert: {list}': 'Marked as done: {list}',
     'Joker': 'Freeze', 'Joker ×{n}': 'Freeze ×{n}', 'Alle 7 Tage in Folge gibt es einen Joker. Fehlt ein Tag, hält er die Serie.': 'Every 7 days in a row earn a freeze. If you miss a day, it keeps your streak.',
     'Häufige Fehler': 'Common mistakes', '{n} offen': '{n} open', 'Endungen und Kasus': 'Endings and case', 'Wortstellung': 'Word order', 'Verbformen': 'Verb forms', 'Präpositionen und Verbindungen': 'Prepositions and collocations', 'Konnektoren': 'Connectors', 'Wortwahl': 'Word choice', 'Diktat: Rechtschreibung': 'Dictation spelling',
     'Wortkarten': 'Word cards', 'Wie heißt das auf Deutsch?': 'How do you say it in German?', 'Plural': 'Plural', 'Artikel': 'Article', 'Artikel: {a}': 'Wrong article: {a}', 'Plural: {a}': 'Plural: {a}', 'Mit sich: {a}': 'With sich: {a}', '{n} fällig': '{n} due', '{a} von {b} gelernt': '{a} of {b} learned',
@@ -183,7 +183,7 @@
     'Konnektor ↔ Funktion': 'Connector ↔ function', 'Verb ↔ Bedeutung': 'Verb ↔ meaning', 'Ersatzform ↔ Bedeutung': 'Alternative form ↔ meaning',
     'Präposition ↔ Bedeutung': 'Preposition ↔ meaning', 'Redemittel ↔ Funktion': 'Phrase ↔ function', 'Funktion ↔ Ausdruck': 'Function ↔ expression',
     'Schluss eines Aufsatzes': 'End of an essay', 'Gegenargument einleiten': 'Introducing a counter-argument',
-    'Grundlagen festigen': 'Strengthen the basics', 'Sätze erweitern': 'Longer sentences', 'Argumentieren & vermuten': 'Arguing & guessing',
+    'Erste Schritte': 'First steps', 'Alltag': 'Everyday life', 'Grundlagen festigen': 'Strengthen the basics', 'Sätze erweitern': 'Longer sentences', 'Argumentieren & vermuten': 'Arguing & guessing',
     'Schriftsprache': 'Written language', 'Wissenschaftssprache': 'Academic language', 'TestDaF-Schreiben': 'TestDaF writing',
     'Ziel: TestDaF TDN 4': 'Goal: TestDaF TDN 4', 'Wortschatz': 'Vocabulary', 'Wörter': 'Words', 'Tests bestanden': 'Tests passed',
     'Neue Wörter üben': 'Practise new words', '{n} Übungen mit neuen Wörtern': '{n} exercises with new words', 'Suchen': 'Search',
@@ -204,6 +204,8 @@
 
   // short Chinese unit names shown under the German title
   var UNIT_ZH = {
+    'a1-praesens': '现在时', 'a1-artikel': '冠词和名词', 'a1-akkusativ': '第四格', 'a1-modal': '情态和可分动词',
+    'a2-dativ': '第三格', 'a2-praep': '介词', 'a2-konnektoren': '连接句子', 'a2-pronomen': 'man 和 welch-',
     'b1-praeteritum': '过去时', 'b1-nebensatz': '从句', 'b1-satzstellung': '语序', 'b1-temporal': '时间从句',
     'b1-relativ': '关系从句', 'b1-adjektiv': '形容词变格', 'b1-komparativ': '比较级与最高级', 'b1-konjunktiv2': '第二虚拟式',
     'b1-passiv': '被动态', 'b1-futur': '将来时与 werden', 'b1-zu': 'zu 不定式', 'b1-lassen': 'lassen 的用法',
@@ -280,7 +282,7 @@
       });
     })));
   };
-  G.EN_FILES = ['js/data/en/b1.js', 'js/data/en/b2.js', 'js/data/en/c1.js', 'js/data/en/words.js'];
+  G.EN_FILES = ['js/data/en/b1.js', 'js/data/en/b2.js', 'js/data/en/c1.js', 'js/data/en/words.js', 'js/data/en/a1a2.js'];
   if (lang() === 'en' && document.readyState === 'loading') {
     document.write(G.EN_FILES.map(function (f) { return '<script src="' + f + '"><\/script>'; }).join(''));
   }
