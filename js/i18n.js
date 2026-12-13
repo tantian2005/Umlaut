@@ -17,7 +17,7 @@
     '{n} von {m} Lektionen': '已完成 {n}/{m} 课',
     '{lv}-Test': '{lv} 测试',
     'Abschnittstest': '阶段测试', '{n} Fragen': '{n} 题', 'ab {p}%': '{p}% 及格', 'Bestwert {n}%': '最高 {n}%',
-    'Test starten': '开始测试',
+    'Test starten': '开始测试', 'Wie gut ist dein Deutsch jetzt?': '你现在大概是什么水平？', 'Der Test beginnt hier und geht mit deinen Antworten hoch oder runter.': '从这里开始考，答对了往上，答错了往下。',
     // review
     'Fehler fällig': '道错题待复习', 'Zu wiederholen': '道题待复习', '{n} zu wiederholen': '{n} 道题待复习', 'Alles erledigt': '全部完成', '{n} später': '{n} 道稍后复习',
     'Gemischtes Training': '综合练习', '{n} Einheit': '{n} 个单元', '{n} Einheiten': '{n} 个单元',
@@ -113,7 +113,7 @@
     'Serie: {n}': '{n}-day streak', 'XP gesamt: {n}': '{n} XP in total', 'Heute {a} von {b} XP': 'Today {a}/{b} XP',
     '{n} Fehler fällig': '{n} mistakes to review',
     'Mittelstufe I': 'Intermediate I', 'Mittelstufe II': 'Intermediate II',
-    'Start': 'Start', 'Weiter': 'Continue', 'Starten': 'Start', 'Üben': 'Practise', 'Grammatik': 'Grammar',
+    'Wie gut ist dein Deutsch jetzt?': 'Where is your German now?', 'Der Test beginnt hier und geht mit deinen Antworten hoch oder runter.': 'The test starts here and moves up or down with your answers.', 'Start': 'Start', 'Weiter': 'Continue', 'Starten': 'Start', 'Üben': 'Practise', 'Grammatik': 'Grammar',
     'Schließen': 'Close', 'Zurück': 'Back',
     '{t}, {n} von {m}': '{t}, {n}/{m}',
     '{n} von {m} Lektionen': '{n}/{m} lessons done',

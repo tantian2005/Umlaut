@@ -251,6 +251,7 @@
     var y0 = null, dy = 0;
     sh.addEventListener('touchstart', function (e) {
       if (sh.scrollTop > 0 || !window.matchMedia('(max-width: 700px)').matches) return;
+      if (e.target.closest && e.target.closest('input[type=range], .lvl-ticks')) return;
       y0 = e.touches[0].clientY; dy = 0; sh.style.transition = 'none';
     }, { passive: true });
     sh.addEventListener('touchmove', function (e) {
@@ -372,42 +373,36 @@
   }
 
   // ---------- placement test ----------
-  // Adaptive level search over the chapters A1 … C1.2 (a binary search for where the learner's level ends).
-  // It probes one chapter at a time: 2 right answers = known, the search moves up; 2 wrong = not known,
-  // it moves down; each probe takes 2–3 questions, each from another unit of that chapter. The first probe
-  // is B1.1 (index 2); the search ends when the known and the not-known chapter are next to each other.
+  // The learner first puts a slider on where they think they are (A1 … C1.2); the test starts with that chapter
+  // and then walks up or down one chapter at a time: 2 right answers = chapter known, go up; 2 wrong = not known,
+  // go down. It ends where a known chapter sits right below one that is not known, or after 24 questions.
+  // Each probe takes 2–3 questions from different units of the chapter. The question type follows the answers:
+  // gap filling while the last answers were right, multiple choice after a mistake.
   // Chapters up to the highest known one are marked done; the next one is where to start.
-  // The question type also follows the answers: gap filling while the last answers were right,
-  // multiple choice after a mistake.
-  var PLACE_OK = 2, PLACE_FIRST = 2;
+  var PLACE_OK = 2, PLACE_MAX = 24, placeFrom = 2;
   function placementOffered() {
     return !S.state.placed && !units.some(function (u) { return S.unit(u.id).lessons > 0; });
   }
-  function midOf(lo, hi) { return lo === -1 && hi === chapters.length ? Math.min(PLACE_FIRST, chapters.length - 1) : Math.floor((lo + hi) / 2); }
   // replay the answers: lo = highest chapter known so far, hi = lowest not known, mid = chapter being probed
-  function placeState(asked, wrong) {
-    var lo = -1, hi = chapters.length, mid = midOf(lo, hi), r = 0, w = 0, used = {}, recent = [];
+  function placeState(asked, wrong, from) {
+    var n = chapters.length, lo = -1, hi = n, mid = Math.max(0, Math.min(n - 1, from == null ? placeFrom : from));
+    var r = 0, w = 0, used = {}, recent = [], over = false;
     asked.forEach(function (id) {
-      if (hi - lo <= 1) return;
+      if (over) return;
       used[itemIndex[id].unit.id] = true;
       recent.push(!wrong[id]);
       if (wrong[id]) w++; else r++;
       if (r >= PLACE_OK || w >= PLACE_OK) {
-        if (r >= PLACE_OK) lo = mid; else hi = mid;
+        if (r >= PLACE_OK) { lo = mid; mid++; } else { hi = mid; mid--; }
         r = w = 0; used = {};
-        mid = midOf(lo, hi);
+        if (mid <= lo || mid >= hi) over = true;
       }
     });
-    return { lo: lo, hi: hi, mid: mid, r: r, w: w, used: used, recent: recent, over: hi - lo <= 1 };
+    if (asked.length >= PLACE_MAX) over = true;
+    return { lo: lo, hi: hi, mid: mid, r: r, w: w, used: used, recent: recent, over: over };
   }
-  // most questions the search can take (3 per probe, worst path), for the welcome text
-  function placeMax() {
-    function probes(lo, hi) { if (hi - lo <= 1) return 0; var m = midOf(lo, hi); return 1 + Math.max(probes(m, hi), probes(lo, m)); }
-    return 3 * probes(-1, chapters.length);
-  }
-  var PLACE_MAX = placeMax();
-  G.placeNext = function (asked, wrong) {
-    var st = placeState(asked, wrong);
+  G.placeNext = function (asked, wrong, from) {
+    var st = placeState(asked, wrong, from);
     if (st.over) return null;
     var ch = chapters[st.mid];
     var last3 = st.recent.slice(-3), right = last3.filter(Boolean).length;
@@ -421,16 +416,43 @@
       return !!pick;
     });
     if (!pick) return null;
-    // progress bar: rest of this probe plus about two questions for each probe still to come
-    var after = Math.ceil(Math.log(Math.max(1, (st.hi - st.lo) / 2)) / Math.LN2);
-    return { id: pick, total: asked.length + (PLACE_OK - Math.max(st.r, st.w)) + PLACE_OK * after };
+    // progress bar: rest of this probe plus the next probe in the direction the answers point
+    var left = PLACE_OK - Math.max(st.r, st.w) + (st.mid + 1 < st.hi && st.mid - 1 > st.lo ? PLACE_OK : 0);
+    return { id: pick, total: Math.min(PLACE_MAX, asked.length + left) };
   };
+  // the slider: where the learner thinks they are; the test starts there
   function startPlacement() {
-    var first = G.placeNext([], {});
-    if (first) G.lesson.start({ kind: 'place', ids: [first.id], total: first.total });
+    var v = placeFrom;
+    function label() {
+      var c = chapters[v];
+      return '<span class="tag' + lvc(c.level) + '">' + c.id + '</span><b>' + esc(t(c.title)) + '</b>';
+    }
+    var sh = openSheet(
+      '<div class="sheet-head"><div><h2>' + t('Wie gut ist dein Deutsch jetzt?') + '</h2></div>' +
+        '<button class="icon-btn" data-close aria-label="' + t('Schließen') + '">' + UI.close + '</button></div>' +
+      '<div class="lvl-pick"><div class="lvl-now" aria-live="polite">' + label() + '</div>' +
+        '<input type="range" min="0" max="' + (chapters.length - 1) + '" step="1" value="' + v + '" aria-label="' + esc(t('Wie gut ist dein Deutsch jetzt?')) + '">' +
+        '<div class="lvl-ticks" aria-hidden="true">' + chapters.map(function (c, i) { return '<span data-i="' + i + '" style="--i:' + i + ';--n:' + (chapters.length - 1) + '">' + c.id + '</span>'; }).join('') + '</div>' +
+        '<p class="lvl-sub">' + t('Der Test beginnt hier und geht mit deinen Antworten hoch oder runter.') + '</p></div>' +
+      '<button class="btn block" data-act="go">' + t('Test starten') + '</button>');
+    var range = sh.el.querySelector('input[type=range]'), now = sh.el.querySelector('.lvl-now');
+    function set(x) {
+      v = +x; range.value = v; now.innerHTML = label();
+      range.style.setProperty('--p', (100 * v / (chapters.length - 1)) + '%');
+      sh.el.querySelectorAll('.lvl-ticks span').forEach(function (s) { s.classList.toggle('on', +s.dataset.i === v); });
+    }
+    range.oninput = function () { set(range.value); G.sound.tap(); };
+    sh.el.querySelectorAll('.lvl-ticks span').forEach(function (s) { s.onclick = function () { set(s.dataset.i); }; });
+    set(v);
+    sh.el.querySelector('[data-act="go"]').onclick = function () {
+      placeFrom = v;
+      sh.close();
+      var first = G.placeNext([], {});
+      if (first) G.lesson.start({ kind: 'place', ids: [first.id], total: first.total });
+    };
   }
-  G.onPlacement = function (ids, wrong) {
-    var st = placeState(ids, wrong), need = {};
+  G.onPlacement = function (ids, wrong, from) {
+    var st = placeState(ids, wrong, from), need = {};
     var done = chapters.slice(0, st.lo + 1).map(function (c) { return c.id; });
     var start = st.lo + 1 < chapters.length ? chapters[st.lo + 1].id : null;
     done.forEach(function (id) { chapterById[id].units.forEach(function (u) { if (unitState(u) !== 'done') need[u.id] = G.need(u); }); });

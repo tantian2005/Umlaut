@@ -509,6 +509,30 @@ section.chapter { scroll-margin-top: calc(var(--tb, 0px) + 8px); }
 .prog-list .tag { min-width: 42px; text-align: center; }
 .ch-row .pct { min-width: 48px; text-align: right; display: inline-flex; justify-content: flex-end; }
 .ch-row .tag { min-width: 48px; text-align: center; }
+/* placement: pick your level before the test */
+.lvl-pick { margin: 4px 0 20px; }
+.lvl-now { display: flex; align-items: center; gap: 10px; min-height: 34px; margin-bottom: 18px; font-size: 18px; }
+.lvl-now .tag { min-width: 48px; text-align: center; }
+.lvl-now b { animation: fade .18s; }
+.lvl-pick input[type=range] {
+  --p: 0%;
+  -webkit-appearance: none; appearance: none; width: 100%; height: 10px; margin: 0; border-radius: 5px; cursor: pointer;
+  background: linear-gradient(90deg, var(--gold) var(--p), var(--surface-2) var(--p)); touch-action: none;
+}
+.lvl-pick input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--surface); border: 3px solid var(--gold-deep); box-shadow: 0 2px 8px rgb(0 0 0 / .2);
+  transition: transform .15s;
+}
+.lvl-pick input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); }
+.lvl-pick input[type=range]::-moz-range-thumb {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--surface); border: 3px solid var(--gold-deep); box-shadow: 0 2px 8px rgb(0 0 0 / .2);
+}
+.lvl-ticks { position: relative; height: 30px; margin-top: 8px; }
+.lvl-ticks span { position: absolute; top: 0; left: calc(15px + (100% - 30px) * var(--i) / var(--n)); width: 40px; margin-left: -20px; text-align: center; font-size: 12px; font-weight: 700; color: var(--ink-3); padding: 6px 0; cursor: pointer; transition: color .15s, transform .15s; }
+.lvl-ticks span.on { color: var(--ink); transform: scale(1.12); }
+.lvl-sub { margin: 14px 0 0; color: var(--ink-3); font-weight: 600; font-size: 14px; }
 
 /* ============ Grammar pages ============ */
 .page-head { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
