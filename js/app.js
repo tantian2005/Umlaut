@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.6.2';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.6.3';   // shown in settings; raise it with each release (sw.js CACHE separately)
   G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
@@ -873,7 +873,7 @@
       setTimeout(function () {
         var cur = currentUnit(), el = cur && view.querySelector('.node[data-u="' + cur.id + '"]');
         if (!el) return;
-        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        scrollToCurrent(true);
         el.classList.add('hello');
         setTimeout(function () { el.classList.remove('hello'); }, 1400);
         G.sound.done();
@@ -884,14 +884,49 @@
     timer = setTimeout(tick, 500);
   }
   // the learning path always opens at the unit "继续 / Continue" points to (after start, tab switch, lesson end
-  // and when the app comes back after a while); twice, because fonts and the banner can still shift the layout
-  function scrollToCurrent() {
+  // and when the app comes back after a while). Where it lands: the current chapter's banner at the top of the
+  // scroll area with the unit below it, so the previous chapter's banner never shows above. Only when the unit
+  // would sit under the bottom tab bar (far into a chapter) does it scroll further, putting the unit in the
+  // middle of the space between the (sticky) banner and the tab bar. First chapter: the very top, so the
+  // placement card stays in view. Runs again once fonts and the banner have settled, unless the learner scrolled.
+  function currentScrollY() {
     var cur = currentUnit();
     var el = cur && view.querySelector('.node[data-u="' + cur.id + '"]');
-    if (!el) return;
-    function go() { if (el.isConnected) el.scrollIntoView({ block: units.indexOf(cur) > 1 ? 'center' : 'end' }); }
-    requestAnimationFrame(go);
-    setTimeout(go, 300);
+    if (!el) return null;
+    var wrap = el.closest('.node-wrap'), sec = el.closest('section.chapter'), banner = sec.querySelector('.section-banner');
+    var sc = scroller(), isDoc = sc !== view;
+    var top0 = isDoc ? 0 : sc.getBoundingClientRect().top;
+    var h = isDoc ? window.innerHeight : sc.clientHeight;
+    function y(r) { return r - top0 + sc.scrollTop; }   // viewport y → y in the scroll content
+    // visible bottom: above the tab bar on phones
+    var nav = document.querySelector('.sidebar'), bottom = h;
+    if (nav) { var nr = nav.getBoundingClientRect(); if (nr.height && nr.top - top0 > h / 2) bottom = Math.min(h, nr.top - top0); }
+    var secY = sec === view.querySelector('section.chapter') ? 0 : y(sec.getBoundingClientRect().top) - (parseFloat(getComputedStyle(sec).scrollMarginTop) || 0);
+    // the unit with its "Start" bubble above and its label below
+    var wr = wrap.getBoundingClientRect(), b = wrap.querySelector('.bubble');
+    var uTop = y(b ? Math.min(wr.top, b.getBoundingClientRect().top) : wr.top), uBot = y(wr.bottom);
+    var max = sc.scrollHeight - h, pos = secY;
+    if (uBot + 16 - secY > bottom) {
+      var bannerBot = (parseFloat(getComputedStyle(banner).top) || 0) + banner.offsetHeight;
+      pos = Math.max(secY, (uTop + uBot) / 2 - (bannerBot + bottom) / 2);
+    }
+    return Math.max(0, Math.min(max, Math.round(pos)));
+  }
+  function scrollToCurrent(smooth) {
+    if (!currentUnit()) return;
+    var sc = scroller(), moved = false;
+    function stop() { moved = true; }
+    function go(again) {
+      if (moved || (again && smooth) || !view.querySelector('section.chapter')) return;
+      var to = currentScrollY();
+      if (to == null || (again && Math.abs(sc.scrollTop - to) < 2)) return;
+      sc.scrollTo({ top: to, behavior: smooth ? 'smooth' : 'auto' });
+    }
+    ['wheel', 'touchstart', 'keydown'].forEach(function (e) { window.addEventListener(e, stop, { passive: true, once: true }); });
+    requestAnimationFrame(function () { go(); });
+    setTimeout(function () { go(true); }, 300);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { setTimeout(function () { go(true); }, 0); });
+    setTimeout(function () { ['wheel', 'touchstart', 'keydown'].forEach(function (e) { window.removeEventListener(e, stop); }); }, 1500);
   }
   var hiddenAt = 0;
   document.addEventListener('visibilitychange', function () {
