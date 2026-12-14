@@ -13,6 +13,18 @@ const { chromium } = require('playwright');
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
+  // Every text field the tests render must have a real <label for> (iOS ignores aria-label and guesses
+  // autofill from the text before the field). Watched for the whole run.
+  await page.addInitScript(() => {
+    window.__unlabeled = [];
+    new MutationObserver(() => {
+      document.querySelectorAll('textarea, input').forEach((el) => {
+        if (el.tagName === 'INPUT' && !/^(text|email|number|tel|url|password)$/.test(el.type)) return;
+        if (el.__seen) return; el.__seen = true;
+        if (!el.labels || !el.labels.length) window.__unlabeled.push(el.outerHTML.slice(0, 120));
+      });
+    }).observe(document, { childList: true, subtree: true });
+  });
   await page.goto(base + '/tests.html' + (full ? '?full' : ''));
   await page.waitForFunction(() => window.__done, null, { timeout: (full ? 15 : 3) * 60 * 1000 });
   const done = await page.evaluate(() => window.__done);
@@ -28,7 +40,57 @@ const { chromium } = require('playwright');
     return lines.join('\n');
   });
   console.log(report);
+  // rules that only show at runtime (lesson make-up, README numbers); each failure says why the rule exists
+  const fs = require('fs'), path = require('path');
+  const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+  const inv = await page.evaluate(invariants, readme);
+  console.log('\n## 运行时规则（tools/run-tests.js）');
+  inv.forEach((x) => console.log('[' + (x.ok ? '通过' : '失败') + '] ' + x.name + (x.ok ? '' : '\n    ' + x.why + (x.got ? '\n    实际：' + x.got : ''))));
   if (errors.length) console.log('\nPage errors:\n' + errors.join('\n'));
   await browser.close();
-  if (done.error || done.fail || errors.length) process.exit(1);
+  if (done.error || done.fail || errors.length || inv.some((x) => !x.ok)) process.exit(1);
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// Runs inside tests.html after it finished (in-memory progress, no voice needed).
+function invariants(readme) {
+  const S = G.store, idx = G.itemIndex, res = [];
+  const add = (name, ok, why, got) => res.push({ name, ok: !!ok, why, got });
+  add('所有文本输入框都有 <label for>', !window.__unlabeled.length,
+    'iOS 不看 aria-label，按输入框前面的文字猜要填什么（会推荐电话、地址）。用 lesson.js 的 fieldLabel()。', window.__unlabeled.slice(0, 5).join(' | '));
+  const saved = S.exportJSON(), hard0 = S.state.settings.hard;
+  try {
+    G.units.forEach((u) => u.ids.forEach((id) => S.markItem(id, true)));   // dictation needs sentences answered before
+    const most = (u, t, stage, hard) => {
+      S.state.settings.hard = hard; S.state.units[u.id] = { lessons: stage, perfect: 0 };
+      let m = 0; for (let k = 0; k < 40; k++) m = Math.max(m, G.lesson.pickForUnit(u).filter((id) => idx[id].ex.t === t).length);
+      return m;
+    };
+    const bad = (pred) => G.units.filter(pred).map((u) => u.id);
+    const A = (u) => /^A/.test(u.level);
+    // Tian: A-level dictation later and fewer, also in advanced mode
+    add('A 级：前两课不出听写，之后每课最多 1 道（进阶模式也一样）',
+      !bad((u) => A(u) && (most(u, 'd', 0, true) || most(u, 'd', 1, true) || most(u, 'd', 2, true) > 1 || most(u, 'd', 2, false) > 1)).length,
+      'Tian 要求 A 级听写更少更晚（lesson.js pickForUnit 的 aLv 分支）。', bad((u) => A(u) && most(u, 'd', 1, true) > 0).join(','));
+    const aLong = [];
+    G.units.filter(A).forEach((u) => (u.dIds || []).forEach((d) => { const n = idx[d].ex.a.split(/\s+/).length; if (n < 3 || n > 8) aLong.push(d + ' (' + n + ')'); }));
+    add('A 级听写句 3～8 个词', !aLong.length, 'Tian 要求 A 级听写句短（app.js 选听写句的条件）。', aLong.slice(0, 5).join(', '));
+    add('改写、找错、短文：单元第一课不出；改写第二课最多 2 道、之后最多 3 道；找错、短文每课最多 1 道',
+      !bad((u) => ['u', 'f', 'p'].some((t) => most(u, t, 0, false)) || most(u, 'u', 1, false) > 2 || most(u, 'u', 2, false) > 3 || most(u, 'f', 2, false) > 1 || most(u, 'p', 2, false) > 1).length,
+      '难度逐课提高（lesson.js 的 CAPS / STAGE_BONUS）。', '');
+  } finally { S.state.settings.hard = hard0; S.importJSON(saved); }
+  // README numbers follow the data
+  const base = Object.keys(idx).filter((id) => idx[id].ex.t !== 'd');
+  const words = (typeof G.vocab.list === 'function' ? G.vocab.list() : G.vocab.list).length;
+  const m = readme.match(/(\d+) 个单元，(\d+) 道练习/), w = readme.match(/词汇：(\d+) 个词/);
+  const wrong = [];
+  if (!m || +m[1] !== G.units.length || +m[2] !== base.length) wrong.push('单元/练习：README ' + (m ? m[1] + '/' + m[2] : '?') + '，实际 ' + G.units.length + '/' + base.length);
+  if (!w || +w[1] !== words) wrong.push('词汇：README ' + (w ? w[1] : '?') + '，实际 ' + words);
+  const lvs = {};
+  G.units.forEach((u) => { const c = (lvs[u.ch] = lvs[u.ch] || { u: 0, n: 0 }); c.u++; c.n += u.ids.length; });
+  readme.split('\n').forEach((l) => {
+    const r = l.match(/^\| ([ABC]\d(?:\.\d)?) \|[^|]*\| (\d+) \| (\d+) \|/);
+    if (r && lvs[r[1]] && (lvs[r[1]].u !== +r[2] || lvs[r[1]].n !== +r[3])) wrong.push(r[1] + '：README ' + r[2] + '/' + r[3] + '，实际 ' + lvs[r[1]].u + '/' + lvs[r[1]].n);
+  });
+  add('README 里的数字和题库一致', !wrong.length, '加题、加单元、加词后更新 README 的「内容」表格和总数。', wrong.join('；'));
+  return res;
+}

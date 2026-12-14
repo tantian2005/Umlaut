@@ -1,0 +1,197 @@
+--- css/app.css
++++ css/app.css
+@@ -479,6 +479,7 @@ section.chapter { scroll-margin-top: calc(var(--tb, 0px) + 8px); }
+ .sheet-head p { margin: 4px 0 0; color: var(--ink-3); font-weight: 600; }
+ .sheet-head .icon-btn { margin: -8px -8px 0 auto; flex: none; }
+ .sheet-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; margin-top: 18px; }
++.sheet-actions.one { grid-template-columns: 1fr; }
+ .dots { display: flex; gap: 6px; margin: 4px 0 0; }
+ .dots i { width: 28px; height: 8px; border-radius: 4px; background: var(--surface-2); }
+ .dots i.on { background: var(--gold); }
+@@ -1013,6 +1014,10 @@ label.sw-row .switch input { pointer-events: none; }
+ .part .why-btn { color: var(--gold-deep); }
+ .why-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; }
+ .why-btn:active { transform: scale(.94); }
++/* own note: icon only; filled when the exercise has one */
++.fb-head .note-btn { width: 34px; padding: 0; justify-content: center; }
++.note-btn.has { background: currentColor; }
++.note-btn.has svg { stroke: var(--surface); }
+ /* the solution, its speaker on the right */
+ .fb-text .ans { display: flex; align-items: flex-start; gap: 10px; font-weight: 700; color: var(--ink); margin: 0 0 4px; }
+ .fb-text .ans > span { flex: 1; min-width: 0; }
+@@ -1025,6 +1030,15 @@ label.sw-row .switch input { pointer-events: none; }
+ .fb-text .exp.brief { margin-top: 2px; }
+ .fb-text .tr { color: var(--ink-3); font-size: 14px; margin: 4px 0 0; }
+ 
++/* note sheet */
++.note-input {
++  display: block; width: 100%; min-height: 140px; resize: vertical;
++  padding: 12px 14px; border-radius: var(--radius);
++  border: 2px solid var(--line); background: var(--surface); color: var(--ink);
++  font: 600 17px/1.5 var(--font);
++}
++.note-input:focus { outline: none; border-color: var(--primary); }
++
+ /* explanation sheet */
+ .explain { display: flex; flex-direction: column; gap: 10px; }
+ .explain .ex-sent { margin: 0; font-weight: 700; font-size: 17px; line-height: 1.45; }
+--- js/i18n.js
++++ js/i18n.js
+@@ -45,7 +45,7 @@
+     'Importieren?': '导入进度？', 'Der aktuelle Fortschritt wird durch die Datei ersetzt.': '当前进度将被文件中的数据覆盖。',
+     'Ersetzen': '覆盖', 'Abbrechen': '取消', 'Importiert': '已导入', 'Ungültige Datei': '文件无效',
+     'Alles zurücksetzen?': '重置全部进度？', 'XP, Serie und Lernfortschritt werden unwiderruflich gelöscht.': '经验、连续天数和学习进度将被永久删除，无法恢复。',
+-    'Löschen': '删除', 'Zurückgesetzt': '已重置',
++    'Notiz': '笔记', 'Speichern': '保存', 'Löschen': '删除', 'Zurückgesetzt': '已重置',
+     // lesson
+     'Lektion beenden': '退出本课', 'Überspringen': '跳过', 'Jetzt nicht hören': '不便听', 'Diktat für 30 Minuten pausiert': '30 分钟内不再出听写题', 'Pausiert bis {t}': '已暂停，{t} 恢复', 'Wieder einschalten': '现在恢复', 'Keine deutsche Stimme auf diesem Gerät': '本机没有德语语音，不出听写题', 'Prüfen': '检查',
+     'Richtig!': '正确！', 'Super!': '太棒了！', 'Genau!': '没错！', 'Sehr gut!': '很好！', 'Klasse!': '厉害！', 'Perfekt!': '完美！',
+@@ -144,7 +144,7 @@
+     'Importieren?': 'Import progress?', 'Der aktuelle Fortschritt wird durch die Datei ersetzt.': 'Your current progress will be replaced by the file.',
+     'Ersetzen': 'Replace', 'Abbrechen': 'Cancel', 'Importiert': 'Imported', 'Ungültige Datei': 'Invalid file',
+     'Alles zurücksetzen?': 'Reset everything?', 'XP, Serie und Lernfortschritt werden unwiderruflich gelöscht.': 'XP, streak and learning progress will be deleted permanently.',
+-    'Löschen': 'Delete', 'Zurückgesetzt': 'Reset done',
++    'Notiz': 'Note', 'Speichern': 'Save', 'Löschen': 'Delete', 'Zurückgesetzt': 'Reset done',
+     'Lektion beenden': 'Quit lesson', 'Überspringen': 'Skip', 'Jetzt nicht hören': 'No audio', 'Diktat für 30 Minuten pausiert': 'No dictation for the next 30 minutes', 'Pausiert bis {t}': 'Paused until {t}', 'Wieder einschalten': 'Resume now', 'Keine deutsche Stimme auf diesem Gerät': 'No German voice on this device, so no dictation', 'Prüfen': 'Check',
+     'Richtig!': 'Correct!', 'Super!': 'Great!', 'Genau!': 'Exactly!', 'Sehr gut!': 'Very good!', 'Klasse!': 'Brilliant!', 'Perfekt!': 'Perfect!',
+     'Richtige Lösung:': 'Correct answer:', 'Fast!': 'Almost!', 'Schreibweise: {a}': 'Spelling: {a}',
+--- js/lesson.js
++++ js/lesson.js
+@@ -424,11 +424,12 @@
+     // like Duolingo: the panel stays short (result + solution); the full explanation opens on demand
+     var more = explainHTML(ex, words, full);
+     var whyBtn = more ? '<button class="why-btn" data-act="why">' + ICON_BOOK + '<span>' + tr('Erklärung') + '</span></button>' : '';
++    var noteBtn = '<button class="why-btn note-btn' + (S.note(L.cur.id) ? ' has' : '') + '" data-act="note" aria-label="' + tr('Notiz') + '">' + ICON_NOTE + '</button>';
+     var html =
+       '<div class="fb" role="status">' +
+         '<div class="fb-icon">' + (ok ? ICON.ok : ICON.bad) + '</div>' +
+         '<div class="fb-text">' +
+-          '<div class="fb-head"><h3>' + head + '</h3>' + ovr + whyBtn + '</div>' +
++          '<div class="fb-head"><h3>' + head + '</h3>' + ovr + whyBtn + noteBtn + '</div>' +
+           (part ? '<p class="mine">' + L.partial.diff + '</p><p class="exp sol">' + tr('Richtige Lösung:') + '</p>' : '') + ans +
+           (note ? '<p class="exp">' + esc(note) + '</p>' : '') +
+         '</div>' +
+@@ -448,12 +449,33 @@
+       var s2 = sh.el.querySelector('[data-act="say"]');
+       if (s2) s2.onclick = function () { G.sound.speak(full); };
+     };
++    var nt = foot.querySelector('[data-act="note"]'), noteId = L.cur.id;
++    nt.onclick = function () { noteSheet(noteId, nt); };
+     // keyboard users continue with Enter; on touch screens a focused button only shows a stray focus ring
+     if (!touchUI.matches) setTimeout(function () { nb.focus({ preventScroll: true }); }, 30);
+     if (S.state.settings.tts && S.state.settings.autoSpeak && full) G.sound.speak(full);
+   }
+ 
++  // the learner's own note on this exercise (saved with the progress, part of export / import)
++  function noteSheet(id, btn) {
++    var sh = G.ui.sheet(
++      '<div class="sheet-head"><h2>' + tr('Notiz') + '</h2><button class="icon-btn" data-close aria-label="' + tr('Schließen') + '">' + ICON_X + '</button></div>' +
++      fieldLabel('note-text', tr('Notiz')) +
++      '<textarea id="note-text" class="note-input" rows="5" autocomplete="off"' + (touchUI.matches ? '' : ' data-autofocus') + '></textarea>' +
++      '<div class="sheet-actions one"><button class="btn" data-act="note-save">' + tr('Speichern') + '</button></div>');
++    var ta = sh.el.querySelector('#note-text');
++    ta.value = S.note(id);
++    function save() {
++      S.setNote(id, ta.value);
++      if (btn) btn.classList.toggle('has', !!S.note(id));
++      sh.close();
++    }
++    sh.el.querySelector('[data-act="note-save"]').onclick = save;
++    ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); } });
++  }
++
+   var ICON_BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3.5 5.8C6.2 4.4 9.3 4.4 12 6v13.5c-2.7-1.6-5.8-1.6-8.5-.2zM20.5 5.8C17.8 4.4 14.7 4.4 12 6v13.5c2.7-1.6 5.8-1.6 8.5-.2z"/></svg>';
++  var ICON_NOTE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+   var ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>';
+ 
+   // short line for the result panel / detailed note for the explanation sheet
+--- js/store.js
++++ js/store.js
+@@ -23,6 +23,7 @@
+       tests: {},         // chapter -> best score %
+       words: {},         // vocabulary lemma -> times met in an answered exercise
+       items: {},         // itemId -> { c, w, box, due, last, k, kd }  (k/kd: memory review step and due time)
++      notes: {},         // itemId -> the learner's own note (text; no entry = no note)
+       review: { day: null, n: 0 },  // memory reviews done today (daily cap)
+       placed: false,     // placement test taken
+       mock: [],          // TestDaF mock tests: { d: day, s: score %, ms }, the last 20
+@@ -58,7 +59,7 @@
+       if (!Object.prototype.hasOwnProperty.call(saved, k)) continue;
+       var v = saved[k];
+       if (v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object') {
+-        if (k === 'days' || k === 'units' || k === 'items' || k === 'tests' || k === 'words' || k === 'review') base[k] = v;
++        if (k === 'days' || k === 'units' || k === 'items' || k === 'tests' || k === 'words' || k === 'review' || k === 'notes') base[k] = v;
+         else merge(base[k], v);
+       } else {
+         base[k] = v;
+@@ -70,6 +71,9 @@
+   // progress from before memory reviews: items answered correctly get their first review 3 days after
+   // they were last answered (the daily cap spreads a large backlog over several days)
+   function upgrade(st) {
++    // progress from before notes (or a damaged file): no notes, and only non-empty text kept
++    if (!st.notes || typeof st.notes !== 'object' || Array.isArray(st.notes)) st.notes = {};
++    for (var nid in st.notes) if (typeof st.notes[nid] !== 'string' || !st.notes[nid].trim()) delete st.notes[nid];
+     for (var id in st.items) {
+       var it = st.items[id];
+       if (it.k != null) continue;
+@@ -254,6 +258,14 @@
+       save(); emit();
+     },
+ 
++    // the learner's own note on an exercise ('' when there is none); empty text deletes it
++    note: function (id) { return Object.prototype.hasOwnProperty.call(state.notes, id) ? state.notes[id] : ''; },
++    setNote: function (id, text) {
++      text = String(text == null ? '' : text).trim();
++      if (text) state.notes[id] = text; else delete state.notes[id];
++      save(); emit();
++    },
++
+     markWords: function (ids) {
+       ids.forEach(function (id) { state.words[id] = (state.words[id] || 0) + 1; });
+       save();
+--- sw.js
++++ sw.js
+@@ -1,5 +1,5 @@
+ /* Offline cache, cache first: starts never wait for the network; a new CACHE version is fetched in the background */
+-var CACHE = 'umlaut-v55';
++var CACHE = 'umlaut-v56';
+ var ASSETS = [
+   './', 'index.html', 'css/app.css',
+   'js/data/dsl.js', 'js/data/b1.js', 'js/data/b2.js', 'js/data/b1x.js', 'js/data/b2x.js',
+--- tests.html
++++ tests.html
+@@ -503,6 +503,34 @@
+     row(errs.length ? 'fail' : 'pass', '答对的题按 3 / 10 / 30 / 90 天复习，答错回到错题，每天最多 20 道，旧进度自动升级（16 项）', errs.length || '', errs);
+   })();
+ 
++  (function () {
++    var saved = S.exportJSON(), errs = [];
++    function expect(name, cond) { if (!cond) errs.push(name); }
++    try {
++      S.reset();
++      expect('没有笔记时返回空字符串', S.note('t:n') === '');
++      S.setNote('t:n', '  Dativ nach mit  ');
++      expect('保存笔记（去掉首尾空白）', S.note('t:n') === 'Dativ nach mit');
++      var json = S.exportJSON();
++      expect('导出带笔记', JSON.parse(json).notes['t:n'] === 'Dativ nach mit');
++      S.reset();
++      expect('重置后没有笔记', S.note('t:n') === '');
++      S.importJSON(json);
++      expect('导入后笔记还在', S.note('t:n') === 'Dativ nach mit');
++      S.setNote('t:n', '   ');
++      expect('空文本删除笔记', S.note('t:n') === '' && !('t:n' in S.state.notes));
++      S.importJSON(JSON.stringify({ settings: {}, totals: { answered: 0, correct: 0, lessons: 0, ms: 0 }, items: {} }));
++      expect('旧进度（没有笔记）：notes 为空对象', S.state.notes && typeof S.state.notes === 'object' && !Object.keys(S.state.notes).length);
++      S.setNote('t:m', 'x');
++      expect('旧进度升级后可以写笔记', S.note('t:m') === 'x');
++      S.importJSON(JSON.stringify({ settings: {}, totals: { answered: 0, correct: 0, lessons: 0, ms: 0 }, notes: { a: 'ok', b: '', c: 3 } }));
++      expect('导入时丢掉空的和不是文本的笔记', S.note('a') === 'ok' && !('b' in S.state.notes) && !('c' in S.state.notes));
++      expect('笔记 id 不读原型属性', S.note('constructor') === '');
++    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
++    S.importJSON(saved);
++    row(errs.length ? 'fail' : 'pass', '题目笔记：保存、空文本删除、随导出 / 导入保留，旧进度自动升级（10 项）', errs.length || '', errs);
++  })();
++
+   section('补签');
+   (function () {
+     var saved = S.exportJSON(), errs = [], today = S.dayKey(), D = function (n) { return S.shiftDay(today, n); };

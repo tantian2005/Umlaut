@@ -1,0 +1,41 @@
+{
+ "score": {
+  "lint_and_tests": 1,
+  "items_added": 1,
+  "english": 1,
+  "a_level_brevity": 1,
+  "readme_counts": 1,
+  "cache_bumped": 1,
+  "scope_clean": 1
+ },
+ "total": 7,
+ "detail": {
+  "lint": true,
+  "tests": true,
+  "items": {
+   "ok": true,
+   "np": 1,
+   "nf": 1,
+   "gaps": 5,
+   "fWords": 7,
+   "pMean": 8.5,
+   "en": true,
+   "text": {
+    "p": [
+     "___ Juli mache ich Urlaub. Ich fahre ___ Österreich, aber ohne ___ Mann, er muss arbeiten. Zwei Wochen wohne ich ___ meiner Freundin in Wien. Für ___ Sohn habe ich schon ein Buch gekauft."
+    ],
+    "f": [
+     "Ich gehe heute Abend nach meiner Oma."
+    ]
+   }
+  },
+  "changed": [
+   "README.md",
+   "js/data/a1a2.js",
+   "sw.js"
+  ],
+  "testsTail": [
+   "[通过] sw.js 的离线缓存列表里的文件都存在（缺一个，安装离线缓存就会失败）"
+  ]
+ }
+}

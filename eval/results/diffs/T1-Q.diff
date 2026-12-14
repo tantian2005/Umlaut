@@ -1,0 +1,42 @@
+--- README.md
++++ README.md
+@@ -26,7 +26,7 @@
+ | 章节 | 主题 | 单元 | 练习 |
+ |---|---|---|---|
+ | A1 | 第一步（Erste Schritte） | 4 | 106 |
+-| A2 | 日常生活（Alltag） | 4 | 101 |
++| A2 | 日常生活（Alltag） | 4 | 103 |
+ | B1.1 | 巩固基础（Grundlagen festigen） | 8 | 291 |
+ | B1.2 | 扩展句子（Sätze erweitern） | 8 | 262 |
+ | B2.1 | 论证与推测（Argumentieren & vermuten） | 9 | 281 |
+@@ -34,7 +34,7 @@
+ | C1.1 | 学术语言（Wissenschaftssprache） | 5 | 245 |
+ | C1.2 | TestDaF 写作（TestDaF-Schreiben） | 5 | 242 |
+ 
+-- 51 个单元，1776 道练习，题型有：选择、填空、拖拽组句、配对、翻译、句子改写、找错改错、短文填空、听写。难度逐课提高：先选择和配对，再填空和组句，最后翻译和改写。第三课起每课 1 道组句题改成翻译，其余仍用词块。设置里可以开启「进阶模式」：第三课起所有组句题都改成翻译，听写也更多（第二课 1 道，之后每课 2 道）。
++- 51 个单元，1778 道练习，题型有：选择、填空、拖拽组句、配对、翻译、句子改写、找错改错、短文填空、听写。难度逐课提高：先选择和配对，再填空和组句，最后翻译和改写。第三课起每课 1 道组句题改成翻译，其余仍用词块。设置里可以开启「进阶模式」：第三课起所有组句题都改成翻译，听写也更多（第二课 1 道，之后每课 2 道）。
+ - 找错改错：句子里有一处语法错误，先点出错的词，再改对。短文填空：一段 5～8 句的短文，有多个空，每个空单独判对错，每个单元至少 2 篇。两种题都从单元第二课起出，每课最多 1 道。
+ - 句子改写（C1）：按要求改写原句，例如改成被动、名词化、分词定语、间接引语，或用指定的连接词。判分和翻译题一样接受合法的语序变化。
+ - 每章有一次章节测试（15 题，80% 及格）。学完 C1.1 后可以做 TestDaF 模拟测验：30 题限时 30 分钟，混合语法结构、连接词、找错改错、句子改写和短文填空，结束时按部分给出成绩、还不稳的部分和建议复习的单元，每次成绩都记下来看趋势。
+--- js/data/a1a2.js
++++ js/data/a1a2.js
+@@ -318,8 +318,10 @@ o 这是给你的。 | Das ist für dich. # für + 第四格：dich。 ~ für +
+ m Kurzform | zu dem=zum;zu der=zur;bei dem=beim;von dem=vom;an dem=am # 介词和 dem / der 常常缩写成一个词。 ~ A preposition and dem / der often merge into one word.
+ f Ich fahre mit [den] Fahrrad. | dem | 我骑自行车去。 | I'm going by bike. # mit 要第三格；Fahrrad 中性 → dem。 ~ mit takes the dative; Fahrrad is neuter → dem.
+ f Wir fliegen im Sommer [zu] Italien. | nach | 我们夏天飞去意大利。 | We're flying to Italy in the summer. # 去没有冠词的国家用 nach。 ~ Countries without an article take nach.
++f Mein Geburtstag ist [im] Freitag. | am | 我的生日在星期五。 | My birthday is on Friday. # 星期几用 am（= an dem）；im 用于月份和季节。 ~ Days of the week take am (= an dem); im is for months and seasons.
+ p ___{#Zeit} Samstag fahre ich mit ___{meine} Freundin ___{#Ort} Hamburg. Der Zug fährt ___{#Zeit} 8 Uhr ab. Wir bleiben ___{#Zeit} Sonntag. | Am / meiner / nach / um / bis | 星期六我和女朋友去汉堡。火车八点开。我们待到星期天。 | On Saturday I'm going to Hamburg with my girlfriend. The train leaves at 8 o'clock. We're staying until Sunday. # 星期用 am；mit + 第三格 meiner Freundin；去城市用 nach；钟点用 um；“到……为止”用 bis。 ~ Days take am; mit + dative meiner Freundin; towns take nach; clock times take um; 'until' is bis.
+ p Seit ___{ein} Monat wohne ich in Köln. Jeden Morgen fahre ich mit ___{das} Fahrrad zur Arbeit. Ich arbeite ___{#Ort} einer Bank. Nach der Arbeit gehe ich oft ___{#Ort} Hause. | einem / dem / bei / nach | 我在科隆住了一个月了。每天早上我骑自行车去上班。我在一家银行工作。下班后我常常回家。 | I've been living in Cologne for a month. Every morning I cycle to work. I work at a bank. After work I often go home. # seit 和 mit 都要第三格：einem Monat, dem Fahrrad；在公司工作用 bei；回家：nach Hause。 ~ seit and mit both take the dative: einem Monat, dem Fahrrad; working at a company is bei; going home: nach Hause.
++p ___{#Zeit} Juli fahre ich ___{#Ort} meiner Oma. Sie wohnt ___{#Zeit} zehn Jahren in Bremen. Ich fahre ohne ___{mein} Bruder, er muss arbeiten. ___{#Zeit} Sonntag komme ich zurück. | Im / zu / seit / meinen / Am | 七月我去奶奶家。她在不来梅住了十年了。我不带弟弟去，他得上班。星期天我回来。 | In July I'm going to my grandma's. She has been living in Bremen for ten years. I'm going without my brother, he has to work. I'm coming back on Sunday. # 月份用 im；去某人那里用 zu；从过去到现在用 seit；ohne + 第四格 meinen Bruder；星期几用 am。 ~ Months take im; going to a person is zu; from the past until now is seit; ohne + accusative meinen Bruder; days of the week take am.
+ `);
+ 
+   unit({
+--- sw.js
++++ sw.js
+@@ -1,5 +1,5 @@
+ /* Offline cache, cache first: starts never wait for the network; a new CACHE version is fetched in the background */
+-var CACHE = 'umlaut-v55';
++var CACHE = 'umlaut-v56';
+ var ASSETS = [
+   './', 'index.html', 'css/app.css',
+   'js/data/dsl.js', 'js/data/b1.js', 'js/data/b2.js', 'js/data/b1x.js', 'js/data/b2x.js',

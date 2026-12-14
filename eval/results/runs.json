@@ -1,0 +1,164 @@
+[
+ {
+  "rid": "r9648a7",
+  "rep": 1,
+  "task": "t1",
+  "cond": "A",
+  "dir": "/tmp/abl/runs/r9648a7",
+  "port": 8801,
+  "base": "8e519d3e379c2a9539e5f46df4fc142560aa0211"
+ },
+ {
+  "rid": "r164963",
+  "rep": 1,
+  "task": "t1",
+  "cond": "B",
+  "dir": "/tmp/abl/runs/r164963",
+  "port": 8802,
+  "base": "421928e54c441f2787b972043df2a2f4b40bac35"
+ },
+ {
+  "rid": "r468422",
+  "rep": 1,
+  "task": "t1",
+  "cond": "C",
+  "dir": "/tmp/abl/runs/r468422",
+  "port": 8803,
+  "base": "896642e9fb756f966cb583ca1e311a989a3f5dac"
+ },
+ {
+  "rid": "r06df93",
+  "rep": 1,
+  "task": "t2",
+  "cond": "A",
+  "dir": "/tmp/abl/runs/r06df93",
+  "port": 8804,
+  "base": "8e519d3e379c2a9539e5f46df4fc142560aa0211"
+ },
+ {
+  "rid": "ra59458",
+  "rep": 1,
+  "task": "t2",
+  "cond": "B",
+  "dir": "/tmp/abl/runs/ra59458",
+  "port": 8805,
+  "base": "3070548aeed99d553355ffaff8190a42b2d4d616"
+ },
+ {
+  "rid": "rd77163",
+  "rep": 1,
+  "task": "t2",
+  "cond": "C",
+  "dir": "/tmp/abl/runs/rd77163",
+  "port": 8806,
+  "base": "065043e8b06f747e378e20b5403a12ea644feb8f"
+ },
+ {
+  "rid": "r942d6e",
+  "rep": 2,
+  "task": "t1",
+  "cond": "A",
+  "dir": "/tmp/abl/runs/r942d6e",
+  "port": 8807,
+  "base": "4ff488e652baf2605dc500462804996eabf2f1bc"
+ },
+ {
+  "rid": "re33acb",
+  "rep": 2,
+  "task": "t1",
+  "cond": "B",
+  "dir": "/tmp/abl/runs/re33acb",
+  "port": 8808,
+  "base": "3b2df6b9764d4a37815003afa8f2fe11bbb1665b"
+ },
+ {
+  "rid": "r284327",
+  "rep": 2,
+  "task": "t1",
+  "cond": "C",
+  "dir": "/tmp/abl/runs/r284327",
+  "port": 8809,
+  "base": "07aaa8b537154f534105c836e50aaad75efb0956"
+ },
+ {
+  "rid": "rbc9b9e",
+  "rep": 2,
+  "task": "t2",
+  "cond": "A",
+  "dir": "/tmp/abl/runs/rbc9b9e",
+  "port": 8810,
+  "base": "de378d65735cd35cc936200bb17d396800bdef0a"
+ },
+ {
+  "rid": "rd6ea24",
+  "rep": 2,
+  "task": "t2",
+  "cond": "B",
+  "dir": "/tmp/abl/runs/rd6ea24",
+  "port": 8811,
+  "base": "168464d587b1c4b25c317399dfaef9ab2cda1a04"
+ },
+ {
+  "rid": "r37e6eb",
+  "rep": 2,
+  "task": "t2",
+  "cond": "C",
+  "dir": "/tmp/abl/runs/r37e6eb",
+  "port": 8812,
+  "base": "07aaa8b537154f534105c836e50aaad75efb0956"
+ },
+ {
+  "rid": "r81cb77",
+  "rep": 3,
+  "task": "t1",
+  "cond": "A",
+  "dir": "/tmp/abl/runs/r81cb77",
+  "port": 8813,
+  "base": "de378d65735cd35cc936200bb17d396800bdef0a"
+ },
+ {
+  "rid": "r38d87a",
+  "rep": 3,
+  "task": "t1",
+  "cond": "B",
+  "dir": "/tmp/abl/runs/r38d87a",
+  "port": 8814,
+  "base": "e43fa2f962b4bd475b2596c8eaf06b87990d90c7"
+ },
+ {
+  "rid": "r832fd4",
+  "rep": 3,
+  "task": "t1",
+  "cond": "C",
+  "dir": "/tmp/abl/runs/r832fd4",
+  "port": 8815,
+  "base": "10529bd76c192c81fc1a075e41864693aad26258"
+ },
+ {
+  "rid": "r637153",
+  "rep": 3,
+  "task": "t2",
+  "cond": "A",
+  "dir": "/tmp/abl/runs/r637153",
+  "port": 8816,
+  "base": "7638a91483dc15f16293eed02d75688403ba24c4"
+ },
+ {
+  "rid": "r905d69",
+  "rep": 3,
+  "task": "t2",
+  "cond": "B",
+  "dir": "/tmp/abl/runs/r905d69",
+  "port": 8817,
+  "base": "465d37a877ac455ee8e654711e9d2403ee90e6ee"
+ },
+ {
+  "rid": "r666032",
+  "rep": 3,
+  "task": "t2",
+  "cond": "C",
+  "dir": "/tmp/abl/runs/r666032",
+  "port": 8818,
+  "base": "a0331593cbe9fe9abcd12bb4cd8e416bdec84628"
+ }
+]

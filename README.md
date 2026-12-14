@@ -27,12 +27,12 @@
 |---|---|---|---|
 | A1 | 第一步（Erste Schritte） | 4 | 106 |
 | A2 | 日常生活（Alltag） | 4 | 101 |
-| B1.1 | 巩固基础（Grundlagen festigen） | 8 | 262 |
-| B1.2 | 扩展句子（Sätze erweitern） | 8 | 254 |
-| B2.1 | 论证与推测（Argumentieren & vermuten） | 9 | 272 |
-| B2.2 | 书面语（Schriftsprache） | 8 | 239 |
-| C1.1 | 学术语言（Wissenschaftssprache） | 5 | 240 |
-| C1.2 | TestDaF 写作（TestDaF-Schreiben） | 5 | 237 |
+| B1.1 | 巩固基础（Grundlagen festigen） | 8 | 291 |
+| B1.2 | 扩展句子（Sätze erweitern） | 8 | 262 |
+| B2.1 | 论证与推测（Argumentieren & vermuten） | 9 | 281 |
+| B2.2 | 书面语（Schriftsprache） | 8 | 248 |
+| C1.1 | 学术语言（Wissenschaftssprache） | 5 | 245 |
+| C1.2 | TestDaF 写作（TestDaF-Schreiben） | 5 | 242 |
 
 - 51 个单元，1776 道练习，题型有：选择、填空、拖拽组句、配对、翻译、句子改写、找错改错、短文填空、听写。难度逐课提高：先选择和配对，再填空和组句，最后翻译和改写。第三课起每课 1 道组句题改成翻译，其余仍用词块。设置里可以开启「进阶模式」：第三课起所有组句题都改成翻译，听写也更多（第二课 1 道，之后每课 2 道）。
 - 找错改错：句子里有一处语法错误，先点出错的词，再改对。短文填空：一段 5～8 句的短文，有多个空，每个空单独判对错，每个单元至少 2 篇。两种题都从单元第二课起出，每课最多 1 道。
@@ -77,7 +77,9 @@ js/errors.js             把答错的题归到错误类型
 js/app.js                路由和各个页面
 sw.js                    离线缓存：缓存优先，启动不等网络，新版本在后台下载（每次发布都要提高 CACHE 版本号）
 tests.html               测试页：数据检查、离线缓存列表、翻译判分用例、全部题目自动作答
-tools/run-tests.js       在无头浏览器里跑 tests.html（GitHub Actions 用，本地也能用）
+tools/run-tests.js       在无头浏览器里跑 tests.html，再查几条运行时规则和 README 里的数字（GitHub Actions 用，本地也能用）
+tools/lint.js            静态检查：滚动锁、输入框 label、CSS 分段顺序、数据格式、CACHE 等（无依赖）
+eval/                    说明文字的消融评估（AGENTS.md 为什么这么短）
 CHECKLIST.md             真机验收清单
 ROADMAP.md               后续计划
 ```

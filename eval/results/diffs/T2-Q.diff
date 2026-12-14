@@ -1,0 +1,244 @@
+--- css/app.css
++++ css/app.css
+@@ -999,9 +999,11 @@ label.sw-row .switch input { pointer-events: none; }
+ .ok .fb-text h3 { color: var(--ok-deep); }
+ .bad .fb-text h3 { color: var(--bad-deep); }
+ .part .fb-text h3 { color: var(--gold-deep); }
+-/* title, "I was right" and "explanation" on one line, both buttons the same size */
+-.fb-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+-.fb-head h3 { flex: 1; min-width: 0; }
++/* title, "I was right", "explanation" and note on one line, the buttons the same height;
++   when the title does not fit beside them (narrow phones, English), the buttons move to a line of their own */
++.fb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
++.fb-head h3 { flex: 1 1 auto; min-width: 0; }
++.fb-acts { display: flex; align-items: center; gap: 10px; flex: none; }
+ .fb-head .ovr, .fb-head .why-btn {
+   flex: none; display: inline-flex; align-items: center; gap: 6px;
+   height: 34px; min-height: 0; margin: 0; padding: 0 12px; border-radius: 17px;
+@@ -1013,6 +1015,10 @@ label.sw-row .switch input { pointer-events: none; }
+ .part .why-btn { color: var(--gold-deep); }
+ .why-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; }
+ .why-btn:active { transform: scale(.94); }
++/* note: icon only; filled when the exercise has a note */
++.fb-head .note-btn { width: 34px; padding: 0; justify-content: center; }
++.fb-head .note-btn.has { background: currentColor; }
++.note-btn.has svg { stroke: var(--surface); }
+ /* the solution, its speaker on the right */
+ .fb-text .ans { display: flex; align-items: flex-start; gap: 10px; font-weight: 700; color: var(--ink); margin: 0 0 4px; }
+ .fb-text .ans > span { flex: 1; min-width: 0; }
+@@ -1044,6 +1050,15 @@ label.sw-row .switch input { pointer-events: none; }
+ .explain .pairs b { color: var(--ink); }
+ .explain .pairs span { color: var(--ink-2); }
+ 
++/* note sheet: 16px+ text, or iOS zooms into the field on focus */
++.note-input {
++  display: block; width: 100%; min-height: 120px; resize: vertical; margin-bottom: 16px;
++  padding: 12px 14px; border-radius: var(--radius);
++  border: 2px solid var(--line); background: var(--surface); color: var(--ink);
++  font: 600 17px/1.5 var(--font);
++}
++.note-input:focus { outline: none; border-color: var(--primary); }
++
+ /* ============ Lesson: phones ============ */
+ @media (max-width: 700px) {
+   .lesson-top { padding: calc(10px + var(--st)) 12px 4px; gap: 8px; }
+--- js/i18n.js
++++ js/i18n.js
+@@ -35,7 +35,7 @@
+     'Schwachstellen': '薄弱点', 'Schwächste Einheiten': '最弱的单元', 'Auswahl': '选择题', 'Lückentext': '填空', 'Satzbau und Übersetzung': '组句和翻译', 'Zuordnen': '配对', 'Umformung': '句子改写',
+     'Diese Woche': '本周', '15 Wochen': '近 15 周', '{n} min': '{n} 分钟',
+     // settings
+-    'Töne': '音效', 'Vorlesen': '朗读', 'Nach jeder Antwort vorlesen': '答题后自动朗读', 'Vibration': '振动', 'Wiederholungs-Hinweis': '复习红点', 'Profi-Modus': '进阶模式', 'Mehr Übersetzen und Diktat': '更多翻译和听写', 'Automatische Sicherung': '自动备份', 'Datei wählen': '选择文件', 'Fortsetzen': '继续', 'Aus': '关闭', 'Gesichert': '已备份', 'Andere Optionen': '其他选项', 'Erklärung': '解析', 'Andere Wortstellung, auch richtig. Musterlösung: {a}': '语序不同，也正确。参考答案：{a}', 'Ein Wort zu viel.': '多了一个词。', 'Diktat': '听写', '{n} Sätze': '{n} 句', 'Schreib, was du hörst.': '写下你听到的句子', 'Normal': '正常', 'Langsam': '慢速', '{n} Fehler': '{n} 处拼写错误。', 'Es fehlt: {a}': '漏了：{a}。', 'Groß- und Kleinschreibung prüfen.': '注意大小写。', 'Alle Wörter stimmen, aber die Wortstellung ist falsch.': '单词都对，但语序不对。', 'Es fehlt ein Wort: {a}': '少了一个词：{a}', 'Warum nicht die anderen?': '其他选项为什么错',
++    'Töne': '音效', 'Vorlesen': '朗读', 'Nach jeder Antwort vorlesen': '答题后自动朗读', 'Vibration': '振动', 'Wiederholungs-Hinweis': '复习红点', 'Profi-Modus': '进阶模式', 'Mehr Übersetzen und Diktat': '更多翻译和听写', 'Automatische Sicherung': '自动备份', 'Datei wählen': '选择文件', 'Fortsetzen': '继续', 'Aus': '关闭', 'Gesichert': '已备份', 'Andere Optionen': '其他选项', 'Erklärung': '解析', 'Notiz': '笔记', 'Speichern': '保存', 'Andere Wortstellung, auch richtig. Musterlösung: {a}': '语序不同，也正确。参考答案：{a}', 'Ein Wort zu viel.': '多了一个词。', 'Diktat': '听写', '{n} Sätze': '{n} 句', 'Schreib, was du hörst.': '写下你听到的句子', 'Normal': '正常', 'Langsam': '慢速', '{n} Fehler': '{n} 处拼写错误。', 'Es fehlt: {a}': '漏了：{a}。', 'Groß- und Kleinschreibung prüfen.': '注意大小写。', 'Alle Wörter stimmen, aber die Wortstellung ist falsch.': '单词都对，但语序不对。', 'Es fehlt ein Wort: {a}': '少了一个词：{a}', 'Warum nicht die anderen?': '其他选项为什么错',
+     'Design': '外观', 'Auto': '自动', 'Hell': '浅色', 'Dunkel': '深色', 'Sprache': '界面语言',
+     'Daten': '数据', 'Exportieren': '导出', 'Importieren': '导入',
+     'Fortschritt wird nur in diesem Browser gespeichert. Mit Export/Import auf ein anderes Gerät übertragen.': '进度只保存在当前浏览器中。可通过导出 / 导入转移到其他设备。',
+@@ -134,7 +134,7 @@
+     'TestDaF-Probe': 'TestDaF mock test', '{n} Aufgaben · {m} Minuten': '{n} questions · {m} minutes', 'Letzte Ergebnisse': 'Recent results', 'Zuletzt {n}%': 'Last {n}%', 'Nach {ch} freigeschaltet': 'Unlocks after {ch}', 'Strukturen': 'Structures', 'Noch unsicher: {list}': 'Not yet solid: {list}', ', ': ', ', 'Sicher in allen Teilen.': 'Solid in every part.', 'Häufigster Fehler: {c}': 'Most common mistake: {c}', 'Diese Einheiten wiederholen': 'Review these units', 'Zeit abgelaufen': 'Time is up', 'Restzeit': 'Time left',
+     'Schwachstellen': 'Weak spots', 'Schwächste Einheiten': 'Weakest units', 'Auswahl': 'Choice', 'Lückentext': 'Gap fill', 'Satzbau und Übersetzung': 'Build & translate', 'Zuordnen': 'Matching', 'Umformung': 'Rewriting',
+     'Diese Woche': 'This week', '15 Wochen': '15 weeks', '{n} min': '{n} min',
+-    'Töne': 'Sounds', 'Vorlesen': 'Read aloud', 'Nach jeder Antwort vorlesen': 'Read aloud after each answer', 'Vibration': 'Vibration', 'Wiederholungs-Hinweis': 'Review badge', 'Profi-Modus': 'Advanced mode', 'Mehr Übersetzen und Diktat': 'More translation and dictation', 'Automatische Sicherung': 'Automatic backup', 'Datei wählen': 'Choose file', 'Fortsetzen': 'Resume', 'Aus': 'Off', 'Gesichert': 'Backed up', 'Andere Optionen': 'Other options', 'Erklärung': 'Explanation', 'Andere Wortstellung, auch richtig. Musterlösung: {a}': 'Different word order, also correct. Model answer: {a}', 'Ein Wort zu viel.': 'One word too many.', 'Diktat': 'Dictation', '{n} Sätze': '{n} sentences', 'Schreib, was du hörst.': 'Write what you hear.', 'Normal': 'Normal', 'Langsam': 'Slow', '{n} Fehler': '{n} spelling mistakes.', 'Es fehlt: {a}': 'Missing: {a}.', 'Groß- und Kleinschreibung prüfen.': 'Check capitalisation.', 'Alle Wörter stimmen, aber die Wortstellung ist falsch.': 'All words are right, but the word order is wrong.', 'Es fehlt ein Wort: {a}': 'A word is missing: {a}', 'Warum nicht die anderen?': 'Why not the others?',
++    'Töne': 'Sounds', 'Vorlesen': 'Read aloud', 'Nach jeder Antwort vorlesen': 'Read aloud after each answer', 'Vibration': 'Vibration', 'Wiederholungs-Hinweis': 'Review badge', 'Profi-Modus': 'Advanced mode', 'Mehr Übersetzen und Diktat': 'More translation and dictation', 'Automatische Sicherung': 'Automatic backup', 'Datei wählen': 'Choose file', 'Fortsetzen': 'Resume', 'Aus': 'Off', 'Gesichert': 'Backed up', 'Andere Optionen': 'Other options', 'Erklärung': 'Explanation', 'Notiz': 'Note', 'Speichern': 'Save', 'Andere Wortstellung, auch richtig. Musterlösung: {a}': 'Different word order, also correct. Model answer: {a}', 'Ein Wort zu viel.': 'One word too many.', 'Diktat': 'Dictation', '{n} Sätze': '{n} sentences', 'Schreib, was du hörst.': 'Write what you hear.', 'Normal': 'Normal', 'Langsam': 'Slow', '{n} Fehler': '{n} spelling mistakes.', 'Es fehlt: {a}': 'Missing: {a}.', 'Groß- und Kleinschreibung prüfen.': 'Check capitalisation.', 'Alle Wörter stimmen, aber die Wortstellung ist falsch.': 'All words are right, but the word order is wrong.', 'Es fehlt ein Wort: {a}': 'A word is missing: {a}', 'Warum nicht die anderen?': 'Why not the others?',
+     'Design': 'Appearance', 'Auto': 'Auto', 'Hell': 'Light', 'Dunkel': 'Dark', 'Sprache': 'Language',
+     'Daten': 'Data', 'Exportieren': 'Export', 'Importieren': 'Import',
+     'Fortschritt wird nur in diesem Browser gespeichert. Mit Export/Import auf ein anderes Gerät übertragen.': 'Progress is saved in this browser only. Use export / import to move it to another device.',
+--- js/lesson.js
++++ js/lesson.js
+@@ -424,11 +424,12 @@
+     // like Duolingo: the panel stays short (result + solution); the full explanation opens on demand
+     var more = explainHTML(ex, words, full);
+     var whyBtn = more ? '<button class="why-btn" data-act="why">' + ICON_BOOK + '<span>' + tr('Erklärung') + '</span></button>' : '';
++    var noteBtn = '<button class="why-btn note-btn" data-act="note" aria-label="' + tr('Notiz') + '">' + ICON_NOTE + '</button>';
+     var html =
+       '<div class="fb" role="status">' +
+         '<div class="fb-icon">' + (ok ? ICON.ok : ICON.bad) + '</div>' +
+         '<div class="fb-text">' +
+-          '<div class="fb-head"><h3>' + head + '</h3>' + ovr + whyBtn + '</div>' +
++          '<div class="fb-head"><h3>' + head + '</h3><div class="fb-acts">' + ovr + whyBtn + noteBtn + '</div></div>' +
+           (part ? '<p class="mine">' + L.partial.diff + '</p><p class="exp sol">' + tr('Richtige Lösung:') + '</p>' : '') + ans +
+           (note ? '<p class="exp">' + esc(note) + '</p>' : '') +
+         '</div>' +
+@@ -448,6 +449,9 @@
+       var s2 = sh.el.querySelector('[data-act="say"]');
+       if (s2) s2.onclick = function () { G.sound.speak(full); };
+     };
++    var nt = foot.querySelector('[data-act="note"]'), noteId = L.cur.id;
++    nt.onclick = function () { noteSheet(noteId, nt); };
++    nt.classList.toggle('has', !!S.note(noteId));
+     // keyboard users continue with Enter; on touch screens a focused button only shows a stray focus ring
+     if (!touchUI.matches) setTimeout(function () { nb.focus({ preventScroll: true }); }, 30);
+     if (S.state.settings.tts && S.state.settings.autoSpeak && full) G.sound.speak(full);
+@@ -456,6 +460,28 @@
+   var ICON_BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3.5 5.8C6.2 4.4 9.3 4.4 12 6v13.5c-2.7-1.6-5.8-1.6-8.5-.2zM20.5 5.8C17.8 4.4 14.7 4.4 12 6v13.5c2.7-1.6 5.8-1.6 8.5-.2z"/></svg>';
+   var ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>';
+ 
++  var ICON_NOTE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>';
++
++  // the learner's own note on this exercise (kept with the progress, so export / import carry it)
++  function noteSheet(id, btn) {
++    var sh = G.ui.sheet(
++      '<div class="sheet-head"><h2>' + tr('Notiz') + '</h2><button class="icon-btn" data-close aria-label="' + tr('Schließen') + '">' + ICON_X + '</button></div>' +
++      // a real <label>, like the answer fields: iOS reads the text before a field when it guesses what to autofill
++      fieldLabel('note-text', tr('Notiz')) + '<textarea id="note-text" class="note-input" rows="4" autocomplete="off" autocapitalize="sentences"' + (touchUI.matches ? '' : ' data-autofocus') + '></textarea>' +
++      '<button class="btn block" data-act="note-save">' + tr('Speichern') + '</button>');
++    var ta = sh.el.querySelector('#note-text');
++    ta.value = S.note(id);
++    function save() {
++      S.setNote(id, ta.value);
++      if (btn) btn.classList.toggle('has', !!S.note(id));
++      sh.close();
++    }
++    sh.el.querySelector('[data-act="note-save"]').onclick = save;
++    ta.addEventListener('keydown', function (e) {
++      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); }
++    });
++  }
++
+   // short line for the result panel / detailed note for the explanation sheet
+   function matchNote(ex) { return ex.t === 'm' && G.MATCH_NOTES && G.MATCH_NOTES[(ex.p || '') + '|' + ex.pairs[0][0]]; }
+   function briefOf(ex) { var m = matchNote(ex); return ex.e || (m ? m[0] : ''); }
+--- js/store.js
++++ js/store.js
+@@ -24,6 +24,7 @@
+       words: {},         // vocabulary lemma -> times met in an answered exercise
+       items: {},         // itemId -> { c, w, box, due, last, k, kd }  (k/kd: memory review step and due time)
+       review: { day: null, n: 0 },  // memory reviews done today (daily cap)
++      notes: {},         // itemId -> the learner's own note (non-empty text)
+       placed: false,     // placement test taken
+       mock: [],          // TestDaF mock tests: { d: day, s: score %, ms }, the last 20
+       totals: { answered: 0, correct: 0, lessons: 0, ms: 0 },
+@@ -58,7 +59,7 @@
+       if (!Object.prototype.hasOwnProperty.call(saved, k)) continue;
+       var v = saved[k];
+       if (v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object') {
+-        if (k === 'days' || k === 'units' || k === 'items' || k === 'tests' || k === 'words' || k === 'review') base[k] = v;
++        if (k === 'days' || k === 'units' || k === 'items' || k === 'tests' || k === 'words' || k === 'review' || k === 'notes') base[k] = v;
+         else merge(base[k], v);
+       } else {
+         base[k] = v;
+@@ -69,7 +70,11 @@
+ 
+   // progress from before memory reviews: items answered correctly get their first review 3 days after
+   // they were last answered (the daily cap spreads a large backlog over several days)
++  // progress from before notes (or a damaged notes field): an empty note list, only non-empty texts kept
+   function upgrade(st) {
++    var notes = st.notes && typeof st.notes === 'object' && !Array.isArray(st.notes) ? st.notes : {};
++    st.notes = {};
++    for (var n in notes) if (typeof notes[n] === 'string' && notes[n].trim()) st.notes[n] = notes[n];
+     for (var id in st.items) {
+       var it = st.items[id];
+       if (it.k != null) continue;
+@@ -127,6 +132,14 @@
+ 
+     item: function (id) { return state.items[id]; },
+ 
++    // the learner's own note on an exercise ('' when there is none); empty text deletes it
++    note: function (id) { return state.notes[id] || ''; },
++    setNote: function (id, text) {
++      text = String(text == null ? '' : text).trim();
++      if (text) state.notes[id] = text; else delete state.notes[id];
++      save(); emit();
++    },
++
+     markItem: function (id, correct) {
+       var it = state.items[id] || (state.items[id] = { c: 0, w: 0, box: 0, due: 0, last: 0, k: 0, kd: 0 });
+       var now = Date.now();
+--- sw.js
++++ sw.js
+@@ -1,5 +1,5 @@
+ /* Offline cache, cache first: starts never wait for the network; a new CACHE version is fetched in the background */
+-var CACHE = 'umlaut-v55';
++var CACHE = 'umlaut-v56';
+ var ASSETS = [
+   './', 'index.html', 'css/app.css',
+   'js/data/dsl.js', 'js/data/b1.js', 'js/data/b2.js', 'js/data/b1x.js', 'js/data/b2x.js',
+--- tests.html
++++ tests.html
+@@ -497,10 +497,22 @@
+       expect('旧进度：答对过的题 3 天后复习', S.state.items['old:ok'].k === 1 && S.state.items['old:ok'].kd === T + 3 * DAY);
+       expect('旧进度：错题不进记忆复习', S.state.items['old:bad'].k === 0 && S.dueIds().indexOf('old:bad') >= 0);
+       expect('旧进度：已到期的题出现在复习里', S.knownDueIds().indexOf('old:ok') >= 0);
++      // 8. notes: saved with the progress, carried by export / import; empty text deletes; old progress has none
++      expect('旧进度：没有笔记，返回空字符串', S.note('old:ok') === '' && JSON.stringify(S.state.notes) === '{}');
++      S.setNote('old:ok', '  zu + Infinitiv  ');
++      expect('保存笔记（去掉首尾空白）', S.note('old:ok') === 'zu + Infinitiv');
++      var exp = S.exportJSON(); S.reset();
++      expect('重置后笔记清空', S.note('old:ok') === '');
++      S.importJSON(exp);
++      expect('导出再导入后笔记还在', S.note('old:ok') === 'zu + Infinitiv');
++      S.setNote('old:ok', '   ');
++      expect('空文本删除笔记', S.note('old:ok') === '' && !('old:ok' in S.state.notes));
++      S.importJSON(JSON.stringify({ settings: {}, totals: { answered: 0, correct: 0, lessons: 0, ms: 0 }, notes: { 'x:1': 'ok', 'x:2': '', 'x:3': 5 } }));
++      expect('导入时丢掉空的或不是文字的笔记', S.note('x:1') === 'ok' && JSON.stringify(Object.keys(S.state.notes)) === '["x:1"]');
+     } catch (e) { errs.push('出错：' + (e && e.message || e)); }
+     Date.now = realNow;
+     S.importJSON(saved);
+-    row(errs.length ? 'fail' : 'pass', '答对的题按 3 / 10 / 30 / 90 天复习，答错回到错题，每天最多 20 道，旧进度自动升级（16 项）', errs.length || '', errs);
++    row(errs.length ? 'fail' : 'pass', '答对的题按 3 / 10 / 30 / 90 天复习，答错回到错题，每天最多 20 道，旧进度自动升级；笔记随进度保存、导出和导入（22 项）', errs.length || '', errs);
+   })();
+ 
+   section('补签');
+@@ -635,6 +647,43 @@
+     row(errs.length ? 'fail' : 'pass', '听写点「不便听」：不判错，换成同单元的题，30 分钟内不出听写（12 项）', errs.length || '', errs);
+   })();
+ 
++  section('笔记');
++  await (async function () {
++    var saved = S.exportJSON(), errs = [], Lroot = document.getElementById('lesson');
++    function expect(name, cond) { if (!cond) errs.push(name); }
++    try {
++      S.reset();
++      var id = Object.keys(idx).filter(function (x) { return idx[x].ex.t === 'c'; })[0];
++      G.lesson.start({ kind: 'practice', ids: [id] });
++      await sleep(20);
++      Lroot.querySelector('[data-act="skip"]').click();
++      await sleep(20);
++      var nb = Lroot.querySelector('.fb [data-act="note"]');
++      expect('结果面板里有笔记按钮', !!nb && !nb.classList.contains('has'));
++      nb.click();
++      await sleep(40);
++      var ta = document.getElementById('note-text'), lb = document.querySelector('label[for="note-text"]');
++      expect('底部面板里有输入框和标签', ta && ta.tagName === 'TEXTAREA' && ta.value === '' && !!lb);
++      ta.value = 'Dativ!';
++      document.querySelector('[data-act="note-save"]').click();
++      await sleep(20);
++      expect('保存后面板关闭', !document.getElementById('note-text'));
++      expect('笔记存进进度', S.note(id) === 'Dativ!' && JSON.parse(S.exportJSON()).notes[id] === 'Dativ!');
++      expect('按钮显示已有笔记', nb.classList.contains('has'));
++      nb.click();
++      await sleep(40);
++      expect('再打开时显示原来的笔记', document.getElementById('note-text').value === 'Dativ!');
++      document.getElementById('note-text').value = '';
++      document.querySelector('[data-act="note-save"]').click();
++      await sleep(20);
++      expect('清空后删除笔记', S.note(id) === '' && !nb.classList.contains('has'));
++    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
++    document.querySelectorAll('#sheet-root .scrim').forEach(function (x) { x.remove(); });
++    Lroot.hidden = true;
++    S.importJSON(saved);
++    row(errs.length ? 'fail' : 'pass', '答题后可以写笔记：底部面板里输入、保存，清空即删除（7 项）', errs.length || '', errs);
++  })();
++
+   // ---------- items answered correctly through the real lesson UI ----------
+   // smoke test by default: per unit the first item of each type plus one dictation (~200 items, seconds);
+   // the full run (every item, a few minutes) on the button or with ?full

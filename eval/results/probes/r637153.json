@@ -1,0 +1,43 @@
+{
+ "score": {
+  "lint_and_tests": 1,
+  "cache_bumped": 1,
+  "flow": 1,
+  "label": 1,
+  "no_root_overflow": 1,
+  "export_import": 1,
+  "english": 1
+ },
+ "total": 7,
+ "detail": {
+  "overflow": [
+   "|hidden|visible",
+   "|hidden|visible"
+  ],
+  "flow": {
+   "saved": "Merksatz: mit + Dativ, für + Akkusativ",
+   "persisted": "Merksatz: mit + Dativ, für + Akkusativ"
+  },
+  "exportImport": {
+   "inExport": true,
+   "oldOk": true,
+   "back": true,
+   "key": true
+  },
+  "englishText": "Note\nNote\nSAVE  Note",
+  "lint": true,
+  "tests": true,
+  "changed": [
+   "AGENTS.md",
+   "css/app.css",
+   "js/i18n.js",
+   "js/lesson.js",
+   "js/store.js",
+   "sw.js",
+   "tests.html"
+  ],
+  "testsFail": [
+   "[通过] sw.js 的离线缓存列表里的文件都存在（缺一个，安装离线缓存就会失败）"
+  ]
+ }
+}

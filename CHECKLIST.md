@@ -1,6 +1,6 @@
 # 真机验收清单
 
-每次发布后，在 iPhone 和 iPad 上各过一遍。GitHub Pages 更新后等一两分钟，在联网状态下把 App 从后台完全划掉再打开，就会拿到新文件（Service Worker 是联网优先）。
+每次发布后，在 iPhone 和 iPad 上各过一遍。GitHub Pages 更新后等一两分钟，联网打开 App：新版本在后台下载好后，刚打开且不在练习中时会自动刷新一次，否则提示下次打开生效（Service Worker 是缓存优先）。
 
 发现问题时，截图并记下是哪一项。
 

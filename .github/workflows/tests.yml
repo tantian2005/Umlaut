@@ -20,7 +20,7 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           base=origin/${{ github.base_ref }}
-          changed=$(git diff --name-only "$base"...HEAD -- . ':!*.md' ':!.github' ':!tools' ':!tests.html')
+          changed=$(git diff --name-only "$base"...HEAD -- . ':!*.md' ':!.github' ':!tools' ':!tests.html' ':!eval')
           if [ -z "$changed" ]; then echo "Only docs/tests changed; no CACHE bump needed."; exit 0; fi
           old=$(git show "$base":sw.js | grep -o "umlaut-v[0-9]*" | head -1)
           new=$(grep -o "umlaut-v[0-9]*" sw.js | head -1)
@@ -34,6 +34,10 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
+
+      # Rules that used to be prose in AGENTS.md (scroll locking, input labels, data formats, CSS order …)
+      - name: Lint
+        run: node tools/lint.js ${{ github.event_name == 'pull_request' && format('--base origin/{0}', github.base_ref) || '--base HEAD~1' }}
 
       - name: Install Playwright
         run: |
