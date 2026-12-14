@@ -445,6 +445,29 @@ section.chapter { scroll-margin-top: calc(var(--tb, 0px) + 8px); }
 .pring.a1 .fill, .pring.a2 .fill { stroke: var(--a); }
 .pring.b2 .fill { stroke: var(--b2); }
 .pring.c1 .fill { stroke: var(--c1); }
+/* after the placement test: passed units turn gold one by one (glowPath in app.js) */
+.node.pre { transition: none; }
+.node.lit { animation: litpop .6s cubic-bezier(.3, 1.6, .5, 1); }
+.node.lit svg { animation: crownin .55s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes litpop { 0% { transform: scale(.72); filter: brightness(1.25); } 55% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes crownin { from { transform: translateY(-16px) scale(.3) rotate(-24deg); opacity: 0; } }
+.glow-burst {
+  position: absolute; top: 35px; left: 50%; width: 76px; height: 76px; margin: -38px 0 0 -38px;
+  border-radius: 50%; border: 4px solid var(--gold); box-shadow: 0 0 22px var(--gold);
+  pointer-events: none; animation: glowring .8s ease-out forwards;
+}
+.glow-burst::after {
+  content: ""; position: absolute; top: 50%; left: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 -44px var(--gold), 38px -22px var(--gold), 38px 22px var(--gold), 0 44px var(--gold), -38px 22px var(--gold), -38px -22px var(--gold);
+  animation: sparks .8s ease-out forwards;
+}
+@keyframes glowring { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
+@keyframes sparks { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
+.section-banner .chip.bump { animation: chipbump .4s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes chipbump { 45% { transform: scale(1.22); } }
+.node.hello { animation: hello 1.2s ease; }
+@keyframes hello { 15% { transform: translateY(-12px); } 30% { transform: none; } 45% { transform: translateY(-6px); } 60% { transform: none; } }
 .node-wrap.has-ring { margin-top: 22px; }
 .node-wrap.has-ring.current { margin-top: 58px; }
 .node-wrap.has-ring .node-label { margin-top: 28px; }
@@ -485,6 +508,31 @@ section.chapter { scroll-margin-top: calc(var(--tb, 0px) + 8px); }
 .prog-list { display: flex; flex-direction: column; gap: 10px; }
 .prog-list .tag { min-width: 42px; text-align: center; }
 .ch-row .pct { min-width: 48px; text-align: right; display: inline-flex; justify-content: flex-end; }
+.ch-row .tag { min-width: 48px; text-align: center; }
+/* placement: pick your level before the test */
+.lvl-pick { margin: 4px 0 20px; }
+.lvl-now { display: flex; align-items: center; gap: 10px; min-height: 34px; margin-bottom: 18px; font-size: 18px; }
+.lvl-now .tag { min-width: 48px; text-align: center; }
+.lvl-now b { animation: fade .18s; }
+.lvl-pick input[type=range] {
+  --p: 0%;
+  -webkit-appearance: none; appearance: none; width: 100%; height: 10px; margin: 0; border-radius: 5px; cursor: pointer;
+  background: linear-gradient(90deg, var(--gold) var(--p), var(--surface-2) var(--p)); touch-action: none;
+}
+.lvl-pick input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--surface); border: 3px solid var(--gold-deep); box-shadow: 0 2px 8px rgb(0 0 0 / .2);
+  transition: transform .15s;
+}
+.lvl-pick input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); }
+.lvl-pick input[type=range]::-moz-range-thumb {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--surface); border: 3px solid var(--gold-deep); box-shadow: 0 2px 8px rgb(0 0 0 / .2);
+}
+.lvl-ticks { position: relative; height: 30px; margin-top: 8px; }
+.lvl-ticks span { position: absolute; top: 0; left: calc(15px + (100% - 30px) * var(--i) / var(--n)); width: 40px; margin-left: -20px; text-align: center; font-size: 12px; font-weight: 700; color: var(--ink-3); padding: 6px 0; cursor: pointer; transition: color .15s, transform .15s; }
+.lvl-ticks span.on { color: var(--ink); transform: scale(1.12); }
+.lvl-sub { margin: 14px 0 0; color: var(--ink-3); font-weight: 600; font-size: 14px; }
 
 /* ============ Grammar pages ============ */
 .page-head { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }

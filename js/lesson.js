@@ -112,7 +112,7 @@
       stage: opts.unit ? stageOf(opts.unit) : 0,
       level: opts.level || null,
       queue: ids.map(function (id) { return { id: id, tries: 0 }; }),
-      total: ids.length,
+      total: opts.total || ids.length,
       queueIds: ids.slice(),
       solved: 0,
       firstOK: 0,
@@ -270,6 +270,12 @@
 
   function next() {
     G.sound.stop();
+    // adaptive placement test: the next question depends on the answers so far (app.js)
+    if (L.kind === 'place' && G.placeNext && !L.queue.length && !L.finished) {
+      var pn = G.placeNext(L.queueIds, L.wrongIds);
+      if (pn) { L.queue.push({ id: pn.id, tries: 0 }); L.queueIds.push(pn.id); L.total = pn.total; }
+      else L.total = L.solved;
+    }
     setProgress();
     var e = L.queue.shift();
     if (!e) return finish();
