@@ -679,7 +679,8 @@
     } else if (ex.t === 'p') {
       var pg = L.querySelectorAll('.gap-input');
       if (pg.length !== ex.gaps.length) throw '空的数量不对';
-      pg.forEach(function (g, k) { fill(g, ex.gaps[k][0]); });
+      // the last accepted form of each gap (e.g. gegen in um;gegen), so alternatives are checked too
+      pg.forEach(function (g, k) { fill(g, ex.gaps[k][ex.gaps[k].length - 1]); });
     } else if (ex.t === 'f') {
       var fw = L.querySelector('.fx-w[data-i="' + ex.bad + '"]');
       if (!fw) throw '找不到错的词';

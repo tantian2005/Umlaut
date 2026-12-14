@@ -18,7 +18,6 @@ const DATA_JS = jsFiles('js/data');
 const ALLOW = [
   { rule: 'js-root-overflow', file: 'js/lesson.js', has: "document.body.style.overflow = 'hidden'", why: 'full-screen lesson overlay (not a sheet); restored on close' },
   { rule: 'js-root-overflow', file: 'js/lesson.js', has: "document.body.style.overflow = ''", why: 'restores the line above' },
-  { rule: 'data-p-clock', file: 'js/data/a1a2.js', has: 'Der Zug fährt ___{#Zeit} 8 Uhr ab', why: 'baseline from before this check; add um;gegen in the next content release' },
   { rule: 'css-root-overflow', file: 'css/app.css', has: '.onboarding body { overflow: hidden; }', why: 'full-screen onboarding, nothing behind it to scroll' },
 ];
 const allowed = (rule, file, line) => ALLOW.some((a) => a.rule === rule && a.file === file && line.includes(a.has));
