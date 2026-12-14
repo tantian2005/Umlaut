@@ -35,6 +35,10 @@ jobs:
         with:
           node-version: 22
 
+      # Rules that used to be prose in AGENTS.md (scroll locking, input labels, data formats, CSS order …)
+      - name: Lint
+        run: node tools/lint.js ${{ github.event_name == 'pull_request' && format('--base origin/{0}', github.base_ref) || '--base HEAD~1' }}
+
       - name: Install Playwright
         run: |
           npm install --no-save --no-package-lock playwright@1.63.0
