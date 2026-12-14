@@ -17,5 +17,5 @@ while True:
         if base is None: continue
         p = os.path.join(base, ev.name) if ev.name else base
         if ev.mask & flags.CREATE and ev.mask & flags.ISDIR: add(p); continue
-        if ev.mask & flags.OPEN and not ev.mask & flags.ISDIR:
-            log.write('%.3f\t%s\n' % (time.time(), p))
+        if ev.mask & flags.OPEN:
+            log.write('%.3f\t%s%s\n' % (time.time(), p, '/' if ev.mask & flags.ISDIR else ''))

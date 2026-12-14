@@ -18,6 +18,7 @@ const DATA_JS = jsFiles('js/data');
 const ALLOW = [
   { rule: 'js-root-overflow', file: 'js/lesson.js', has: "document.body.style.overflow = 'hidden'", why: 'full-screen lesson overlay (not a sheet); restored on close' },
   { rule: 'js-root-overflow', file: 'js/lesson.js', has: "document.body.style.overflow = ''", why: 'restores the line above' },
+  { rule: 'data-p-clock', file: 'js/data/a1a2.js', has: 'Der Zug fährt ___{#Zeit} 8 Uhr ab', why: 'baseline from before this check; add um;gegen in the next content release' },
   { rule: 'css-root-overflow', file: 'css/app.css', has: '.onboarding body { overflow: hidden; }', why: 'full-screen onboarding, nothing behind it to scroll' },
 ];
 const allowed = (rule, file, line) => ALLOW.some((a) => a.rule === rule && a.file === file && line.includes(a.has));
@@ -163,6 +164,12 @@ DATA_JS.forEach((f) => eachLine(f, noComments(read(f)), (l, n) => {
   if (/^p (\{[^}]*\} )?\S/.test(s)) {
     const text = s.split(' | ')[0];
     if (/___(?!\{)/.test(text)) fail('data-p-hint', f, n, 'short text (p): every gap needs a hint, ___{base form} or ___{#Kind} (see texts.js header).');
+    // gap right before a clock time: "gegen" (about) is just as right as "um" (found in 2 of 9 ablation runs)
+    const parts = text.split(/___(?:\{[^}]*\})?/), answers = (s.split(' | ')[1] || '').split(' / ');
+    parts.slice(1).forEach((after, k) => {
+      if (/^\s*\d+([.:]\d+)? Uhr/.test(after) && !/(^|;)\s*gegen\s*($|;)/i.test(answers[k] || '') && !allowed('data-p-clock', f, l))
+        fail('data-p-clock', f, n, 'gap ' + (k + 1) + ' is before a clock time: accept gegen as well (um;gegen), or learners who write gegen are marked wrong.');
+    });
     [...text.matchAll(/___\{(#[^}]+)\}/g)].forEach((m) => {
       if (!hasKey(zhBlock, m[1]) || !hasKey(enBlock, m[1])) fail('data-p-kind', f, n, "hint kind '" + m[1] + "' needs a translation in js/i18n.js (ZH and EN).");
     });
@@ -172,6 +179,12 @@ DATA_JS.forEach((f) => eachLine(f, noComments(read(f)), (l, n) => {
   if (u && !/^Mit /.test(u[1]) && (!hasKey(zhBlock, u[1]) || !hasKey(enBlock, u[1])))
     fail('data-u-task', f, n, "rewrite task '" + u[1] + "' needs a title in js/i18n.js (ZH and EN); only 'Mit …' tasks get the generic title.");
 }));
+
+// ---------- root instructions stay small ----------
+// In the ablation (eval/RESULTS.md) the full 17 KB AGENTS.md scored no better than this short one, and 2 of 3
+// agents given the long file copied code facts back into it. New rules go into this file or tests, not prose.
+if (Buffer.byteLength(read('AGENTS.md')) > 1500)
+  fail('agents-size', 'AGENTS.md', 0, 'AGENTS.md is over 1500 bytes. Turn the new rule into a check here or in tools/run-tests.js (the message carries the reason), or put the explanation as a comment next to the code it explains.');
 
 // ---------- cache version ----------
 // sw.js is cache-first: without a new CACHE name, installed apps never download changed files.

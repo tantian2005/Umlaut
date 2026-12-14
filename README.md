@@ -77,7 +77,9 @@ js/errors.js             把答错的题归到错误类型
 js/app.js                路由和各个页面
 sw.js                    离线缓存：缓存优先，启动不等网络，新版本在后台下载（每次发布都要提高 CACHE 版本号）
 tests.html               测试页：数据检查、离线缓存列表、翻译判分用例、全部题目自动作答
-tools/run-tests.js       在无头浏览器里跑 tests.html（GitHub Actions 用，本地也能用）
+tools/run-tests.js       在无头浏览器里跑 tests.html，再查几条运行时规则和 README 里的数字（GitHub Actions 用，本地也能用）
+tools/lint.js            静态检查：滚动锁、输入框 label、CSS 分段顺序、数据格式、CACHE 等（无依赖）
+eval/                    说明文字的消融评估（AGENTS.md 为什么这么短）
 CHECKLIST.md             真机验收清单
 ROADMAP.md               后续计划
 ```

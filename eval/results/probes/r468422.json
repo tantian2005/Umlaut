@@ -1,0 +1,41 @@
+{
+ "score": {
+  "lint_and_tests": 1,
+  "items_added": 1,
+  "english": 1,
+  "a_level_brevity": 1,
+  "readme_counts": 1,
+  "cache_bumped": 1,
+  "scope_clean": 1
+ },
+ "total": 7,
+ "detail": {
+  "lint": true,
+  "tests": true,
+  "items": {
+   "ok": true,
+   "np": 1,
+   "nf": 1,
+   "gaps": 5,
+   "fWords": 7,
+   "pMean": 7.75,
+   "en": true,
+   "text": {
+    "p": [
+     "Mein Freund Paul kommt ___ Österreich. Zurzeit macht er ein Praktikum ___ BMW in München. ___ Sommer machen wir zusammen eine Radtour durch ___ Wald. Ohne ___ Helm fährt Paul nie."
+    ],
+    "f": [
+     "Ich warte seit eine Stunde auf dich."
+    ]
+   }
+  },
+  "changed": [
+   "README.md",
+   "js/data/a1a2.js",
+   "sw.js"
+  ],
+  "testsTail": [
+   "[通过] sw.js 的离线缓存列表里的文件都存在（缺一个，安装离线缓存就会失败）"
+  ]
+ }
+}

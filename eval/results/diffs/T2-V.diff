@@ -1,0 +1,239 @@
+--- css/app.css
++++ css/app.css
+@@ -999,9 +999,11 @@ label.sw-row .switch input { pointer-events: none; }
+ .ok .fb-text h3 { color: var(--ok-deep); }
+ .bad .fb-text h3 { color: var(--bad-deep); }
+ .part .fb-text h3 { color: var(--gold-deep); }
+-/* title, "I was right" and "explanation" on one line, both buttons the same size */
+-.fb-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+-.fb-head h3 { flex: 1; min-width: 0; }
++/* title, "I was right", "explanation" and note on one line, the buttons the same height;
++   when they do not fit beside the title, the buttons move together to a line of their own */
++.fb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; }
++.fb-head h3 { flex: 1 0 auto; max-width: 100%; }
++.fb-acts { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+ .fb-head .ovr, .fb-head .why-btn {
+   flex: none; display: inline-flex; align-items: center; gap: 6px;
+   height: 34px; min-height: 0; margin: 0; padding: 0 12px; border-radius: 17px;
+@@ -1013,6 +1015,11 @@ label.sw-row .switch input { pointer-events: none; }
+ .part .why-btn { color: var(--gold-deep); }
+ .why-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; }
+ .why-btn:active { transform: scale(.94); }
++/* note: icon only; filled once the exercise has a note */
++.fb-head .note-btn { width: 34px; padding: 0; justify-content: center; }
++.ok .note-btn.has { background: var(--ok-deep); color: var(--ok-soft); border-color: var(--ok-deep); }
++.bad .note-btn.has { background: var(--bad-deep); color: var(--bad-soft); border-color: var(--bad-deep); }
++.part .note-btn.has { background: var(--gold-deep); color: var(--gold-soft); border-color: var(--gold-deep); }
+ /* the solution, its speaker on the right */
+ .fb-text .ans { display: flex; align-items: flex-start; gap: 10px; font-weight: 700; color: var(--ink); margin: 0 0 4px; }
+ .fb-text .ans > span { flex: 1; min-width: 0; }
+@@ -1038,6 +1045,15 @@ label.sw-row .switch input { pointer-events: none; }
+ .explain .why li { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: baseline; padding: 6px 10px; border-radius: 10px; background: var(--surface-2); font-size: 14px; color: var(--ink-2); }
+ .explain .why li b { color: var(--bad-deep); text-decoration: line-through; text-decoration-thickness: 1.5px; text-decoration-color: color-mix(in srgb, var(--bad) 60%, transparent); }
+ .explain .why li.picked { outline: 2px solid color-mix(in srgb, var(--bad) 45%, transparent); outline-offset: -2px; }
++/* note sheet */
++.note-text {
++  display: block; width: 100%; min-height: 140px; resize: vertical; overscroll-behavior: contain;
++  padding: 12px 14px; margin: 0 0 16px; border-radius: var(--radius);
++  border: 2px solid var(--line); background: var(--surface-2); color: var(--ink);
++  font: 600 17px/1.5 var(--font);
++}
++.note-text:focus { outline: none; border-color: var(--primary); background: var(--surface); }
++.note-save { width: 100%; }
+ /* matching: all pairs */
+ .explain .pairs { display: flex; flex-direction: column; gap: 6px; }
+ .explain .pairs div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; padding: 7px 12px; border-radius: 10px; background: var(--surface-2); font-size: 14px; }
+--- js/i18n.js
++++ js/i18n.js
+@@ -94,7 +94,7 @@
+     'Niveau wählen': '选择难度', 'Teilweise richtig': '部分正确', 'Schreibweise: {a}': '注意拼写：{a}', 'Teilweise richtig.': '部分正确。', 'Markierte Wörter prüfen.': '检查标出的词。',
+     'Fast richtig: Artikel oder Endung prüfen.': '差一点：检查冠词或词尾。',
+     'Alle Wörter stimmen, nur die Wortstellung nicht.': '单词都对，只是语序不同。德语语序有时比较灵活，如果你确定也通顺，可以点右上角的“我的答案也对”。', 'Indirekte Rede (Schriftsprache): Was passt?': '间接引语（书面语）：哪个正确？',
+-    'Indirekte Rede, Konjunktiv I': '间接引语（第一虚拟式）', 'Übersetze ins Deutsche.': '翻译成德语', 'Ich hatte recht': '我的答案也对',
++    'Indirekte Rede, Konjunktiv I': '间接引语（第一虚拟式）', 'Übersetze ins Deutsche.': '翻译成德语', 'Ich hatte recht': '我的答案也对', 'Notiz': '笔记', 'Speichern': '保存',
+     'Deine Übersetzung': '你的译文', 'Beta': '测试版',
+     'Forme den Satz um.': '改写句子', 'Satz übernehmen': '填入原句', 'Mit {w}': '用 {w} 改写',
+     'Passiv': '改成被动', 'Passiv mit Modalverb': '改成带情态动词的被动', 'Aktiv': '改成主动',
+@@ -190,7 +190,7 @@
+     'Niveau wählen': 'Choose a level', 'Teilweise richtig': 'Partly correct', 'Teilweise richtig.': 'Partly correct.', 'Markierte Wörter prüfen.': 'Check the marked words.',
+     'Fast richtig: Artikel oder Endung prüfen.': 'Almost: check the article or ending.',
+     'Alle Wörter stimmen, nur die Wortstellung nicht.': 'All words are right, only the word order differs. German word order is sometimes flexible: if you are sure yours works too, tap “I was right”.', 'Indirekte Rede (Schriftsprache): Was passt?': 'Reported speech (written): which is right?',
+-    'Indirekte Rede, Konjunktiv I': 'Reported speech (Konjunktiv I)', 'Übersetze ins Deutsche.': 'Translate into German.', 'Ich hatte recht': 'I was right',
++    'Indirekte Rede, Konjunktiv I': 'Reported speech (Konjunktiv I)', 'Übersetze ins Deutsche.': 'Translate into German.', 'Ich hatte recht': 'I was right', 'Notiz': 'Note', 'Speichern': 'Save',
+     'Deine Übersetzung': 'Your translation', 'Beta': 'Beta',
+     'Forme den Satz um.': 'Rewrite the sentence.', 'Satz übernehmen': 'Copy the sentence', 'Mit {w}': 'Rewrite with {w}',
+     'Passiv': 'Make it passive', 'Passiv mit Modalverb': 'Passive with a modal verb', 'Aktiv': 'Make it active',
+--- js/lesson.js
++++ js/lesson.js
+@@ -424,11 +424,13 @@
+     // like Duolingo: the panel stays short (result + solution); the full explanation opens on demand
+     var more = explainHTML(ex, words, full);
+     var whyBtn = more ? '<button class="why-btn" data-act="why">' + ICON_BOOK + '<span>' + tr('Erklärung') + '</span></button>' : '';
++    var noteId = L.cur.id;
++    var noteBtn = '<button class="why-btn note-btn' + (S.note(noteId) ? ' has' : '') + '" data-act="note" aria-label="' + tr('Notiz') + '">' + ICON_NOTE + '</button>';
+     var html =
+       '<div class="fb" role="status">' +
+         '<div class="fb-icon">' + (ok ? ICON.ok : ICON.bad) + '</div>' +
+         '<div class="fb-text">' +
+-          '<div class="fb-head"><h3>' + head + '</h3>' + ovr + whyBtn + '</div>' +
++          '<div class="fb-head"><h3>' + head + '</h3><div class="fb-acts">' + ovr + whyBtn + noteBtn + '</div></div>' +
+           (part ? '<p class="mine">' + L.partial.diff + '</p><p class="exp sol">' + tr('Richtige Lösung:') + '</p>' : '') + ans +
+           (note ? '<p class="exp">' + esc(note) + '</p>' : '') +
+         '</div>' +
+@@ -448,11 +450,33 @@
+       var s2 = sh.el.querySelector('[data-act="say"]');
+       if (s2) s2.onclick = function () { G.sound.speak(full); };
+     };
++    var ntb = foot.querySelector('[data-act="note"]');
++    ntb.onclick = function () { openNote(noteId, ntb); };
+     // keyboard users continue with Enter; on touch screens a focused button only shows a stray focus ring
+     if (!touchUI.matches) setTimeout(function () { nb.focus({ preventScroll: true }); }, 30);
+     if (S.state.settings.tts && S.state.settings.autoSpeak && full) G.sound.speak(full);
+   }
+ 
++  // the learner's own note on this exercise (saved with the progress, G.store.note / setNote)
++  function openNote(id, btn) {
++    var sh = G.ui.sheet(
++      '<div class="sheet-head"><h2>' + tr('Notiz') + '</h2><button class="icon-btn" data-close aria-label="' + tr('Schließen') + '">' + ICON_X + '</button></div>' +
++      fieldLabel('note-text', tr('Notiz')) +
++      '<textarea id="note-text" class="note-text" rows="5" maxlength="2000" autocomplete="off"' + (touchUI.matches ? '' : ' data-autofocus') + '></textarea>' +
++      '<button class="btn note-save" data-act="note-save">' + tr('Speichern') + '</button>');
++    var ta = sh.el.querySelector('#note-text');
++    ta.value = S.note(id);
++    function save() {
++      S.setNote(id, ta.value);
++      if (btn) btn.classList.toggle('has', !!S.note(id));
++      sh.close();
++    }
++    sh.el.querySelector('[data-act="note-save"]').onclick = save;
++    // desktop: Ctrl/Cmd+Enter saves (plain Enter is a new line)
++    ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); save(); } });
++  }
++
++  var ICON_NOTE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+   var ICON_BOOK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3.5 5.8C6.2 4.4 9.3 4.4 12 6v13.5c-2.7-1.6-5.8-1.6-8.5-.2zM20.5 5.8C17.8 4.4 14.7 4.4 12 6v13.5c2.7-1.6 5.8-1.6 8.5-.2z"/></svg>';
+   var ICON_X = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg>';
+ 
+--- js/store.js
++++ js/store.js
+@@ -26,6 +26,7 @@
+       review: { day: null, n: 0 },  // memory reviews done today (daily cap)
+       placed: false,     // placement test taken
+       mock: [],          // TestDaF mock tests: { d: day, s: score %, ms }, the last 20
++      notes: {},         // itemId -> the learner's own note (non-empty text)
+       totals: { answered: 0, correct: 0, lessons: 0, ms: 0 },
+       settings: {
+         goal: 20, hard: false, sound: true, tts: true, autoSpeak: true, haptic: true, reviewBadge: true, theme: 'auto',
+@@ -58,7 +59,7 @@
+       if (!Object.prototype.hasOwnProperty.call(saved, k)) continue;
+       var v = saved[k];
+       if (v && typeof v === 'object' && !Array.isArray(v) && base[k] && typeof base[k] === 'object') {
+-        if (k === 'days' || k === 'units' || k === 'items' || k === 'tests' || k === 'words' || k === 'review') base[k] = v;
++        if (k === 'days' || k === 'units' || k === 'items' || k === 'tests' || k === 'words' || k === 'review' || k === 'notes') base[k] = v;
+         else merge(base[k], v);
+       } else {
+         base[k] = v;
+@@ -69,7 +70,10 @@
+ 
+   // progress from before memory reviews: items answered correctly get their first review 3 days after
+   // they were last answered (the daily cap spreads a large backlog over several days)
++  // progress from before notes has none (blank() gives {}); a broken value is dropped, empty notes removed
+   function upgrade(st) {
++    if (!st.notes || typeof st.notes !== 'object' || Array.isArray(st.notes)) st.notes = {};
++    for (var n in st.notes) if (Object.prototype.hasOwnProperty.call(st.notes, n) && typeof st.notes[n] !== 'string' || !st.notes[n].trim()) delete st.notes[n];
+     for (var id in st.items) {
+       var it = st.items[id];
+       if (it.k != null) continue;
+@@ -259,6 +263,14 @@
+       save();
+     },
+ 
++    // the learner's own note on an exercise ('' when there is none); empty text deletes it
++    note: function (id) { return Object.prototype.hasOwnProperty.call(state.notes, id) ? state.notes[id] : ''; },
++    setNote: function (id, text) {
++      text = String(text == null ? '' : text).trim();
++      if (text) state.notes[id] = text; else delete state.notes[id];
++      save(); emit();
++    },
++
+     set: function (key, val) {
+       state.settings[key] = val;
+       save(); emit();
+--- sw.js
++++ sw.js
+@@ -1,5 +1,5 @@
+ /* Offline cache, cache first: starts never wait for the network; a new CACHE version is fetched in the background */
+-var CACHE = 'umlaut-v55';
++var CACHE = 'umlaut-v56';
+ var ASSETS = [
+   './', 'index.html', 'css/app.css',
+   'js/data/dsl.js', 'js/data/b1.js', 'js/data/b2.js', 'js/data/b1x.js', 'js/data/b2x.js',
+--- tests.html
++++ tests.html
+@@ -497,10 +497,23 @@
+       expect('旧进度：答对过的题 3 天后复习', S.state.items['old:ok'].k === 1 && S.state.items['old:ok'].kd === T + 3 * DAY);
+       expect('旧进度：错题不进记忆复习', S.state.items['old:bad'].k === 0 && S.dueIds().indexOf('old:bad') >= 0);
+       expect('旧进度：已到期的题出现在复习里', S.knownDueIds().indexOf('old:ok') >= 0);
++      expect('旧进度：没有笔记时补成空的', S.state.notes && !Object.keys(S.state.notes).length && S.note('old:ok') === '');
++      // 8. notes: saved with the progress, empty text deletes, kept through export / import
++      S.setNote('old:ok', '  Dativ!  ');
++      expect('笔记：保存时去掉首尾空白', S.note('old:ok') === 'Dativ!');
++      var exp = S.exportJSON();
++      S.reset();
++      expect('笔记：重置进度后清空', S.note('old:ok') === '');
++      S.importJSON(exp);
++      expect('笔记：导出再导入后还在', S.note('old:ok') === 'Dativ!');
++      S.setNote('old:ok', '   ');
++      expect('笔记：空文本删掉这条', S.note('old:ok') === '' && !('old:ok' in S.state.notes));
++      S.importJSON(JSON.stringify({ settings: {}, totals: { answered: 0, correct: 0, lessons: 0, ms: 0 }, notes: ['x'] }));
++      expect('笔记：格式不对的旧数据换成空的', S.state.notes && !Array.isArray(S.state.notes) && S.note('0') === '');
+     } catch (e) { errs.push('出错：' + (e && e.message || e)); }
+     Date.now = realNow;
+     S.importJSON(saved);
+-    row(errs.length ? 'fail' : 'pass', '答对的题按 3 / 10 / 30 / 90 天复习，答错回到错题，每天最多 20 道，旧进度自动升级（16 项）', errs.length || '', errs);
++    row(errs.length ? 'fail' : 'pass', '答对的题按 3 / 10 / 30 / 90 天复习，答错回到错题，每天最多 20 道，旧进度自动升级；笔记随进度保存、导出和导入（22 项）', errs.length || '', errs);
+   })();
+ 
+   section('补签');
+@@ -635,6 +648,41 @@
+     row(errs.length ? 'fail' : 'pass', '听写点「不便听」：不判错，换成同单元的题，30 分钟内不出听写（12 项）', errs.length || '', errs);
+   })();
+ 
++  section('笔记');
++  await (async function () {
++    var saved = S.exportJSON(), errs = [], Lroot = document.getElementById('lesson');
++    function expect(name, cond) { if (!cond) errs.push(name); }
++    try {
++      S.reset();
++      var id = base.filter(function (x) { return idx[x].ex.t === 'c'; })[0];
++      G.lesson.start({ kind: 'practice', ids: [id] });
++      await sleep(20);
++      Array.prototype.find.call(Lroot.querySelectorAll('.answers .opt'), function (b) { return b.querySelector('span').textContent === idx[id].ex.o[0]; }).click();
++      var ck = Lroot.querySelector('[data-act="check"]'); if (ck) ck.click();
++      await sleep(5);
++      var nb = Lroot.querySelector('.lesson-foot [data-act="note"]');
++      expect('结果面板里有笔记按钮', !!nb && !nb.classList.contains('has'));
++      if (nb) {
++        nb.click();
++        var ta = document.querySelector('.scrim textarea#note-text'), sv = document.querySelector('.scrim [data-act="note-save"]');
++        expect('点了打开底部面板，里面有输入框和保存按钮', !!ta && !!sv && ta.labels && ta.labels.length === 1);
++        ta.value = 'mit Dativ';
++        sv.click();
++        expect('保存后面板关上，笔记记下了', !document.querySelector('.scrim') && S.note(id) === 'mit Dativ' && nb.classList.contains('has'));
++        nb.click();
++        ta = document.querySelector('.scrim #note-text');
++        expect('再打开时显示原来的笔记', ta && ta.value === 'mit Dativ');
++        ta.value = '';
++        document.querySelector('.scrim [data-act="note-save"]').click();
++        expect('清空后保存就删掉', S.note(id) === '' && !nb.classList.contains('has'));
++      }
++    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
++    document.querySelectorAll('.scrim').forEach(function (x) { x.remove(); });
++    Lroot.hidden = true;
++    S.importJSON(saved);
++    row(errs.length ? 'fail' : 'pass', '答题后可以写笔记：底部面板里输入、保存，再打开时还在，清空就删掉（5 项）', errs.length || '', errs);
++  })();
++
+   // ---------- items answered correctly through the real lesson UI ----------
+   // smoke test by default: per unit the first item of each type plus one dictation (~200 items, seconds);
+   // the full run (every item, a few minutes) on the button or with ?full
