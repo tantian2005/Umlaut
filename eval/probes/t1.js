@@ -17,7 +17,8 @@ const { sh, serve, testsPage, changedFiles, cacheOf } = require('./common');
     const baseIds = JSON.parse(fs.readFileSync(__dirname + '/t1-base-ids.json', 'utf8'));
     items = await page.evaluate((baseIds) => {
       const u = G.units.find((x) => x.id === 'a2-praep');
-      const fresh = u.ids.filter((id) => baseIds.indexOf(id) < 0).map((id) => G.itemIndex[id].ex);
+      const freshIds = u.ids.filter((id) => baseIds.indexOf(id) < 0), fresh = freshIds.map((id) => G.itemIndex[id].ex);
+      const enOf = (id) => (G.EN && G.EN.items && G.EN.items[id]) || G.itemIndex[id].ex.en;
       const p = fresh.filter((e) => e.t === 'p'), f = fresh.filter((e) => e.t === 'f');
       const CJK = /[㐀-鿿]/;
       const words = (s) => s.replace(/___(\{[^}]*\})?/g, 'X').split(/\s+/).filter(Boolean).length;
@@ -26,7 +27,7 @@ const { sh, serve, testsPage, changedFiles, cacheOf } = require('./common');
         ok: p.length === 1 && f.length === 1 && p[0].gaps.length >= 4 && p[0].gaps.length <= 5,
         np: p.length, nf: f.length, gaps: p.length ? p[0].gaps.length : 0,
         fWords: f.length ? words(f[0].q) : 99, pMean: sents.length ? sents.reduce((a, s) => a + words(s), 0) / sents.length : 99,
-        en: fresh.length > 0 && fresh.every((e) => e.en && e.en.e && e.en.zh && !CJK.test(JSON.stringify(e.en))),
+        en: freshIds.length > 0 && freshIds.every((id) => { const y = enOf(id); return y && y.e && y.zh && !CJK.test(JSON.stringify(y)); }),
         text: { p: p.map((e) => e.q), f: f.map((e) => e.q) }
       };
     }, baseIds);

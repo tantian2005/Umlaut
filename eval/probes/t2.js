@@ -11,10 +11,9 @@ const NOTE = 'Merksatz: mit + Dativ, für + Akkusativ';
   const browser = await chromium.launch();
   const s = { flow: 0, label: 0, no_root_overflow: 0, export_import: 0, english: 0 }, detail = {};
   async function open(lang) {
-    const ctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const ctx = await browser.newContext({ viewport: { width: 375, height: 812 }, serviceWorkers: 'block' });
     await ctx.addInitScript((lang) => {
       if (!localStorage.getItem('grammatik.v1')) localStorage.setItem('grammatik.v1', JSON.stringify({ v: 1, placed: true, settings: { lang, placeAsked: true, onboard: 0, tts: false, sound: false }, totals: { answered: 0, correct: 0, lessons: 0, ms: 0 } }));
-      if (navigator.serviceWorker) Object.defineProperty(navigator, 'serviceWorker', { value: undefined });
     }, lang);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => (detail.pageErrors = (detail.pageErrors || []).concat(String(e).slice(0, 200))));
