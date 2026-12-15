@@ -470,6 +470,14 @@ section.chapter { scroll-margin-top: calc(var(--tb, 0px) + 8px); }
 .node.hello { animation: hello 1.2s ease; }
 @keyframes hello { 15% { transform: translateY(-12px); } 30% { transform: none; } 45% { transform: translateY(-6px); } 60% { transform: none; } }
 .node-wrap.has-ring { margin-top: 22px; }
+/* after a lesson the path changes shape smoothly (growPath in app.js) */
+.node-wrap, .node-wrap .node-label { transition: margin-top .45s ease; }
+.no-tr .node-wrap, .no-tr .node-wrap .node-label { transition: none; }
+.node-wrap .fading { opacity: 0; transition: opacity .3s; }
+.node-wrap .pring.fading { transform: rotate(-90deg) scale(1.15); transition: opacity .3s, transform .3s; }
+.node-wrap .bubble.arriving { animation: bubblein .4s .15s cubic-bezier(.3, 1.6, .5, 1) backwards, bob 1.6s .55s ease-in-out infinite; }
+.node-wrap .pring.arriving { animation: fade .4s .15s backwards; }
+@keyframes bubblein { from { opacity: 0; transform: translate(-50%, 8px) scale(.6); } }
 .node-wrap.has-ring.current { margin-top: 58px; }
 .node-wrap.has-ring .node-label { margin-top: 28px; }
 .node-wrap.has-ring .bubble { bottom: calc(100% + 26px); }

@@ -796,7 +796,7 @@
   // ---------- views ----------
   var OFFS = [0, 0.9, 1.4, 0.9, 0, -0.9, -1.4, -0.9];
 
-  function buildLearn() {
+  function buildLearn(into) {   // into: a detached element to draw into (no handlers)
     var cur = currentUnit();
     var html = '';
     chapters.forEach(function (ch) {
@@ -834,7 +834,8 @@
     if (mockUnlocked()) html += '<div class="card place-card mock-card"><div class="grow"><h3>' + t('TestDaF-Probe') + '</h3>' +
       '<p>' + t('{n} Aufgaben · {m} Minuten', { n: 30, m: MOCK_MIN }) + '</p></div>' +
       '<button class="btn gold small" data-act="mock">' + t('Start') + '</button></div>';
-    view.innerHTML = '<div>' + html + '</div>';
+    (into || view).innerHTML = '<div>' + html + '</div>';
+    if (into) return;
     var pl = view.querySelector('[data-act="place"]'); if (pl) pl.onclick = startPlacement;
     var mk = view.querySelector('[data-act="mock"]'); if (mk) mk.onclick = mockSheet;
     view.querySelectorAll('[data-test]').forEach(function (b) {
@@ -912,29 +913,70 @@
       });
       G.sound.tap();
     }, 350);
+    // the unit turns gold where it stands: icon, colour, ring and bubble fade; nothing moves yet
     later(function () {
-      // the real path, with the first grown unit kept where it is on screen
-      var a = nodeOf(grown[0]), top = a && a.getBoundingClientRect().top;
-      buildLearn();
+      mastered.forEach(function (u) {
+        var n = nodeOf(u);
+        if (!n) return;
+        n.classList.remove('fresh', 'started');
+        n.classList.add('done');
+        n.innerHTML = unitIcon(u, 'done');
+        n.parentNode.querySelectorAll('.pring, .bubble').forEach(function (x) { x.classList.add('fading'); });
+        var chip = n.closest('.chapter').querySelector('.section-banner .chip');
+        if (chip) chip.innerHTML = chip.innerHTML.replace(/\d+(?= \/ )/, function (k) { return +k + 1; });
+        celebrate(n);
+      });
+      if (mastered.length) G.sound.tap();
+    }, 1050);
+    // then the path glides into its new shape (margins move smoothly) while the page scrolls to the next unit
+    later(function () {
+      var fin = document.createElement('div');
+      buildLearn(fin);
       seenLessons = {};
       units.forEach(function (u) { seenLessons[u.id] = S.unit(u.id).lessons; });
-      var b = nodeOf(grown[0]);
-      if (b && top != null) sc.scrollTop += b.getBoundingClientRect().top - top;
-      mastered.forEach(function (u) { var n = nodeOf(u); if (n) celebrate(n); });
-      if (mastered.length) G.sound.tap();
-      var cur = currentUnit();
-      if (!cur || cur.id === grown[0].id) return end();
+      var cur = currentUnit(), el = cur && nodeOf(cur);
+      morph(fin, true);
+      var to = el && currentScrollY(el);
+      morph(fin, false);
+      if (to != null && !moved && Math.abs(to - sc.scrollTop) > 2) sc.scrollTo({ top: to, behavior: 'smooth' });
       later(function () {
-        var el = nodeOf(cur);
-        if (!el) return end();
-        if (!moved) { var to = currentScrollY(el); if (to != null) sc.scrollTo({ top: to, behavior: 'smooth' }); }
-        later(function () {
-          el.classList.add('hello');
-          setTimeout(function () { el.classList.remove('hello'); }, 1400);
-          end();
-        }, 450);
-      }, mastered.length ? 750 : 300);
-    }, 1050);
+        // the real page (same markup), kept in place
+        var a = el || nodeOf(grown[0]), top = a && a.getBoundingClientRect().top;
+        buildLearn();
+        var b = a && nodeOf(unitById[a.dataset.u]);
+        if (b && top != null) sc.scrollTop += b.getBoundingClientRect().top - top;
+        if (b && cur && cur.id !== grown[0].id) {
+          b.classList.add('hello');
+          setTimeout(function () { b.classList.remove('hello'); }, 1400);
+        }
+        end();
+      }, 650);
+    }, mastered.length ? 1700 : 1100);
+    // make the live path look like fin: classes of each unit, its ring, bubble and icon, the chapter counts.
+    // instant: no transitions (to measure where things end up), then back to how it was
+    function morph(fin, instant) {
+      if (instant) { morph.undo = []; view.classList.add('no-tr'); }
+      else if (morph.undo) { morph.undo.forEach(function (f) { f(); }); morph.undo = null; void view.offsetHeight; view.classList.remove('no-tr'); }
+      var undo = instant ? function (f) { morph.undo.unshift(f); } : function () {};
+      fin.querySelectorAll('.node[data-u]').forEach(function (fn) {
+        var ln = nodeOf(unitById[fn.dataset.u]);
+        if (!ln) return;
+        var lw = ln.parentNode, fw = fn.parentNode;
+        var wc = lw.className, nc = ln.className;
+        if (wc !== fw.className) { lw.className = fw.className; undo(function () { lw.className = wc; }); }
+        if (nc !== fn.className) { ln.className = fn.className; undo(function () { ln.className = nc; }); }
+        ['.pring', '.bubble'].forEach(function (sel) {
+          var lx = lw.querySelector(sel + ':not(.fading)'), fx = fw.querySelector(sel);
+          if (lx && !fx) { lx.classList.add('fading'); undo(function () { lx.classList.remove('fading'); }); }
+          if (!lx && fx) {
+            var nx = fx.cloneNode(true);
+            nx.classList.add('arriving');
+            if (sel === '.pring') lw.insertBefore(nx, lw.firstChild); else lw.insertBefore(nx, ln);
+            undo(function () { nx.remove(); });
+          }
+        });
+      });
+    }
     function end() { growEnd = null; evs.forEach(function (e) { window.removeEventListener(e, stop); }); }
     growEnd = end;
     later(end, 4000);
