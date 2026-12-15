@@ -79,6 +79,66 @@
     return st;
   }
 
+  function max(a, b) { return Math.max(a || 0, b || 0); }
+  function maxMap(a, b) {
+    var out = {}, k;
+    for (k in a) out[k] = a[k];
+    for (k in b) out[k] = max(out[k], b[k]);
+    return out;
+  }
+  // a = this device, b = the file. Settings stay this device's (theme, language, voice are per device).
+  // Per-day XP, unit lessons, test scores, word counts: the larger value (the same file twice adds nothing).
+  // Each item: the record answered last (its review schedule), with the larger right/wrong counts.
+  // Totals: the larger of the two (studying on both devices is undercounted, never double-counted).
+  // Streak: recounted from the merged study days, frozen days bridge gaps.
+  function combine(a, b) {
+    var o = blank(), k;
+    o.settings = a.settings;
+    o.days = maxMap(a.days, b.days);
+    o.xp = (a.xp || 0);
+    for (k in b.days) o.xp += Math.max(0, (b.days[k] || 0) - (a.days[k] || 0));
+    o.tests = maxMap(a.tests, b.tests);
+    o.words = maxMap(a.words, b.words);
+    for (k in a.units) o.units[k] = { lessons: a.units[k].lessons || 0, perfect: a.units[k].perfect || 0 };
+    for (k in b.units) {
+      var u = o.units[k] || (o.units[k] = { lessons: 0, perfect: 0 });
+      u.lessons = max(u.lessons, b.units[k].lessons); u.perfect = max(u.perfect, b.units[k].perfect);
+    }
+    for (k in a.items) o.items[k] = a.items[k];
+    for (k in b.items) {
+      var x = o.items[k], y = b.items[k];
+      if (!x) { o.items[k] = y; continue; }
+      var later = (y.last || 0) > (x.last || 0) ? y : x, it = {};
+      for (var f in later) it[f] = later[f];
+      it.c = max(x.c, y.c); it.w = max(x.w, y.w);
+      o.items[k] = it;
+    }
+    var ra = a.review || {}, rb = b.review || {};
+    o.review = ra.day === rb.day ? { day: ra.day, n: max(ra.n, rb.n) } : ((ra.day || '') > (rb.day || '') ? ra : rb);
+    o.placed = !!(a.placed || b.placed);
+    var seen = {};
+    o.mock = (a.mock || []).concat(b.mock || []).filter(function (r) {
+      var id = r.d + '|' + r.s + '|' + r.ms; if (seen[id]) return false; seen[id] = true; return true;
+    }).sort(function (p, q) { return p.d < q.d ? -1 : p.d > q.d ? 1 : 0; }).slice(-20);
+    for (k in o.totals) o.totals[k] = max(a.totals[k], b.totals[k]);
+    // streak
+    var sa = a.streak || {}, sb = b.streak || {}, s = o.streak;
+    var newer = (sb.last || '') > (sa.last || '') ? sb : sa;
+    var fr = {};
+    (sa.frozen || []).concat(sb.frozen || []).forEach(function (d) { fr[d] = true; });
+    s.frozen = Object.keys(fr).sort().slice(-30);
+    s.last = newer.last || null;
+    var run = 0;
+    if (s.last) {
+      for (var d = s.last; o.days[d] != null || fr[d]; d = shiftDay(d, -1)) if (o.days[d] != null) run++;
+    }
+    var same = sa.last === sb.last ? max(sa.count, sb.count) : (newer.count || 0);
+    s.count = Math.max(run, same);
+    s.freeze = sa.last === sb.last ? max(sa.freeze, sb.freeze) : (newer.freeze || 0);
+    s.best = Math.max(max(sa.best, sb.best), s.count);
+    return o;
+  }
+
   var state = blank();
   try {
     var raw = localStorage.getItem(KEY);
@@ -270,6 +330,13 @@
       var data = JSON.parse(text);
       if (!data || typeof data !== 'object' || !data.settings || !data.totals) throw new Error('format');
       state = upgrade(merge(blank(), data));
+      flush(); emit();
+    },
+    // merge another device's export into this progress (never loses either side; importing the same file twice changes nothing)
+    mergeJSON: function (text) {
+      var data = JSON.parse(text);
+      if (!data || typeof data !== 'object' || !data.settings || !data.totals) throw new Error('format');
+      state = upgrade(combine(state, upgrade(merge(blank(), data))));
       flush(); emit();
     },
     reset: function () {
