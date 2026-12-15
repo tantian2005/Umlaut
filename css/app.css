@@ -225,7 +225,7 @@ button, a, img, .tile, .opt, .node, .nav-link, .chip, label.sw-row {
   .shell { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "main"; grid-template-rows: auto 1fr; }
   /* bottom tab bar with labels */
   .sidebar {
-    position: fixed; top: auto; bottom: 0; left: 0; right: 0; height: auto;
+    position: fixed; top: auto; bottom: calc(0px - var(--vpfix, 0px)); left: 0; right: 0; height: auto;
     flex-direction: row; justify-content: space-around; align-items: stretch;
     padding: 6px 8px calc(6px + var(--sb));
     border-right: 0; border-top: 2px solid var(--line);
@@ -490,7 +490,7 @@ section.chapter { scroll-margin-top: calc(var(--tb, 0px) + 8px); }
 .sheet.wide { max-width: 680px; }
 .grab { display: none; }
 @media (max-width: 700px) {
-  .scrim { align-items: flex-end; padding: 0; }
+  .scrim { align-items: flex-end; padding: 0; bottom: calc(0px - var(--vpfix, 0px)); }
   .sheet { max-width: none; border-radius: 22px 22px 0 0; padding: 22px 18px calc(22px + var(--sb)); animation: up .26s cubic-bezier(.2,.9,.3,1); max-height: 92vh; touch-action: pan-y; }
   .grab { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--line-strong); margin: -8px auto 14px; }
 }
@@ -800,7 +800,7 @@ label.sw-row .switch input { pointer-events: none; }
   position: fixed; inset: 0; z-index: 50;
   background: var(--bg);
   display: grid; grid-template-rows: auto 1fr auto;
-  height: 100vh; height: 100dvh;
+  height: 100vh; height: calc(100dvh + var(--vpfix, 0px));   /* --vpfix: js/viewport.js */
 }
 .lesson-top {
   display: flex; align-items: center; gap: 14px;

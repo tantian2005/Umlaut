@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.6.3';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.6.4';   // shown in settings; raise it with each release (sw.js CACHE separately)
   G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
@@ -1394,6 +1394,8 @@
       '</div>' +
       '<p class="app-version">Umlaut ' + VERSION + ' · ' + t('Beta') + '</p>' +
       '</div>';
+    // screen-size numbers for checking the iOS keyboard bug (js/viewport.js)
+    view.querySelector('.app-version').onclick = function () { if (G.viewport) toast(G.viewport.info()); };
     view.querySelectorAll('[data-set]').forEach(function (b) {
       b.onclick = function () {
         var k = b.dataset.set, v = b.dataset.v;
