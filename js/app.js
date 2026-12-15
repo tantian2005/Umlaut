@@ -988,7 +988,7 @@
     var shown = revAllUnits ? started : started.slice(0, UNITS_SHOW);
     var nb = notebookCounts();
     var html =
-      '<h1 class="sr-only">' + t('Wiederholen') + '</h1>' +
+      '<div class="page-head top"><h1>' + t('Wiederholen') + '</h1></div>' +
       '<div class="hero">' +
         '<div class="num' + (due ? '' : ' zero') + '">' + (due ? due : UI.check.replace('<svg', '<svg width="48" height="48" fill="currentColor"')) + '</div>' +
         '<div class="grow"><h2>' + t(due ? 'Zu wiederholen' : 'Alles erledigt') + '</h2>' +
@@ -1072,7 +1072,7 @@
     var cal = calendarHTML(st, today, goal);
     var ws = wordStats();
     view.innerHTML = '<div>' +
-      '<h1 class="sr-only">' + t('Statistik') + '</h1>' +
+      '<div class="page-head top"><h1>' + t('Statistik') + '</h1></div>' +
       streakCardHTML() +
       '<div class="stat-grid">' +
         stat(UI.bolt, st.xp, t('XP')) +
@@ -1289,7 +1289,7 @@
     // A1 and A2 share one tile (few words)
     var levels = ['A1–2', 'B1', 'B2', 'C1'];
     view.innerHTML = '<div class="words-page">' +
-      '<h1 class="sr-only">' + t('Wortschatz') + '</h1>' +
+      '<div class="page-head top"><h1>' + t('Wortschatz') + '</h1></div>' +
       '<div class="word-cards">' + levels.map(function (lv) {
         var b = lv === 'A1–2' ? ['A1', 'A2'].reduce(function (s, l) { var x = ws.by[l] || { total: 0, seen: 0 }; return { total: s.total + x.total, seen: s.seen + x.seen }; }, { total: 0, seen: 0 }) : ws.by[lv] || { total: 0, seen: 0 };
         if (lv === 'A1–2') return '<div class="stat wc"><span class="tag a1">' + lv + '</span><div><b>' + b.seen + ' / ' + b.total + '</b><div class="mini-meter"><i style="width:' + (100 * b.seen / Math.max(1, b.total)) + '%"></i></div></div></div>';
@@ -1428,7 +1428,7 @@
       return '<label class="setting sw-row" for="sw-' + key + '"><span>' + label + '</span><span class="switch"><input type="checkbox" role="switch" id="sw-' + key + '" data-sw="' + key + '"' + (s[key] ? ' checked' : '') + '><i aria-hidden="true"></i></span></label>';
     }
     view.innerHTML = '<div>' +
-      '<h1 class="sr-only">' + t('Einstellungen') + '</h1>' +
+      '<div class="page-head top"><h1>' + t('Einstellungen') + '</h1></div>' +
       '<div class="list">' +
         '<div class="setting"><span>' + t('Sprache') + '</span>' + seg('lang', [['zh', '中文'], ['en', 'English']], G.i18n.lang()) + '</div>' +
         '<div class="setting"><span>' + t('Tagesziel') + '</span>' + seg('goal', [[10, '10'], [20, '20'], [30, '30'], [50, '50']], s.goal) + '</div>' +
