@@ -633,11 +633,18 @@ button.row:hover, a.row:hover { border-color: var(--line-strong); }
 .row-ic.mock { --c: var(--gold-deep); }
 .row-ic.ref { --c: var(--b1); }
 .row-ic.list { --c: var(--b2); }
+.row-ic.nb { --c: var(--bad); }
+.units-mini .row { padding-top: 10px; padding-bottom: 10px; }
+.units-mini .t { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.units-mini .grow { min-width: 0; }
+.units-mini .mini-meter { display: block; }
+.nb-filter { margin-bottom: 14px; }
+.nb-filter small { font-size: 12px; opacity: .8; font-variant-numeric: tabular-nums; }
 button.row:disabled { opacity: .6; cursor: default; }
 .mini-meter { height: 8px; border-radius: 4px; background: var(--surface-2); overflow: hidden; margin-top: 6px; }
 .mini-meter i { display: block; height: 100%; background: var(--ok); border-radius: inherit; }
 .section-title { font-size: 18px; margin: 26px 0 12px; display: flex; align-items: center; gap: 8px; }
-.section-title .count { font-size: 14px; font-weight: 800; color: var(--ink-3); }
+.section-title .count { font-size: 14px; font-weight: 800; color: var(--ink-3); min-width: 0; text-align: left; }
 /* mistakes notebook */
 .nb-card {
   padding: 12px 14px 12px 16px; border-radius: var(--radius-sm);

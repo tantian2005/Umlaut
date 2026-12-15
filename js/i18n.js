@@ -21,7 +21,7 @@
     // review
     'Fehler fällig': '道错题待复习', 'Zu wiederholen': '道题待复习', '{n} zu wiederholen': '{n} 道题待复习', 'Alles erledigt': '全部完成', '{n} später': '{n} 道稍后复习',
     'Gemischtes Training': '综合练习', '{n} Einheit': '{n} 个单元', '{n} Einheiten': '{n} 个单元',
-    'Einheiten': '单元', 'Fehlerheft': '错题本', 'Mehr anzeigen': '显示更多',
+    'Einheiten': '单元', 'Fehlerheft': '错题本', 'Offen': '未改对', 'Korrigiert': '已改对', '{a} offen · {b} korrigiert': '未改对 {a} · 已改对 {b}', 'Alle {n} anzeigen': '全部 {n} 个', 'Weniger anzeigen': '收起', 'Mehr anzeigen': '显示更多',
     'Rot: noch in der Wiederholung. Grün: inzwischen richtig beantwortet.': '红色：仍在复习中。绿色：之后已答对。',
     'Info: Rot heißt noch offen, Grün heißt gelernt': '说明：红色表示未掌握，绿色表示已掌握',
     // stats
@@ -123,7 +123,7 @@
     'Test starten': 'Start test',
     'Fehler fällig': 'mistakes to review', 'Zu wiederholen': 'to review', '{n} zu wiederholen': '{n} to review', 'Alles erledigt': 'All done', '{n} später': '{n} later',
     'Gemischtes Training': 'Mixed practice', '{n} Einheit': '{n} unit', '{n} Einheiten': '{n} units',
-    'Einheiten': 'Units', 'Fehlerheft': 'Mistakes', 'Mehr anzeigen': 'Show more',
+    'Einheiten': 'Units', 'Fehlerheft': 'Mistakes', 'Offen': 'To fix', 'Korrigiert': 'Fixed', '{a} offen · {b} korrigiert': '{a} to fix · {b} fixed', 'Alle {n} anzeigen': 'Show all {n}', 'Weniger anzeigen': 'Show less', 'Mehr anzeigen': 'Show more',
     'Rot: noch in der Wiederholung. Grün: inzwischen richtig beantwortet.': 'Red: still under review. Green: answered correctly since.',
     'Info: Rot heißt noch offen, Grün heißt gelernt': 'Info: red means still open, green means learned',
     'Rekord': 'Best streak', 'XP': 'XP', 'Lektionen': 'Lessons', 'Genauigkeit': 'Accuracy', 'Lernzeit': 'Study time',

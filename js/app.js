@@ -959,15 +959,17 @@
     ref: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a1 1 0 0 1 1 1v9.2a6 6 0 0 0-2-1.6V9h-6v2.3a6 6 0 0 0-2 1.7v-4H5v4h5.1a6 6 0 0 0-.1 1v1H5v4h5.6a6 6 0 0 0 1.3 2H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v2h4V5zm6 0v2h8V5zm5 8a4 4 0 0 1 3.4 6.1l2.3 2.3-1.4 1.4-2.3-2.3A4 4 0 1 1 16 13zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>',
     list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2v2H4zm4 0h12v2H8zM4 11h2v2H4zm4 0h12v2H8zm-4 6h2v2H4zm4 0h12v2H8z"/></svg>',
     dict: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a9 9 0 0 0-9 9v7a3 3 0 0 0 3 3h3v-8H5v-2a7 7 0 0 1 14 0v2h-4v8h3a3 3 0 0 0 3-3v-7a9 9 0 0 0-9-9z"/></svg>',
+    nb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm3.4 6L8 9.4 10.6 12 8 14.6 9.4 16 12 13.4l2.6 2.6 1.4-1.4-2.6-2.6L16 9.4 14.6 8 12 10.6z"/></svg>',
     go: '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6z"/></svg>'
   };
-  function practiceHTML(started) {
-    if (!started.length) return '';
+  function practiceHTML(started, first) {
+    if (!started.length && !first) return '';
     function prRow(act, ic, title, sub) {
       return '<button class="row" data-act="' + act + '"><span class="row-ic ' + ic + '">' + PR_ICON[ic] + '</span>' +
         '<span class="grow"><span class="t">' + title + '</span><span class="s">' + sub + '</span></span>' + PR_ICON.go + '</button>';
     }
-    var rows = [prRow('mixed', 'mix', t('Gemischtes Training'), t(started.length === 1 ? '{n} Einheit' : '{n} Einheiten', { n: started.length }))];
+    var rows = first ? [first] : [];
+    if (started.length) rows.push(prRow('mixed', 'mix', t('Gemischtes Training'), t(started.length === 1 ? '{n} Einheit' : '{n} Einheiten', { n: started.length })));
     var paused = G.dictPause.clock();
     if (G.sound.canSpeak() && G.sound.hasGermanVoice() && dictationPool().length) rows.push(prRow('dict', 'dict', t('Diktat'), paused ? t('Pausiert bis {t}', { t: paused }) : t('{n} Sätze', { n: 10 })));
     rows.push(cardRowHTML());
@@ -975,10 +977,16 @@
     return '<div class="list practice">' + rows.join('') + '</div>';
   }
 
+  // Review tab: due count, practice, units weakest first (a few, then all), and a row into the mistake notebook (#/review/notebook)
+  var UNITS_SHOW = 4, revAllUnits = false;
   function viewReview() {
     var due = dueCount(), dm = dueMistakes().length;
     var weak = S.weakIds(validIds()).length;
-    var started = units.filter(function (u) { return S.unit(u.id).lessons > 0; });
+    var started = units.filter(function (u) { return S.unit(u.id).lessons > 0; })
+      .map(function (u) { return { u: u, m: Math.round(mastery(u) * 100) }; })
+      .sort(function (a, b) { return a.m - b.m; });
+    var shown = revAllUnits ? started : started.slice(0, UNITS_SHOW);
+    var nb = notebookCounts();
     var html =
       '<h1 class="sr-only">' + t('Wiederholen') + '</h1>' +
       '<div class="hero">' +
@@ -987,54 +995,63 @@
         (weak > dm ? '<div class="sub">' + t('{n} später', { n: weak - dm }) + '</div>' : '') + '</div>' +
         (due ? '<button class="btn bad" data-act="review">' + t('Start') + '</button>' : '') +
       '</div>' +
-      practiceHTML(started) +
-      (started.length ? '<h2 class="section-title">' + t('Einheiten') + '</h2><div class="list">' + started.map(function (u) {
-        var m = Math.round(mastery(u) * 100);
+      practiceHTML(started, nb.all ? '<a class="row" href="#/review/notebook"><span class="row-ic nb">' + PR_ICON.nb + '</span>' +
+        '<span class="grow"><span class="t">' + t('Fehlerheft') + '</span><span class="s">' + t('{a} offen · {b} korrigiert', { a: nb.open, b: nb.all - nb.open }) + '</span></span>' + PR_ICON.go + '</a>' : '') +
+      (started.length ? '<h2 class="section-title">' + t('Einheiten') + ' <span class="count">' + started.length + '</span></h2><div class="list units-mini">' + shown.map(function (x) {
+        var u = x.u;
         return '<button class="row" data-u="' + u.id + '"><span class="tag' + lvc(u.level) + '">' + u.ch + '</span>' +
-          '<span class="grow"><span class="t" lang="de">' + esc(u.title) + '</span><div class="mini-meter"><i style="width:' + m + '%"></i></div></span>' +
-          '<span class="pct">' + m + '%</span></button>';
-      }).join('') + '</div>' : '<div class="empty">' + UI.book.replace('<svg', '<svg style="fill:var(--ink-3)"') + '<a class="btn" href="#/">' + t('Lernen') + '</a></div>');
-    html += notebookHTML();
+          '<span class="grow"><span class="t" lang="de">' + esc(u.title) + '</span><span class="mini-meter ' + accClass(x.m) + '"><i style="width:' + x.m + '%"></i></span></span>' +
+          '<span class="pct">' + x.m + '%</span></button>';
+      }).join('') + '</div>' +
+      (started.length > UNITS_SHOW ? '<button class="btn ghost block small" data-act="units-all" style="margin-top:12px">' + t(revAllUnits ? 'Weniger anzeigen' : 'Alle {n} anzeigen', { n: started.length }) + '</button>' : '')
+      : '<div class="empty">' + UI.book.replace('<svg', '<svg style="fill:var(--ink-3)"') + '<a class="btn" href="#/">' + t('Lernen') + '</a></div>');
     view.innerHTML = '<div>' + html + '</div>';
-    wireNotebook();
     var r = view.querySelector('[data-act="review"]'); if (r) r.onclick = startReview;
     var m = view.querySelector('[data-act="mixed"]'); if (m) m.onclick = startMixed;
     var dc = view.querySelector('[data-act="dict"]'); if (dc) dc.onclick = startDictation;
     var cb = view.querySelector('[data-act="cards"]'); if (cb) cb.onclick = startCards;
     var mk = view.querySelector('[data-act="mock"]'); if (mk) mk.onclick = mockSheet;
+    var ua = view.querySelector('[data-act="units-all"]');
+    if (ua) ua.onclick = function () { revAllUnits = !revAllUnits; var y = scroller().scrollTop; viewReview(); scroller().scrollTop = y; };
     view.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () { unitSheet(unitById[b.dataset.u]); }; });
   }
 
-  // ---------- mistake notebook ----------
-  var NB_PAGE = 20, nbShown = NB_PAGE;
+  // ---------- mistake notebook (#/review/notebook): open ones (still in review) or learned ones, newest first ----------
+  var NB_PAGE = 20, nbShown = NB_PAGE, nbFilter = 'open';
   function notebookIds() {
     var items = S.state.items;
     return Object.keys(items).filter(function (id) { return itemIndex[id] && items[id].w > 0; })
-      .sort(function (a, b) {
-        var A = items[a], B = items[b];
-        return ((B.box > 0) - (A.box > 0)) || (B.last - A.last);
-      });
+      .sort(function (a, b) { return S.state.items[b].last - S.state.items[a].last; });
   }
-  function notebookHTML() {
+  function notebookCounts() {
     var ids = notebookIds();
-    if (!ids.length) return '';
-    var open = ids.filter(function (id) { return S.state.items[id].box > 0; }).length;
-    return '<h2 class="section-title">' + t('Fehlerheft') + ' <span class="count">' + open + ' / ' + ids.length + '</span>' +
-      '<button class="info" data-tip="' + t('Rot: noch in der Wiederholung. Grün: inzwischen richtig beantwortet.') + '" aria-label="' + t('Info: Rot heißt noch offen, Grün heißt gelernt') + '">i</button></h2>' +
-      '<div class="list nb">' + ids.slice(0, nbShown).map(function (id) {
+    return { all: ids.length, open: ids.filter(function (id) { return S.state.items[id].box > 0; }).length };
+  }
+  function viewNotebook() {
+    var all = notebookIds(), c = notebookCounts();
+    if (nbFilter === 'open' && !c.open && c.all) nbFilter = 'fixed';
+    var ids = all.filter(function (id) { return (S.state.items[id].box > 0) === (nbFilter === 'open'); });
+    view.innerHTML = '<div>' +
+      '<div class="page-head"><a class="icon-btn" href="#/review" aria-label="' + t('Zurück') + '">' + UI.back + '</a><h1>' + t('Fehlerheft') + '</h1></div>' +
+      '<div class="seg small nb-filter" role="group">' + [['open', t('Offen'), c.open], ['fixed', t('Korrigiert'), c.all - c.open]].map(function (o) {
+        return '<button aria-pressed="' + (nbFilter === o[0]) + '" data-nbf="' + o[0] + '">' + o[1] + ' <small>' + o[2] + '</small></button>';
+      }).join('') + '</div>' +
+      (ids.length ? '<div class="list nb">' + ids.slice(0, nbShown).map(function (id) {
         var info = itemIndex[id], ex = info.ex, it = S.state.items[id];
         return '<div class="nb-card ' + (it.box > 0 ? 'open' : 'fixed') + '">' +
           '<div class="nb-top"><span class="tag' + lvc(info.unit.level) + '">' + esc(info.unit.title) + '</span><span class="nb-w">×' + it.w + '</span></div>' +
           '<p lang="de" data-say="' + esc(G.fullSentence(ex)) + '">' + esc(G.answerText(ex)) + '</p>' +
           (ex.e ? '<small>' + ex.e + '</small>' : '') +
         '</div>';
-      }).join('') + '</div>' +
-      (ids.length > nbShown ? '<button class="btn ghost block small" data-act="nb-more" style="margin-top:12px">' + t('Mehr anzeigen') + '</button>' : '');
-  }
-  function wireNotebook() {
+      }).join('') + '</div>' : '<div class="empty">' + t('Alles erledigt') + '</div>') +
+      (ids.length > nbShown ? '<button class="btn ghost block small" data-act="nb-more" style="margin-top:12px">' + t('Mehr anzeigen') + '</button>' : '') +
+      '</div>';
     wireSpeak(view);
     var more = view.querySelector('[data-act="nb-more"]');
-    if (more) more.onclick = function () { nbShown += NB_PAGE; var y = scroller().scrollTop; viewReview(); scroller().scrollTop = y; };
+    if (more) more.onclick = function () { nbShown += NB_PAGE; var y = scroller().scrollTop; viewNotebook(); scroller().scrollTop = y; };
+    view.querySelectorAll('[data-nbf]').forEach(function (b) {
+      b.onclick = function () { nbFilter = b.dataset.nbf; nbShown = NB_PAGE; viewNotebook(); };
+    });
   }
 
   function viewStats() {
@@ -1530,14 +1547,14 @@
     var r = parts[0] || 'learn';
     var nav = r;
     if (r === 'unit') { viewUnit(parts[1]); nav = 'learn'; }
-    else if (r === 'review') viewReview();
+    else if (r === 'review') { if (parts[1] === 'notebook') viewNotebook(); else viewReview(); }
     else if (r === 'stats') { viewStats(); var cs = view.querySelector('.cal-scroll'); if (cs) cs.scrollLeft = cs.scrollWidth; }
     else if (r === 'words') { if (parts[1] === 'list') viewWordList(); else viewWords(); }
     else if (r === 'ref') { viewRef(); nav = 'words'; }
     else if (r === 'settings') viewSettings();
     else { viewLearn(); nav = 'learn'; }
     renderChrome(nav);
-    return r === 'words' && parts[1] ? r + '/' + parts[1] : r;
+    return (r === 'words' || r === 'review') && parts[1] ? r + '/' + parts[1] : r;
   }
   // tablets scroll #view (see the tablet rules in css/app.css); phones and desktops scroll the document
   function scroller() {
