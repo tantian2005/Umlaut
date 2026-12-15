@@ -694,7 +694,7 @@ button.row:disabled { opacity: .6; cursor: default; }
 .jk-now { padding: 14px 16px; border-radius: var(--radius-sm); background: var(--primary-soft); margin-bottom: 14px; }
 .jk-now .jk-next { margin-top: 10px; border-top-color: color-mix(in srgb, var(--primary) 25%, transparent); color: var(--ink-2); }
 .jk-have { display: flex; align-items: center; gap: 10px; color: var(--primary); }
-.jk-steps { margin: 0 0 18px; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; color: var(--ink-2); }
+.jk-steps { margin: 0 0 18px; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; color: var(--ink-2); }
 
 /* weak spots: accuracy by question type, weakest units */
 .acc-list { display: flex; flex-direction: column; gap: 10px; }

@@ -980,7 +980,7 @@
     var weak = S.weakIds(validIds()).length;
     var started = units.filter(function (u) { return S.unit(u.id).lessons > 0; });
     var html =
-      '<div class="page-head"><h1>' + t('Wiederholen') + '</h1></div>' +
+      '<h1 class="sr-only">' + t('Wiederholen') + '</h1>' +
       '<div class="hero">' +
         '<div class="num' + (due ? '' : ' zero') + '">' + (due ? due : UI.check.replace('<svg', '<svg width="48" height="48" fill="currentColor"')) + '</div>' +
         '<div class="grow"><h2>' + t(due ? 'Zu wiederholen' : 'Alles erledigt') + '</h2>' +
@@ -1055,7 +1055,7 @@
     var cal = calendarHTML(st, today, goal);
     var ws = wordStats();
     view.innerHTML = '<div>' +
-      '<div class="page-head"><h1>' + t('Statistik') + '</h1></div>' +
+      '<h1 class="sr-only">' + t('Statistik') + '</h1>' +
       streakCardHTML() +
       '<div class="stat-grid">' +
         stat(UI.bolt, st.xp, t('XP')) +
@@ -1110,14 +1110,14 @@
   function jokerSheet() {
     var j = jokerProgress();
     var s = openSheet(
-      '<div class="sheet-head"><div><h2>' + t('So funktioniert der Joker') + '</h2></div>' +
+      '<div class="sheet-head"><div><h2>' + t('Joker') + '</h2></div>' +
         '<button class="icon-btn" data-close aria-label="' + t('Schließen') + '">' + UI.close + '</button></div>' +
       '<div class="jk-now"><span class="jk-have">' + shieldsHTML(j.f) + '<b>' + t('Joker {a} / {b}', { a: j.f, b: S.FREEZE_MAX }) + '</b></span>' + jokerNextHTML(j) + '</div>' +
-      '<ol class="jk-steps">' +
-        '<li>' + t('Alle {n} Lerntage in Folge bekommst du einen Joker, höchstens {m}.', { n: S.FREEZE_EVERY, m: S.FREEZE_MAX }) + '</li>' +
-        '<li>' + t('Du musst nichts tun: Hast du einen Tag verpasst, deckt ihn bei der nächsten Lektion automatisch ein Joker ab. Für zwei Tage braucht es zwei.') + '</li>' +
-        '<li>' + t('Abgedeckte Tage sind im Kalender blau.') + '</li>' +
-      '</ol>' +
+      '<ul class="jk-steps">' +
+        '<li>' + t('{n} Tage in Folge lernen: ein Joker, höchstens {m}.', { n: S.FREEZE_EVERY, m: S.FREEZE_MAX }) + '</li>' +
+        '<li>' + t('Einen Tag verpasst? Die nächste Lektion holt ihn automatisch nach, die Serie bleibt.') + '</li>' +
+        '<li>' + t('Nachgeholte Tage sind im Kalender blau.') + '</li>' +
+      '</ul>' +
       '<button class="btn block" data-act="ok" data-autofocus>' + t('Verstanden') + '</button>');
     s.el.querySelector('[data-act="ok"]').onclick = s.close;
   }
@@ -1272,7 +1272,7 @@
     // A1 and A2 share one tile (few words)
     var levels = ['A1–2', 'B1', 'B2', 'C1'];
     view.innerHTML = '<div class="words-page">' +
-      '<div class="page-head"><h1>' + t('Wortschatz') + '</h1></div>' +
+      '<h1 class="sr-only">' + t('Wortschatz') + '</h1>' +
       '<div class="word-cards">' + levels.map(function (lv) {
         var b = lv === 'A1–2' ? ['A1', 'A2'].reduce(function (s, l) { var x = ws.by[l] || { total: 0, seen: 0 }; return { total: s.total + x.total, seen: s.seen + x.seen }; }, { total: 0, seen: 0 }) : ws.by[lv] || { total: 0, seen: 0 };
         if (lv === 'A1–2') return '<div class="stat wc"><span class="tag a1">' + lv + '</span><div><b>' + b.seen + ' / ' + b.total + '</b><div class="mini-meter"><i style="width:' + (100 * b.seen / Math.max(1, b.total)) + '%"></i></div></div></div>';
@@ -1411,7 +1411,7 @@
       return '<label class="setting sw-row" for="sw-' + key + '"><span>' + label + '</span><span class="switch"><input type="checkbox" role="switch" id="sw-' + key + '" data-sw="' + key + '"' + (s[key] ? ' checked' : '') + '><i aria-hidden="true"></i></span></label>';
     }
     view.innerHTML = '<div>' +
-      '<div class="page-head"><h1>' + t('Einstellungen') + '</h1></div>' +
+      '<h1 class="sr-only">' + t('Einstellungen') + '</h1>' +
       '<div class="list">' +
         '<div class="setting"><span>' + t('Sprache') + '</span>' + seg('lang', [['zh', '中文'], ['en', 'English']], G.i18n.lang()) + '</div>' +
         '<div class="setting"><span>' + t('Tagesziel') + '</span>' + seg('goal', [[10, '10'], [20, '20'], [30, '30'], [50, '50']], s.goal) + '</div>' +
