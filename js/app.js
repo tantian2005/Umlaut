@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.6.4';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.6.5';   // shown in settings; raise it with each release (sw.js CACHE separately)
   G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
@@ -130,7 +130,8 @@
     lessons: '<svg viewBox="0 0 24 24"><path fill="#3b5bdb" d="M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2z"/><path fill="#fff" d="M7 8h8v1.6H7zm0 3.5h8v1.6H7z"/><path fill="#8b3fd9" d="M18 7h2v13a2 2 0 0 1-2 2H7v-2h11z"/></svg>',
     acc: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#18a058"/><path fill="#fff" d="m10.5 16.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg>',
     best: '<svg viewBox="0 0 24 24"><path fill="#f2a900" d="m12 2 3 6.3 6.9.9-5 4.8 1.2 6.9L12 17.6 5.9 20.9 7.1 14l-5-4.8 6.9-.9z"/></svg>',
-    time: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#3b5bdb"/><path fill="#fff" d="M11 6h2v5.4l3.6 2.1-1 1.7L11 12.6z"/></svg>'
+    time: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#3b5bdb"/><path fill="#fff" d="M11 6h2v5.4l3.6 2.1-1 1.7L11 12.6z"/></svg>',
+    shield: '<svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path class="tick" d="m10.6 15.4-3.3-3.3 1.4-1.4 1.9 1.9 4.7-4.7 1.4 1.4z"/></svg>'
   };
   var UNIT_ICONS = {
     clock: '<path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 10.4 3.6 2.1-1 1.7L11 13.6V6h2z"/>',
@@ -1114,15 +1115,17 @@
     ref: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16a1 1 0 0 1 1 1v9.2a6 6 0 0 0-2-1.6V9h-6v2.3a6 6 0 0 0-2 1.7v-4H5v4h5.1a6 6 0 0 0-.1 1v1H5v4h5.6a6 6 0 0 0 1.3 2H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zm1 2v2h4V5zm6 0v2h8V5zm5 8a4 4 0 0 1 3.4 6.1l2.3 2.3-1.4 1.4-2.3-2.3A4 4 0 1 1 16 13zm0 2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>',
     list: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h2v2H4zm4 0h12v2H8zM4 11h2v2H4zm4 0h12v2H8zm-4 6h2v2H4zm4 0h12v2H8z"/></svg>',
     dict: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a9 9 0 0 0-9 9v7a3 3 0 0 0 3 3h3v-8H5v-2a7 7 0 0 1 14 0v2h-4v8h3a3 3 0 0 0 3-3v-7a9 9 0 0 0-9-9z"/></svg>',
+    nb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm3.4 6L8 9.4 10.6 12 8 14.6 9.4 16 12 13.4l2.6 2.6 1.4-1.4-2.6-2.6L16 9.4 14.6 8 12 10.6z"/></svg>',
     go: '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 8.6 7.4 13.2 12l-4.6 4.6L10 18l6-6z"/></svg>'
   };
-  function practiceHTML(started) {
-    if (!started.length) return '';
+  function practiceHTML(started, first) {
+    if (!started.length && !first) return '';
     function prRow(act, ic, title, sub) {
       return '<button class="row" data-act="' + act + '"><span class="row-ic ' + ic + '">' + PR_ICON[ic] + '</span>' +
         '<span class="grow"><span class="t">' + title + '</span><span class="s">' + sub + '</span></span>' + PR_ICON.go + '</button>';
     }
-    var rows = [prRow('mixed', 'mix', t('Gemischtes Training'), t(started.length === 1 ? '{n} Einheit' : '{n} Einheiten', { n: started.length }))];
+    var rows = first ? [first] : [];
+    if (started.length) rows.push(prRow('mixed', 'mix', t('Gemischtes Training'), t(started.length === 1 ? '{n} Einheit' : '{n} Einheiten', { n: started.length })));
     var paused = G.dictPause.clock();
     if (G.sound.canSpeak() && G.sound.hasGermanVoice() && dictationPool().length) rows.push(prRow('dict', 'dict', t('Diktat'), paused ? t('Pausiert bis {t}', { t: paused }) : t('{n} Sätze', { n: 10 })));
     rows.push(cardRowHTML());
@@ -1130,66 +1133,81 @@
     return '<div class="list practice">' + rows.join('') + '</div>';
   }
 
+  // Review tab: due count, practice, units weakest first (a few, then all), and a row into the mistake notebook (#/review/notebook)
+  var UNITS_SHOW = 4, revAllUnits = false;
   function viewReview() {
     var due = dueCount(), dm = dueMistakes().length;
     var weak = S.weakIds(validIds()).length;
-    var started = units.filter(function (u) { return S.unit(u.id).lessons > 0; });
+    var started = units.filter(function (u) { return S.unit(u.id).lessons > 0; })
+      .map(function (u) { return { u: u, m: Math.round(mastery(u) * 100) }; })
+      .sort(function (a, b) { return a.m - b.m; });
+    var shown = revAllUnits ? started : started.slice(0, UNITS_SHOW);
+    var nb = notebookCounts();
     var html =
-      '<div class="page-head"><h1>' + t('Wiederholen') + '</h1></div>' +
+      '<div class="page-head top"><h1>' + t('Wiederholen') + '</h1></div>' +
       '<div class="hero">' +
         '<div class="num' + (due ? '' : ' zero') + '">' + (due ? due : UI.check.replace('<svg', '<svg width="48" height="48" fill="currentColor"')) + '</div>' +
         '<div class="grow"><h2>' + t(due ? 'Zu wiederholen' : 'Alles erledigt') + '</h2>' +
         (weak > dm ? '<div class="sub">' + t('{n} später', { n: weak - dm }) + '</div>' : '') + '</div>' +
         (due ? '<button class="btn bad" data-act="review">' + t('Start') + '</button>' : '') +
       '</div>' +
-      practiceHTML(started) +
-      (started.length ? '<h2 class="section-title">' + t('Einheiten') + '</h2><div class="list">' + started.map(function (u) {
-        var m = Math.round(mastery(u) * 100);
+      practiceHTML(started, nb.all ? '<a class="row" href="#/review/notebook"><span class="row-ic nb">' + PR_ICON.nb + '</span>' +
+        '<span class="grow"><span class="t">' + t('Fehlerheft') + '</span><span class="s">' + t('{a} offen · {b} korrigiert', { a: nb.open, b: nb.all - nb.open }) + '</span></span>' + PR_ICON.go + '</a>' : '') +
+      (started.length ? '<h2 class="section-title">' + t('Einheiten') + ' <span class="count">' + started.length + '</span></h2><div class="list units-mini">' + shown.map(function (x) {
+        var u = x.u;
         return '<button class="row" data-u="' + u.id + '"><span class="tag' + lvc(u.level) + '">' + u.ch + '</span>' +
-          '<span class="grow"><span class="t" lang="de">' + esc(u.title) + '</span><div class="mini-meter"><i style="width:' + m + '%"></i></div></span>' +
-          '<span class="pct">' + m + '%</span></button>';
-      }).join('') + '</div>' : '<div class="empty">' + UI.book.replace('<svg', '<svg style="fill:var(--ink-3)"') + '<a class="btn" href="#/">' + t('Lernen') + '</a></div>');
-    html += notebookHTML();
+          '<span class="grow"><span class="t" lang="de">' + esc(u.title) + '</span><span class="mini-meter ' + accClass(x.m) + '"><i style="width:' + x.m + '%"></i></span></span>' +
+          '<span class="pct">' + x.m + '%</span></button>';
+      }).join('') + '</div>' +
+      (started.length > UNITS_SHOW ? '<button class="btn ghost block small" data-act="units-all" style="margin-top:12px">' + t(revAllUnits ? 'Weniger anzeigen' : 'Alle {n} anzeigen', { n: started.length }) + '</button>' : '')
+      : '<div class="empty">' + UI.book.replace('<svg', '<svg style="fill:var(--ink-3)"') + '<a class="btn" href="#/">' + t('Lernen') + '</a></div>');
     view.innerHTML = '<div>' + html + '</div>';
-    wireNotebook();
     var r = view.querySelector('[data-act="review"]'); if (r) r.onclick = startReview;
     var m = view.querySelector('[data-act="mixed"]'); if (m) m.onclick = startMixed;
     var dc = view.querySelector('[data-act="dict"]'); if (dc) dc.onclick = startDictation;
     var cb = view.querySelector('[data-act="cards"]'); if (cb) cb.onclick = startCards;
     var mk = view.querySelector('[data-act="mock"]'); if (mk) mk.onclick = mockSheet;
+    var ua = view.querySelector('[data-act="units-all"]');
+    if (ua) ua.onclick = function () { revAllUnits = !revAllUnits; var y = scroller().scrollTop; viewReview(); scroller().scrollTop = y; };
     view.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () { unitSheet(unitById[b.dataset.u]); }; });
   }
 
-  // ---------- mistake notebook ----------
-  var NB_PAGE = 20, nbShown = NB_PAGE;
+  // ---------- mistake notebook (#/review/notebook): open ones (still in review) or learned ones, newest first ----------
+  var NB_PAGE = 20, nbShown = NB_PAGE, nbFilter = 'open';
   function notebookIds() {
     var items = S.state.items;
     return Object.keys(items).filter(function (id) { return itemIndex[id] && items[id].w > 0; })
-      .sort(function (a, b) {
-        var A = items[a], B = items[b];
-        return ((B.box > 0) - (A.box > 0)) || (B.last - A.last);
-      });
+      .sort(function (a, b) { return S.state.items[b].last - S.state.items[a].last; });
   }
-  function notebookHTML() {
+  function notebookCounts() {
     var ids = notebookIds();
-    if (!ids.length) return '';
-    var open = ids.filter(function (id) { return S.state.items[id].box > 0; }).length;
-    return '<h2 class="section-title">' + t('Fehlerheft') + ' <span class="count">' + open + ' / ' + ids.length + '</span>' +
-      '<button class="info" data-tip="' + t('Rot: noch in der Wiederholung. Grün: inzwischen richtig beantwortet.') + '" aria-label="' + t('Info: Rot heißt noch offen, Grün heißt gelernt') + '">i</button></h2>' +
-      '<div class="list nb">' + ids.slice(0, nbShown).map(function (id) {
+    return { all: ids.length, open: ids.filter(function (id) { return S.state.items[id].box > 0; }).length };
+  }
+  function viewNotebook() {
+    var all = notebookIds(), c = notebookCounts();
+    if (nbFilter === 'open' && !c.open && c.all) nbFilter = 'fixed';
+    var ids = all.filter(function (id) { return (S.state.items[id].box > 0) === (nbFilter === 'open'); });
+    view.innerHTML = '<div>' +
+      '<div class="page-head"><a class="icon-btn" href="#/review" aria-label="' + t('Zurück') + '">' + UI.back + '</a><h1>' + t('Fehlerheft') + '</h1></div>' +
+      '<div class="seg small nb-filter" role="group">' + [['open', t('Offen'), c.open], ['fixed', t('Korrigiert'), c.all - c.open]].map(function (o) {
+        return '<button aria-pressed="' + (nbFilter === o[0]) + '" data-nbf="' + o[0] + '">' + o[1] + ' <small>' + o[2] + '</small></button>';
+      }).join('') + '</div>' +
+      (ids.length ? '<div class="list nb">' + ids.slice(0, nbShown).map(function (id) {
         var info = itemIndex[id], ex = info.ex, it = S.state.items[id];
         return '<div class="nb-card ' + (it.box > 0 ? 'open' : 'fixed') + '">' +
           '<div class="nb-top"><span class="tag' + lvc(info.unit.level) + '">' + esc(info.unit.title) + '</span><span class="nb-w">×' + it.w + '</span></div>' +
           '<p lang="de" data-say="' + esc(G.fullSentence(ex)) + '">' + esc(G.answerText(ex)) + '</p>' +
           (ex.e ? '<small>' + ex.e + '</small>' : '') +
         '</div>';
-      }).join('') + '</div>' +
-      (ids.length > nbShown ? '<button class="btn ghost block small" data-act="nb-more" style="margin-top:12px">' + t('Mehr anzeigen') + '</button>' : '');
-  }
-  function wireNotebook() {
+      }).join('') + '</div>' : '<div class="empty">' + t('Alles erledigt') + '</div>') +
+      (ids.length > nbShown ? '<button class="btn ghost block small" data-act="nb-more" style="margin-top:12px">' + t('Mehr anzeigen') + '</button>' : '') +
+      '</div>';
     wireSpeak(view);
     var more = view.querySelector('[data-act="nb-more"]');
-    if (more) more.onclick = function () { nbShown += NB_PAGE; var y = scroller().scrollTop; viewReview(); scroller().scrollTop = y; };
+    if (more) more.onclick = function () { nbShown += NB_PAGE; var y = scroller().scrollTop; viewNotebook(); scroller().scrollTop = y; };
+    view.querySelectorAll('[data-nbf]').forEach(function (b) {
+      b.onclick = function () { nbFilter = b.dataset.nbf; nbShown = NB_PAGE; viewNotebook(); };
+    });
   }
 
   function viewStats() {
@@ -1198,30 +1216,33 @@
     var acc = tot.answered ? Math.round(100 * tot.correct / tot.answered) : 0;
     var mins = Math.round(tot.ms / 60000);
     var today = S.dayKey(), goal = st.settings.goal;
+    var frozen = {};
+    (st.streak.frozen || []).forEach(function (k) { frozen[k] = 1; });
     var days = [], max = goal;
     for (var i = 6; i >= 0; i--) {
       var k = S.shiftDay(today, -i), v = st.days[k] || 0;
       var p = k.split('-');
-      days.push({ k: k, v: v, d: WD[new Date(+p[0], +p[1] - 1, +p[2]).getDay()] });
+      days.push({ k: k, v: v, fz: !v && frozen[k], d: WD[new Date(+p[0], +p[1] - 1, +p[2]).getDay()] });
       if (v > max) max = v;
     }
     var cal = calendarHTML(st, today, goal);
     var ws = wordStats();
     view.innerHTML = '<div>' +
-      '<div class="page-head"><h1>' + t('Statistik') + '</h1></div>' +
+      '<div class="page-head top"><h1>' + t('Statistik') + '</h1></div>' +
+      streakCardHTML() +
       '<div class="stat-grid">' +
-        stat(UI.flame, S.streak() + (S.freezes() ? ' <small class="freeze" title="' + t('Alle 7 Tage in Folge gibt es einen Joker. Fehlt ein Tag, hält er die Serie.') + '">' + t('Joker ×{n}', { n: S.freezes() }) + '</small>' : ''), t('Serie')) +
-        stat(UI.best, st.streak.best || 0, t('Rekord')) +
         stat(UI.bolt, st.xp, t('XP')) +
         stat(UI.lessons, tot.lessons, t('Lektionen')) +
         stat(UI.acc, acc + '%', t('Genauigkeit')) +
-        stat(UI.time, t('{n} min', { n: mins }), t('Lernzeit')) +
-        stat(UI.book.replace('<svg', '<svg fill="#0c8599"'), ws.seen + ' / ' + ws.total, t('Wörter')) +
-        stat(UI.trophy.replace('<svg', '<svg fill="#f2a900"'), chapters.filter(function (c) { return S.testScore(c.id) >= S.PASS; }).length + ' / ' + chapters.length, t('Tests bestanden')) +
+        stat(UI.time, mins < 60 ? t('{n} min', { n: mins }) : t('{n} h', { n: Math.round(mins / 6) / 10 }), t('Lernzeit')) +
+        stat(UI.book.replace('<svg', '<svg fill="#0c8599"'), ws.seen + '<small>/' + ws.total + '</small>', t('Wörter')) +
+        stat(UI.trophy.replace('<svg', '<svg fill="#f2a900"'), chapters.filter(function (c) { return S.testScore(c.id) >= S.PASS; }).length + '<small>/' + chapters.length + '</small>', t('Tests bestanden')) +
       '</div>' +
       '<div class="card"><h3>' + t('Diese Woche') + '</h3><div class="week">' + days.map(function (d) {
         var h = d.v ? Math.max(6, 100 * d.v / max) : 4;
-        return '<div class="bar' + (d.v >= goal ? ' goal' : '') + (d.v ? '' : ' zero') + (d.k === today ? ' today' : '') + '"><em>' + (d.v || '') + '</em><i style="height:' + h + '%"></i><span>' + d.d + '</span></div>';
+        return '<div class="bar' + (d.v >= goal ? ' goal' : '') + (d.v ? '' : ' zero') + (d.fz ? ' fz' : '') + (d.k === today ? ' today' : '') + '">' +
+          (d.fz ? '<em class="fz-mark" title="' + t('Joker') + '">' + UI.shield + '</em>' : '<em>' + (d.v || '') + '</em>') +
+          '<i style="height:' + h + '%"></i><span>' + d.d + '</span></div>';
       }).join('') + '</div></div>' +
       '<div class="card" style="margin-top:16px"><h3>' + t('Lernkalender') + ' <span class="count">' + t('{n} Lerntage im letzten Jahr', { n: cal.days }) + '</span></h3>' + cal.html + '</div>' +
       '<div class="card" style="margin-top:16px"><h3>' + t('Einheiten') + '</h3><div class="prog-list">' +
@@ -1229,8 +1250,49 @@
       '</div></div>' +
       weakHTML() +
       '</div>';
+    view.querySelector('[data-act="streak"]').onclick = jokerSheet;
     view.querySelectorAll('[data-weak]').forEach(function (b) { b.onclick = function () { startWeak(unitById[b.dataset.weak]); }; });
     view.querySelectorAll('[data-ecat]').forEach(function (b) { b.onclick = function () { startErrorType(b.dataset.ecat); }; });
+  }
+
+  // ---------- streak and freezes ("补签"): earned every S.FREEZE_EVERY days in a row, used by themselves ----------
+  // Days towards the next freeze: today counts once a lesson is done; a broken streak starts from 0.
+  function jokerProgress() {
+    var n = S.streak(), f = S.freezes();
+    return { n: n, f: f, full: f >= S.FREEZE_MAX, into: n % S.FREEZE_EVERY, left: S.FREEZE_EVERY - n % S.FREEZE_EVERY };
+  }
+  function shieldsHTML(f) {
+    var h = '';
+    for (var i = 0; i < S.FREEZE_MAX; i++) h += '<span class="shield' + (i < f ? ' on' : '') + '">' + UI.shield + '</span>';
+    return '<span class="shields">' + h + '</span>';
+  }
+  function jokerNextHTML(j) {
+    var dots = '';
+    for (var i = 0; i < S.FREEZE_EVERY; i++) dots += '<i' + (i < j.into ? ' class="on"' : '') + '></i>';
+    return '<span class="jk-next"><span class="jk-dots" aria-hidden="true">' + dots + '</span><span>' +
+      (j.full ? t('Joker voll') : t(j.left === 1 ? 'Noch 1 Tag bis zum nächsten Joker' : 'Noch {n} Tage bis zum nächsten Joker', { n: j.left })) + '</span></span>';
+  }
+  function streakCardHTML() {
+    var j = jokerProgress();
+    return '<button class="streak-card" data-act="streak" aria-label="' + t('Serie: {n}', { n: j.n }) + ' · ' + t('Joker {a} / {b}', { a: j.f, b: S.FREEZE_MAX }) + '">' +
+      '<span class="sc-top">' + UI.flame +
+        '<span class="sc-num"><b>' + j.n + '</b><span>' + t('Serie') + ' · ' + t('Rekord {n}', { n: S.state.streak.best || 0 }) + '</span></span>' +
+        '<span class="sc-joker">' + shieldsHTML(j.f) + '<span>' + t('Joker {a} / {b}', { a: j.f, b: S.FREEZE_MAX }) + '</span></span>' +
+      '</span>' + jokerNextHTML(j) + '</button>';
+  }
+  function jokerSheet() {
+    var j = jokerProgress();
+    var s = openSheet(
+      '<div class="sheet-head"><div><h2>' + t('Joker') + '</h2></div>' +
+        '<button class="icon-btn" data-close aria-label="' + t('Schließen') + '">' + UI.close + '</button></div>' +
+      '<div class="jk-now"><span class="jk-have">' + shieldsHTML(j.f) + '<b>' + t('Joker {a} / {b}', { a: j.f, b: S.FREEZE_MAX }) + '</b></span>' + jokerNextHTML(j) + '</div>' +
+      '<ul class="jk-steps">' +
+        '<li>' + t('{n} Tage in Folge lernen: ein Joker, höchstens {m}.', { n: S.FREEZE_EVERY, m: S.FREEZE_MAX }) + '</li>' +
+        '<li>' + t('Einen Tag verpasst? Die nächste Lektion holt ihn automatisch nach, die Serie bleibt.') + '</li>' +
+        '<li>' + t('Nachgeholte Tage sind im Kalender blau.') + '</li>' +
+      '</ul>' +
+      '<button class="btn block" data-act="ok" data-autofocus>' + t('Verstanden') + '</button>');
+    s.el.querySelector('[data-act="ok"]').onclick = s.close;
   }
 
   // ---------- weak spots (stats page): accuracy by question type and by unit ----------
@@ -1365,7 +1427,8 @@
       '<div class="cal-months">' + months + '</div>' +
       '<div class="cal-days"><span></span><span>' + wd[1] + '</span><span></span><span>' + wd[3] + '</span><span></span><span>' + wd[5] + '</span><span></span></div>' +
       '<div class="cal-grid">' + cells + '</div></div></div>' +
-      '<div class="cal-legend">' + t('Weniger') + '<i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>' + t('Mehr') + '</div>';
+      '<div class="cal-legend">' + (st.streak.frozen && st.streak.frozen.length ? '<i class="fz"></i>' + t('Joker') + '<b class="sep"></b>' : '') +
+        t('Weniger') + '<i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>' + t('Mehr') + '</div>';
     return { html: html, days: active };
   }
 
@@ -1382,7 +1445,7 @@
     // A1 and A2 share one tile (few words)
     var levels = ['A1–2', 'B1', 'B2', 'C1'];
     view.innerHTML = '<div class="words-page">' +
-      '<div class="page-head"><h1>' + t('Wortschatz') + '</h1></div>' +
+      '<div class="page-head top"><h1>' + t('Wortschatz') + '</h1></div>' +
       '<div class="word-cards">' + levels.map(function (lv) {
         var b = lv === 'A1–2' ? ['A1', 'A2'].reduce(function (s, l) { var x = ws.by[l] || { total: 0, seen: 0 }; return { total: s.total + x.total, seen: s.seen + x.seen }; }, { total: 0, seen: 0 }) : ws.by[lv] || { total: 0, seen: 0 };
         if (lv === 'A1–2') return '<div class="stat wc"><span class="tag a1">' + lv + '</span><div><b>' + b.seen + ' / ' + b.total + '</b><div class="mini-meter"><i style="width:' + (100 * b.seen / Math.max(1, b.total)) + '%"></i></div></div></div>';
@@ -1521,7 +1584,7 @@
       return '<label class="setting sw-row" for="sw-' + key + '"><span>' + label + '</span><span class="switch"><input type="checkbox" role="switch" id="sw-' + key + '" data-sw="' + key + '"' + (s[key] ? ' checked' : '') + '><i aria-hidden="true"></i></span></label>';
     }
     view.innerHTML = '<div>' +
-      '<div class="page-head"><h1>' + t('Einstellungen') + '</h1></div>' +
+      '<div class="page-head top"><h1>' + t('Einstellungen') + '</h1></div>' +
       '<div class="list">' +
         '<div class="setting"><span>' + t('Sprache') + '</span>' + seg('lang', [['zh', '中文'], ['en', 'English']], G.i18n.lang()) + '</div>' +
         '<div class="setting"><span>' + t('Tagesziel') + '</span>' + seg('goal', [[10, '10'], [20, '20'], [30, '30'], [50, '50']], s.goal) + '</div>' +
@@ -1641,13 +1704,13 @@
     var nav = r === 'ref' ? 'words' : /^(review|stats|words|settings)$/.test(r) ? r : 'learn';
     renderChrome(nav);   // first: the path is placed below the top bar, so its height (--tb) must be known
     if (r === 'unit') viewUnit(parts[1]);
-    else if (r === 'review') viewReview();
+    else if (r === 'review') { if (parts[1] === 'notebook') viewNotebook(); else viewReview(); }
     else if (r === 'stats') { viewStats(); var cs = view.querySelector('.cal-scroll'); if (cs) cs.scrollLeft = cs.scrollWidth; }
     else if (r === 'words') { if (parts[1] === 'list') viewWordList(); else viewWords(); }
     else if (r === 'ref') viewRef();
     else if (r === 'settings') viewSettings();
     else viewLearn();
-    return r === 'words' && parts[1] ? r + '/' + parts[1] : r;
+    return (r === 'words' || r === 'review') && parts[1] ? r + '/' + parts[1] : r;
   }
   // tablets scroll #view (see the tablet rules in css/app.css); phones and desktops scroll the document
   function scroller() {
