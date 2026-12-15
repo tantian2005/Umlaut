@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.6.3';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.6.4';   // shown in settings; raise it with each release (sw.js CACHE separately)
   G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
@@ -161,8 +161,11 @@
   }
 
   // ---------- helpers ----------
+  // shownAs: unitId -> lesson count to draw instead of the real one (the path as it was before a lesson, see growPath)
+  var shownAs = null;
+  function lessonsOf(u) { return shownAs && shownAs[u.id] != null ? shownAs[u.id] : S.unit(u.id).lessons; }
   function unitState(u) {
-    var n = S.unit(u.id).lessons;
+    var n = lessonsOf(u);
     if (n >= need(u)) return 'done';
     if (n > 0) return 'started';
     return 'fresh';
@@ -748,6 +751,7 @@
       '<a class="card card-link" href="#/words"><h3>' + t('Wortschatz') + '</h3><div class="goal-line"><div class="meter ok"><i style="width:' + (100 * ws.seen / Math.max(1, ws.total)) + '%"></i></div><b>' + ws.seen + ' / ' + ws.total + '</b></div></a>';
     var rb = rail.querySelector('[data-act="review"]');
     if (rb) rb.onclick = startReview;
+    countChips();
 
     document.querySelectorAll('.nav-link').forEach(function (a) {
       var on = a.dataset.nav === route;
@@ -761,6 +765,30 @@
     var dot = document.querySelector('[data-dot="settings"]');
     if (dot) dot.hidden = !G.backup.needsExport();
   }
+  // XP and the daily goal count up to the new value once the lesson closes (seen: what was last shown)
+  var seenXP = null, countT = null;
+  function countChips() {
+    if (document.body.classList.contains('in-lesson')) return;
+    var now = { xp: S.state.xp, today: S.todayXP() }, from = seenXP, goal = S.state.settings.goal;
+    clearTimeout(countT);
+    if (!from || now.xp <= from.xp || stillMotion()) { seenXP = now; return; }
+    function text(el, v) { var n = el.lastChild; if (n && n.nodeType === 3) n.nodeValue = v; }
+    var t0 = 0, dur = 700;
+    function frame(ts) {
+      if (!t0) t0 = ts;
+      var k = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      document.querySelectorAll('.chip.xp').forEach(function (el) { text(el, Math.round(from.xp + (now.xp - from.xp) * e)); });
+      document.querySelectorAll('.chip.goal').forEach(function (el) { text(el, Math.min(goal, Math.round(from.today + (now.today - from.today) * e)) + '/' + goal); });
+      if (k < 1) requestAnimationFrame(frame);
+    }
+    // old values right away
+    document.querySelectorAll('.chip.xp, .chip.goal').forEach(function (el) { text(el, el.classList.contains('xp') ? from.xp : Math.min(goal, from.today) + '/' + goal); });
+    countT = setTimeout(function () {
+      seenXP = now;
+      document.querySelectorAll('.chip.xp, .chip.goal').forEach(function (el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); });
+      requestAnimationFrame(frame);
+    }, 350);
+  }
   function progressRow(lv, done, total, level) {
     return '<div class="goal-line"><span class="tag' + lvc(level || lv) + '">' + lv + '</span><div class="meter ok"><i style="width:' + (100 * done / total) + '%"></i></div><b>' + done + ' / ' + total + '</b></div>';
   }
@@ -768,7 +796,7 @@
   // ---------- views ----------
   var OFFS = [0, 0.9, 1.4, 0.9, 0, -0.9, -1.4, -0.9];
 
-  function viewLearn() {
+  function buildLearn(into) {   // into: a detached element to draw into (no handlers)
     var cur = currentUnit();
     var html = '';
     chapters.forEach(function (ch) {
@@ -781,7 +809,7 @@
         '<div class="path">';
       list.forEach(function (u, i) {
         var st = unitState(u);
-        var n = Math.min(S.unit(u.id).lessons, need(u));
+        var n = Math.min(lessonsOf(u), need(u));
         var off = OFFS[i % OFFS.length] * 52;
         var isCur = cur && cur.id === u.id;
         // progress ring around the current button, with a gap so it never touches it
@@ -806,7 +834,8 @@
     if (mockUnlocked()) html += '<div class="card place-card mock-card"><div class="grow"><h3>' + t('TestDaF-Probe') + '</h3>' +
       '<p>' + t('{n} Aufgaben · {m} Minuten', { n: 30, m: MOCK_MIN }) + '</p></div>' +
       '<button class="btn gold small" data-act="mock">' + t('Start') + '</button></div>';
-    view.innerHTML = '<div>' + html + '</div>';
+    (into || view).innerHTML = '<div>' + html + '</div>';
+    if (into) return;
     var pl = view.querySelector('[data-act="place"]'); if (pl) pl.onclick = startPlacement;
     var mk = view.querySelector('[data-act="mock"]'); if (mk) mk.onclick = mockSheet;
     view.querySelectorAll('[data-test]').forEach(function (b) {
@@ -816,8 +845,141 @@
     view.querySelectorAll('.node[data-u]').forEach(function (b) {
       b.onclick = function () { unitSheet(unitById[b.dataset.u]); };
     });
-    if (pendingGlow && pendingGlow.length && !document.body.classList.contains('in-lesson')) { var g = pendingGlow; pendingGlow = null; glowPath(g); }
-    else scrollToCurrent();
+  }
+  // The learning path. Where it opens: see scrollToCurrent; it is placed before the first paint, so it never
+  // shows the top and then jumps. learnPos: place it (navigation, home(), back after a while); otherwise a
+  // re-render keeps the scroll position. After a lesson the path first shows the unit as it was, then the
+  // progress grows (growPath).
+  var learnPos = true, seenLessons = null;
+  function viewLearn() {
+    var sc = scroller(), keepY = sc.scrollTop, inLesson = document.body.classList.contains('in-lesson');
+    stopGrow();
+    var real = {}, grown = [];
+    units.forEach(function (u) { real[u.id] = S.unit(u.id).lessons; });
+    if (seenLessons && !inLesson) grown = units.filter(function (u) { return real[u.id] > (seenLessons[u.id] || 0); });
+    var glow = pendingGlow && pendingGlow.length && !inLesson;
+    if (glow || grown.length > 2 || stillMotion()) grown = [];
+    if (grown.length) { shownAs = {}; grown.forEach(function (u) { shownAs[u.id] = seenLessons[u.id] || 0; }); }
+    buildLearn();
+    shownAs = null;
+    if (!inLesson && !grown.length) seenLessons = real;
+    if (glow) { var g = pendingGlow; pendingGlow = null; learnPos = false; glowPath(g); return; }
+    if (grown.length) { learnPos = false; growPath(grown, real); return; }
+    if (learnPos && !inLesson) { learnPos = false; scrollToCurrent(); }
+    else sc.scrollTop = keepY;
+  }
+  function stillMotion() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  // a unit turns gold: pop, burst, the chapter's crown count bumps
+  function celebrate(n) {
+    n.classList.add('lit');
+    var fx = document.createElement('i');
+    fx.className = 'glow-burst';
+    n.parentNode.appendChild(fx);
+    setTimeout(function () { fx.remove(); n.classList.remove('lit'); }, 900);
+    var chip = n.closest('.chapter').querySelector('.section-banner .chip');
+    if (chip) { chip.classList.remove('bump'); void chip.offsetWidth; chip.classList.add('bump'); }
+  }
+  // After a lesson: the path shows the unit as it was, its ring fills up to the new count; a unit that is now
+  // complete turns gold with a crown, then the page glides on to the next unit, which bounces once.
+  // Any re-render in between starts it again from the same old state (seenLessons is only updated at the end).
+  var growT = [], growEnd = null;
+  function stopGrow() { growT.forEach(clearTimeout); growT = []; if (growEnd) growEnd(); }
+  function later(f, ms) { growT.push(setTimeout(f, ms)); }
+  function growPath(grown, real) {
+    var sc = scroller(), moved = false;
+    function stop() { moved = true; }
+    var evs = ['wheel', 'touchstart', 'keydown'];
+    evs.forEach(function (e) { window.addEventListener(e, stop, { passive: true }); });
+    function nodeOf(u) { return view.querySelector('.node[data-u="' + u.id + '"]'); }
+    var first = nodeOf(grown[0]);
+    var y0 = first && currentScrollY(first);
+    if (y0 != null) sc.scrollTop = y0;
+    var mastered = grown.filter(function (u) { return real[u.id] >= need(u) && (seenLessons[u.id] || 0) < need(u); });
+    later(function () {
+      grown.forEach(function (u) {
+        var n = nodeOf(u), ring = n && n.parentNode.querySelector('.pring');
+        if (!ring) return;
+        var fill = ring.querySelector('.fill');
+        if (!fill) {
+          fill = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          var at = { 'class': 'fill', cx: 54, cy: 54, r: 49, pathLength: 100, 'stroke-dasharray': 100, 'stroke-dashoffset': 100 };
+          Object.keys(at).forEach(function (k) { fill.setAttribute(k, at[k]); });
+          ring.appendChild(fill);
+          void fill.getBoundingClientRect();
+        }
+        fill.setAttribute('stroke-dashoffset', (100 * (1 - Math.min(real[u.id], need(u)) / need(u))).toFixed(1));
+        var b = n.parentNode.querySelector('.bubble');
+        if (b && real[u.id] > 0) b.textContent = t('Weiter');
+      });
+      G.sound.tap();
+    }, 350);
+    // the unit turns gold where it stands: icon, colour, ring and bubble fade; nothing moves yet
+    later(function () {
+      mastered.forEach(function (u) {
+        var n = nodeOf(u);
+        if (!n) return;
+        n.classList.remove('fresh', 'started');
+        n.classList.add('done');
+        n.innerHTML = unitIcon(u, 'done');
+        n.parentNode.querySelectorAll('.pring, .bubble').forEach(function (x) { x.classList.add('fading'); });
+        var chip = n.closest('.chapter').querySelector('.section-banner .chip');
+        if (chip) chip.innerHTML = chip.innerHTML.replace(/\d+(?= \/ )/, function (k) { return +k + 1; });
+        celebrate(n);
+      });
+      if (mastered.length) G.sound.tap();
+    }, 1050);
+    // then the path glides into its new shape (margins move smoothly) while the page scrolls to the next unit
+    later(function () {
+      var fin = document.createElement('div');
+      buildLearn(fin);
+      seenLessons = {};
+      units.forEach(function (u) { seenLessons[u.id] = S.unit(u.id).lessons; });
+      var cur = currentUnit(), el = cur && nodeOf(cur);
+      morph(fin, true);
+      var to = el && currentScrollY(el);
+      morph(fin, false);
+      if (to != null && !moved && Math.abs(to - sc.scrollTop) > 2) sc.scrollTo({ top: to, behavior: 'smooth' });
+      later(function () {
+        // the real page (same markup), kept in place
+        var a = el || nodeOf(grown[0]), top = a && a.getBoundingClientRect().top;
+        buildLearn();
+        var b = a && nodeOf(unitById[a.dataset.u]);
+        if (b && top != null) sc.scrollTop += b.getBoundingClientRect().top - top;
+        if (b && cur && cur.id !== grown[0].id) {
+          b.classList.add('hello');
+          setTimeout(function () { b.classList.remove('hello'); }, 1400);
+        }
+        end();
+      }, 650);
+    }, mastered.length ? 1700 : 1100);
+    // make the live path look like fin: classes of each unit, its ring, bubble and icon, the chapter counts.
+    // instant: no transitions (to measure where things end up), then back to how it was
+    function morph(fin, instant) {
+      if (instant) { morph.undo = []; view.classList.add('no-tr'); }
+      else if (morph.undo) { morph.undo.forEach(function (f) { f(); }); morph.undo = null; void view.offsetHeight; view.classList.remove('no-tr'); }
+      var undo = instant ? function (f) { morph.undo.unshift(f); } : function () {};
+      fin.querySelectorAll('.node[data-u]').forEach(function (fn) {
+        var ln = nodeOf(unitById[fn.dataset.u]);
+        if (!ln) return;
+        var lw = ln.parentNode, fw = fn.parentNode;
+        var wc = lw.className, nc = ln.className;
+        if (wc !== fw.className) { lw.className = fw.className; undo(function () { lw.className = wc; }); }
+        if (nc !== fn.className) { ln.className = fn.className; undo(function () { ln.className = nc; }); }
+        ['.pring', '.bubble'].forEach(function (sel) {
+          var lx = lw.querySelector(sel + ':not(.fading)'), fx = fw.querySelector(sel);
+          if (lx && !fx) { lx.classList.add('fading'); undo(function () { lx.classList.remove('fading'); }); }
+          if (!lx && fx) {
+            var nx = fx.cloneNode(true);
+            nx.classList.add('arriving');
+            if (sel === '.pring') lw.insertBefore(nx, lw.firstChild); else lw.insertBefore(nx, ln);
+            undo(function () { nx.remove(); });
+          }
+        });
+      });
+    }
+    function end() { growEnd = null; evs.forEach(function (e) { window.removeEventListener(e, stop); }); }
+    growEnd = end;
+    later(end, 4000);
   }
   // after the placement test: the path starts at A1 and every unit marked done turns gold with a crown,
   // one after the other, the page following along; then it moves on to the unit to continue with.
@@ -851,12 +1013,7 @@
       n.innerHTML = n._crown;
       c.n++; setChip(c);
       if (quiet) return;
-      n.classList.add('lit');
-      c.el.classList.remove('bump'); void c.el.offsetWidth; c.el.classList.add('bump');
-      var fx = document.createElement('i');
-      fx.className = 'glow-burst';
-      n.parentNode.appendChild(fx);
-      setTimeout(function () { fx.remove(); n.classList.remove('lit'); }, 900);
+      celebrate(n);
       n.scrollIntoView({ block: 'center', behavior: 'smooth' });
       G.sound.tap();
     }
@@ -889,9 +1046,8 @@
   // would sit under the bottom tab bar (far into a chapter) does it scroll further, putting the unit in the
   // middle of the space between the (sticky) banner and the tab bar. First chapter: the very top, so the
   // placement card stays in view. Runs again once fonts and the banner have settled, unless the learner scrolled.
-  function currentScrollY() {
-    var cur = currentUnit();
-    var el = cur && view.querySelector('.node[data-u="' + cur.id + '"]');
+  function currentScrollY(el) {
+    if (!el) { var cur = currentUnit(); el = cur && view.querySelector('.node[data-u="' + cur.id + '"]'); }
     if (!el) return null;
     var wrap = el.closest('.node-wrap'), sec = el.closest('section.chapter'), banner = sec.querySelector('.section-banner');
     var sc = scroller(), isDoc = sc !== view;
@@ -923,7 +1079,7 @@
       sc.scrollTo({ top: to, behavior: smooth ? 'smooth' : 'auto' });
     }
     ['wheel', 'touchstart', 'keydown'].forEach(function (e) { window.addEventListener(e, stop, { passive: true, once: true }); });
-    requestAnimationFrame(function () { go(); });
+    go();
     setTimeout(function () { go(true); }, 300);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { setTimeout(function () { go(true); }, 0); });
     setTimeout(function () { ['wheel', 'touchstart', 'keydown'].forEach(function (e) { window.removeEventListener(e, stop); }); }, 1500);
@@ -932,7 +1088,7 @@
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { hiddenAt = Date.now(); return; }
     var r = location.hash.replace(/^#\/?/, '');
-    if (hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000 && r === '' && !document.body.classList.contains('in-lesson') && !document.querySelector('.scrim')) scrollToCurrent();
+    if (hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000 && r === '' && !document.body.classList.contains('in-lesson') && !document.querySelector('.scrim')) learnPos = true;
   });
 
   function viewUnit(id) {
@@ -1482,15 +1638,15 @@
     var h = location.hash.replace(/^#\/?/, '');
     var parts = h.split('/');
     var r = parts[0] || 'learn';
-    var nav = r;
-    if (r === 'unit') { viewUnit(parts[1]); nav = 'learn'; }
+    var nav = r === 'ref' ? 'words' : /^(review|stats|words|settings)$/.test(r) ? r : 'learn';
+    renderChrome(nav);   // first: the path is placed below the top bar, so its height (--tb) must be known
+    if (r === 'unit') viewUnit(parts[1]);
     else if (r === 'review') viewReview();
     else if (r === 'stats') { viewStats(); var cs = view.querySelector('.cal-scroll'); if (cs) cs.scrollLeft = cs.scrollWidth; }
     else if (r === 'words') { if (parts[1] === 'list') viewWordList(); else viewWords(); }
-    else if (r === 'ref') { viewRef(); nav = 'words'; }
+    else if (r === 'ref') viewRef();
     else if (r === 'settings') viewSettings();
-    else { viewLearn(); nav = 'learn'; }
-    renderChrome(nav);
+    else viewLearn();
     return r === 'words' && parts[1] ? r + '/' + parts[1] : r;
   }
   // tablets scroll #view (see the tablet rules in css/app.css); phones and desktops scroll the document
@@ -1500,9 +1656,10 @@
   }
   var lastRoute = null;
   function onHash() {
+    learnPos = true;
     var r = route();
     if (r !== lastRoute) {
-      scroller().scrollTop = 0;
+      if (r !== 'learn') scroller().scrollTop = 0;
       // fade the new page in (only on navigation, not on re-renders of the same page)
       if (lastRoute !== null) {
         view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter');
@@ -1531,9 +1688,9 @@
 
   // back to the learning path, scrolled to the current unit
   function home() {
-    viewLearn._scrolled = false;
+    learnPos = true;
     if (location.hash.replace(/^#\/?/, '') !== '') location.replace('#/');
-    else { refresh(); scroller().scrollTop = 0; }
+    else refresh();
   }
   G.app = { refresh: refresh, toast: toast, home: home, scroller: scroller };
   // phones: while the keyboard is open, newer iOS shrinks the page and fixed bars ride up on top of it.
