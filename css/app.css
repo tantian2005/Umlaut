@@ -465,6 +465,7 @@ section.chapter { scroll-margin-top: calc(var(--tb, 0px) + 8px); }
 @keyframes glowring { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.8); opacity: 0; } }
 @keyframes sparks { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
 .section-banner .chip.bump { animation: chipbump .4s cubic-bezier(.3, 1.6, .5, 1); }
+.chip-row .chip.bump { animation: chipbump .5s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes chipbump { 45% { transform: scale(1.22); } }
 .node.hello { animation: hello 1.2s ease; }
 @keyframes hello { 15% { transform: translateY(-12px); } 30% { transform: none; } 45% { transform: translateY(-6px); } 60% { transform: none; } }
