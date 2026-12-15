@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.6.3';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.6.5';   // shown in settings; raise it with each release (sw.js CACHE separately)
   G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
@@ -130,7 +130,8 @@
     lessons: '<svg viewBox="0 0 24 24"><path fill="#3b5bdb" d="M4 4h12a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2z"/><path fill="#fff" d="M7 8h8v1.6H7zm0 3.5h8v1.6H7z"/><path fill="#8b3fd9" d="M18 7h2v13a2 2 0 0 1-2 2H7v-2h11z"/></svg>',
     acc: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#18a058"/><path fill="#fff" d="m10.5 16.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg>',
     best: '<svg viewBox="0 0 24 24"><path fill="#f2a900" d="m12 2 3 6.3 6.9.9-5 4.8 1.2 6.9L12 17.6 5.9 20.9 7.1 14l-5-4.8 6.9-.9z"/></svg>',
-    time: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#3b5bdb"/><path fill="#fff" d="M11 6h2v5.4l3.6 2.1-1 1.7L11 12.6z"/></svg>'
+    time: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#3b5bdb"/><path fill="#fff" d="M11 6h2v5.4l3.6 2.1-1 1.7L11 12.6z"/></svg>',
+    shield: '<svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path class="tick" d="m10.6 15.4-3.3-3.3 1.4-1.4 1.9 1.9 4.7-4.7 1.4 1.4z"/></svg>'
   };
   var UNIT_ICONS = {
     clock: '<path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm1 10.4 3.6 2.1-1 1.7L11 13.6V6h2z"/>',
@@ -1042,30 +1043,33 @@
     var acc = tot.answered ? Math.round(100 * tot.correct / tot.answered) : 0;
     var mins = Math.round(tot.ms / 60000);
     var today = S.dayKey(), goal = st.settings.goal;
+    var frozen = {};
+    (st.streak.frozen || []).forEach(function (k) { frozen[k] = 1; });
     var days = [], max = goal;
     for (var i = 6; i >= 0; i--) {
       var k = S.shiftDay(today, -i), v = st.days[k] || 0;
       var p = k.split('-');
-      days.push({ k: k, v: v, d: WD[new Date(+p[0], +p[1] - 1, +p[2]).getDay()] });
+      days.push({ k: k, v: v, fz: !v && frozen[k], d: WD[new Date(+p[0], +p[1] - 1, +p[2]).getDay()] });
       if (v > max) max = v;
     }
     var cal = calendarHTML(st, today, goal);
     var ws = wordStats();
     view.innerHTML = '<div>' +
       '<div class="page-head"><h1>' + t('Statistik') + '</h1></div>' +
+      streakCardHTML() +
       '<div class="stat-grid">' +
-        stat(UI.flame, S.streak() + (S.freezes() ? ' <small class="freeze" title="' + t('Alle 7 Tage in Folge gibt es einen Joker. Fehlt ein Tag, hält er die Serie.') + '">' + t('Joker ×{n}', { n: S.freezes() }) + '</small>' : ''), t('Serie')) +
-        stat(UI.best, st.streak.best || 0, t('Rekord')) +
         stat(UI.bolt, st.xp, t('XP')) +
         stat(UI.lessons, tot.lessons, t('Lektionen')) +
         stat(UI.acc, acc + '%', t('Genauigkeit')) +
-        stat(UI.time, t('{n} min', { n: mins }), t('Lernzeit')) +
-        stat(UI.book.replace('<svg', '<svg fill="#0c8599"'), ws.seen + ' / ' + ws.total, t('Wörter')) +
-        stat(UI.trophy.replace('<svg', '<svg fill="#f2a900"'), chapters.filter(function (c) { return S.testScore(c.id) >= S.PASS; }).length + ' / ' + chapters.length, t('Tests bestanden')) +
+        stat(UI.time, mins < 60 ? t('{n} min', { n: mins }) : t('{n} h', { n: Math.round(mins / 6) / 10 }), t('Lernzeit')) +
+        stat(UI.book.replace('<svg', '<svg fill="#0c8599"'), ws.seen + '<small>/' + ws.total + '</small>', t('Wörter')) +
+        stat(UI.trophy.replace('<svg', '<svg fill="#f2a900"'), chapters.filter(function (c) { return S.testScore(c.id) >= S.PASS; }).length + '<small>/' + chapters.length + '</small>', t('Tests bestanden')) +
       '</div>' +
       '<div class="card"><h3>' + t('Diese Woche') + '</h3><div class="week">' + days.map(function (d) {
         var h = d.v ? Math.max(6, 100 * d.v / max) : 4;
-        return '<div class="bar' + (d.v >= goal ? ' goal' : '') + (d.v ? '' : ' zero') + (d.k === today ? ' today' : '') + '"><em>' + (d.v || '') + '</em><i style="height:' + h + '%"></i><span>' + d.d + '</span></div>';
+        return '<div class="bar' + (d.v >= goal ? ' goal' : '') + (d.v ? '' : ' zero') + (d.fz ? ' fz' : '') + (d.k === today ? ' today' : '') + '">' +
+          (d.fz ? '<em class="fz-mark" title="' + t('Joker') + '">' + UI.shield + '</em>' : '<em>' + (d.v || '') + '</em>') +
+          '<i style="height:' + h + '%"></i><span>' + d.d + '</span></div>';
       }).join('') + '</div></div>' +
       '<div class="card" style="margin-top:16px"><h3>' + t('Lernkalender') + ' <span class="count">' + t('{n} Lerntage im letzten Jahr', { n: cal.days }) + '</span></h3>' + cal.html + '</div>' +
       '<div class="card" style="margin-top:16px"><h3>' + t('Einheiten') + '</h3><div class="prog-list">' +
@@ -1073,8 +1077,49 @@
       '</div></div>' +
       weakHTML() +
       '</div>';
+    view.querySelector('[data-act="streak"]').onclick = jokerSheet;
     view.querySelectorAll('[data-weak]').forEach(function (b) { b.onclick = function () { startWeak(unitById[b.dataset.weak]); }; });
     view.querySelectorAll('[data-ecat]').forEach(function (b) { b.onclick = function () { startErrorType(b.dataset.ecat); }; });
+  }
+
+  // ---------- streak and freezes ("补签"): earned every S.FREEZE_EVERY days in a row, used by themselves ----------
+  // Days towards the next freeze: today counts once a lesson is done; a broken streak starts from 0.
+  function jokerProgress() {
+    var n = S.streak(), f = S.freezes();
+    return { n: n, f: f, full: f >= S.FREEZE_MAX, into: n % S.FREEZE_EVERY, left: S.FREEZE_EVERY - n % S.FREEZE_EVERY };
+  }
+  function shieldsHTML(f) {
+    var h = '';
+    for (var i = 0; i < S.FREEZE_MAX; i++) h += '<span class="shield' + (i < f ? ' on' : '') + '">' + UI.shield + '</span>';
+    return '<span class="shields">' + h + '</span>';
+  }
+  function jokerNextHTML(j) {
+    var dots = '';
+    for (var i = 0; i < S.FREEZE_EVERY; i++) dots += '<i' + (i < j.into ? ' class="on"' : '') + '></i>';
+    return '<span class="jk-next"><span class="jk-dots" aria-hidden="true">' + dots + '</span><span>' +
+      (j.full ? t('Joker voll') : t(j.left === 1 ? 'Noch 1 Tag bis zum nächsten Joker' : 'Noch {n} Tage bis zum nächsten Joker', { n: j.left })) + '</span></span>';
+  }
+  function streakCardHTML() {
+    var j = jokerProgress();
+    return '<button class="streak-card" data-act="streak" aria-label="' + t('Serie: {n}', { n: j.n }) + ' · ' + t('Joker {a} / {b}', { a: j.f, b: S.FREEZE_MAX }) + '">' +
+      '<span class="sc-top">' + UI.flame +
+        '<span class="sc-num"><b>' + j.n + '</b><span>' + t('Serie') + ' · ' + t('Rekord {n}', { n: S.state.streak.best || 0 }) + '</span></span>' +
+        '<span class="sc-joker">' + shieldsHTML(j.f) + '<span>' + t('Joker {a} / {b}', { a: j.f, b: S.FREEZE_MAX }) + '</span></span>' +
+      '</span>' + jokerNextHTML(j) + '</button>';
+  }
+  function jokerSheet() {
+    var j = jokerProgress();
+    var s = openSheet(
+      '<div class="sheet-head"><div><h2>' + t('So funktioniert der Joker') + '</h2></div>' +
+        '<button class="icon-btn" data-close aria-label="' + t('Schließen') + '">' + UI.close + '</button></div>' +
+      '<div class="jk-now"><span class="jk-have">' + shieldsHTML(j.f) + '<b>' + t('Joker {a} / {b}', { a: j.f, b: S.FREEZE_MAX }) + '</b></span>' + jokerNextHTML(j) + '</div>' +
+      '<ol class="jk-steps">' +
+        '<li>' + t('Alle {n} Lerntage in Folge bekommst du einen Joker, höchstens {m}.', { n: S.FREEZE_EVERY, m: S.FREEZE_MAX }) + '</li>' +
+        '<li>' + t('Du musst nichts tun: Hast du einen Tag verpasst, deckt ihn bei der nächsten Lektion automatisch ein Joker ab. Für zwei Tage braucht es zwei.') + '</li>' +
+        '<li>' + t('Abgedeckte Tage sind im Kalender blau.') + '</li>' +
+      '</ol>' +
+      '<button class="btn block" data-act="ok" data-autofocus>' + t('Verstanden') + '</button>');
+    s.el.querySelector('[data-act="ok"]').onclick = s.close;
   }
 
   // ---------- weak spots (stats page): accuracy by question type and by unit ----------
@@ -1209,7 +1254,8 @@
       '<div class="cal-months">' + months + '</div>' +
       '<div class="cal-days"><span></span><span>' + wd[1] + '</span><span></span><span>' + wd[3] + '</span><span></span><span>' + wd[5] + '</span><span></span></div>' +
       '<div class="cal-grid">' + cells + '</div></div></div>' +
-      '<div class="cal-legend">' + t('Weniger') + '<i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>' + t('Mehr') + '</div>';
+      '<div class="cal-legend">' + (st.streak.frozen && st.streak.frozen.length ? '<i class="fz"></i>' + t('Joker') + '<b class="sep"></b>' : '') +
+        t('Weniger') + '<i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>' + t('Mehr') + '</div>';
     return { html: html, days: active };
   }
 
