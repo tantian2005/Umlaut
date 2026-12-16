@@ -868,6 +868,9 @@ label.sw-row .switch input { pointer-events: none; }
   background: var(--bg);
   display: grid; grid-template-rows: auto 1fr auto;
   height: 100vh; height: calc(100dvh + var(--vpfix, 0px));   /* --vpfix: js/viewport.js */
+  /* iPad: the whole lesson jumped sideways after each answer. Nothing in it may stick out or pan sideways:
+     clip sideways only (.lesson-foot::after hangs below), pan only vertically (buttons inside inherit it) */
+  overflow-x: clip; touch-action: pan-y;
 }
 .lesson-top {
   display: flex; align-items: center; gap: 14px;
@@ -882,15 +885,16 @@ label.sw-row .switch input { pointer-events: none; }
 .lesson.hard .count { color: var(--flame); }
 .timer { font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ink-2); padding: 3px 9px; border-radius: 999px; background: var(--surface-2); }
 .timer.low { color: var(--bad-deep); background: var(--bad-soft); }
-.lesson-body { overflow-y: auto; overscroll-behavior: contain; padding: 12px 20px 24px; -webkit-overflow-scrolling: touch; }
+.lesson-body { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 12px 20px 24px; -webkit-overflow-scrolling: touch; }
 /* iPadOS blurs a band below the status bar (see the tablet rules above): the close button and the progress
    bar sat in it and looked blurred. The band reaches about 20px below the status bar and smears colour
    from about 20px further down. */
 @media (pointer: coarse) and (min-width: 701px) { .lesson-top { padding-top: calc(36px + var(--st)); } }
 
 /* ============ Lesson: question ============ */
-.q-wrap { width: 100%; max-width: 640px; margin: 0 auto; padding-top: 3vh; animation: slidein .28s cubic-bezier(.2,.8,.3,1); }
-@keyframes slidein { from { opacity: 0; transform: translateX(24px); } }
+/* the next question fades in with a small rise; no sideways slide (on the iPad it read as the screen jumping) */
+.q-wrap { width: 100%; max-width: 640px; margin: 0 auto; padding-top: 3vh; animation: slidein .24s cubic-bezier(.2,.8,.3,1); }
+@keyframes slidein { from { opacity: 0; transform: translateY(8px); } }
 /* labels above the question: unit, genre */
 .q-kind { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
 .q-kind .tag { flex: none; white-space: nowrap; text-transform: none; }
