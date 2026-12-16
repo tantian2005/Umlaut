@@ -339,6 +339,45 @@
   var gd = row(grFails.length ? 'fail' : 'pass', '语序容错和明显错误识别（' + CASES.length + ' 例）', grFails.length || '', grFails.length ? grFails : null);
   var det = document.createElement('details'); det.innerHTML = '<summary>全部用例</summary><pre>' + esc(grLog.join('\n')) + '</pre>'; gd.appendChild(det);
 
+  // ---------- capitals (Pencil handwriting often gets s/S, w/W, z/Z wrong) ----------
+  section('大小写纠正');
+  (function () {
+    var LZ = G.lesson, errs = [];
+    function expect(name, r, ok, noteHas) {
+      if (!!r.ok !== ok) errs.push(name + '  得到 ' + (r.ok ? '对' : '错') + '，应为 ' + (ok ? '对' : '错'));
+      else if (noteHas === null && r.note) errs.push(name + '  不该有提示，得到：' + r.note);
+      else if (noteHas && (!r.note || r.note.indexOf(noteHas) < 0)) errs.push(name + '  提示里应有 ' + noteHas + '，得到：' + (r.note || '无'));
+    }
+    expect('翻译：名词小写', LZ._gradeTr('Ich fahre morgen nach berlin.', ['Ich fahre morgen nach Berlin.']), true, 'Berlin');
+    expect('翻译：句首小写', LZ._gradeTr('ich fahre morgen nach Berlin', ['Ich fahre morgen nach Berlin.']), true, 'Ich');
+    expect('翻译：语序变了，句首词不算错', LZ._gradeTr('Morgen fahre ich nach Berlin.', ['Ich fahre morgen nach Berlin.']), true);
+    expect('翻译：语序变了，名词小写', LZ._gradeTr('Morgen fahre ich nach berlin.', ['Ich fahre morgen nach Berlin.']), true, 'Berlin');
+    expect('翻译：全对没有提示', LZ._gradeTr('Ich fahre morgen nach Berlin.', ['Ich fahre morgen nach Berlin.']), true, null);
+    expect('听写：名词小写算对并纠正', LZ._gradeDict('Der hund schläft.', 'Der Hund schläft.'), true, 'Hund');
+    expect('听写：拼错仍是错', LZ._gradeDict('Der Hunt schläft.', 'Der Hund schläft.'), false);
+    expect('听写：全对没有提示', LZ._gradeDict('Der Hund schläft', 'Der Hund schläft.'), true, null);
+    expect('填空：名词小写', LZ._match('stadt', ['Stadt'], false), true, 'Stadt');
+    expect('填空：句首空可大写', LZ._match('Weil', ['weil'], true), true, null);
+    expect('填空：句中空大写', LZ._match('Weil', ['weil'], false), true, 'weil');
+    var gc = LZ._gradeCard, cd = { t: 'w', de: 'die Stadt', type: 'n', pl: ['Städte'] };
+    expect('词卡：名词小写', gc(cd, 'die stadt', 'städte'), true, 'Stadt');
+    expect('词卡：冠词大写不算错', gc(cd, 'Die Stadt', 'Städte'), true, null);
+    expect('词卡：动词大写', gc({ t: 'w', de: 'gehen', type: 'v' }, 'Gehen', null), true, 'gehen');
+    if (!LZ._gapAtStart('___ er kommt, weiß ich nicht.', 0) || LZ._gapAtStart('Ich weiß nicht, ___ er kommt.', 0) || !LZ._gapAtStart('Er bleibt. ___ regnet es.', 0)) errs.push('句首空判断不对');
+    // live sentence capitals for what the Pencil wrote
+    function cap(before, typed) {
+      var ta = { value: before + typed, selectionStart: (before + typed).length, selectionEnd: (before + typed).length, setSelectionRange: function (a, b) { this.selectionStart = a; this.selectionEnd = b; } };
+      LZ._capSentences(ta, { inputType: 'insertText', data: typed });
+      return ta.value;
+    }
+    [['', 'ich', 'Ich'], ['Er kommt. ', 'heute', 'Er kommt. Heute'], ['Er kommt ', 'heute', 'Er kommt heute'], ['z.B. ', 'heute', 'z.B. heute'],
+     ['am 3. ', 'mai', 'am 3. mai'], ['Ich ', 'bin', 'Ich bin'], ['„', 'wo', '„Wo'], ['Kommst du? ', 'ja', 'Kommst du? Ja']].forEach(function (c) {
+      var got = cap(c[0], c[1]);
+      if (got !== c[2]) errs.push('句首自动大写：「' + c[0] + c[1] + '」得到「' + got + '」，应为「' + c[2] + '」');
+    });
+    check('大小写只错时算对并给出正确写法；句首自动大写', errs);
+  })();
+
   // ---------- mistake types (errors.js) ----------
   section('错误类型');
   (function () {

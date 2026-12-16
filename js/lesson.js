@@ -47,6 +47,57 @@
   }
   function arr(a) { return Array.isArray(a) ? a : [a]; }
 
+  // ---------- capitals ----------
+  // Only the case is wrong ("hund" for "Hund", or the Pencil wrote "Sie" for "sie"): the answer counts, and the
+  // feedback shows the right spelling. freeFirst: the first word may be either way (a gap at the start of a sentence).
+  function bare(w) { return w.replace(/^[„“"'(\[«‚]+|[.,!?;:“”"')\]»‘]+$/g, ''); }
+  function caseWords(given, ref, freeFirst) {
+    var u = String(given).trim().split(/\s+/).map(bare).filter(Boolean), a = String(ref).trim().split(/\s+/).map(bare).filter(Boolean), out = [];
+    if (u.length !== a.length) return out;
+    for (var i = 0; i < a.length; i++) {
+      if (u[i] === a[i] || u[i].toLowerCase() !== a[i].toLowerCase()) continue;
+      if (i === 0 && freeFirst && u[i].slice(1) === a[i].slice(1)) continue;
+      out.push(a[i]);
+    }
+    return out;
+  }
+  function caseNote(words) {
+    words = words.filter(function (w, i) { return words.indexOf(w) === i; });
+    return words.length ? tr('Groß- und Kleinschreibung: {a}', { a: words.join(', ') }) : null;
+  }
+  // the accepted answer this one matches (case and ä/ae aside), and what to say about how it was written
+  function matchAnswer(value, answers, freeFirst) {
+    var v = norm(value), i;
+    for (i = 0; i < answers.length; i++) if (v === norm(answers[i])) return { ok: true, note: caseNote(caseWords(value, answers[i], freeFirst)), fix: caseWords(value, answers[i], freeFirst) };
+    for (i = 0; i < answers.length; i++) if (translit(v) === translit(norm(answers[i]))) return { ok: true, note: tr('Schreibweise: {a}', { a: answers[i] }), fix: [] };
+    return { ok: false, fix: [] };
+  }
+  function addNote(r, note) { if (note) r.note = r.note ? r.note + ' ' + note : note; return r; }
+  // a gap right at the start of a sentence: its first letter is a capital there, small elsewhere
+  function gapAtStart(q, k) { var b = String(q).split('___')[k || 0] || ''; return /(^|[.!?:]\s*)["„“'(]*\s*$/.test(b); }
+
+  // Sentences start with a capital. The keyboard does this by itself (autocapitalize), the Pencil (Scribble),
+  // a hardware keyboard and pasting do not: fix only the letters just written, never ones the learner changed back.
+  var ABBR = /^(([A-Za-zÄÖÜäöü]\.)+|\d+\.|(bzw|ca|usw|etc|ggf|evtl|vgl|Nr|Dr|Hr|Fr|St)\.)$/;
+  function sentenceStart(v, p) {
+    var before = v.slice(0, p), b = before.replace(/["„“'(«‚\s]+$/, '');
+    if (!b) return true;
+    return /[.!?]$/.test(b) && /\s["„“'(«‚]*$/.test(before) && !ABBR.test(b.split(/\s+/).pop());
+  }
+  function capitalizeSentences(ta, e) {
+    if (!e || !/^insert/.test(e.inputType || '') || e.isComposing) return;
+    var v = ta.value, end = ta.selectionEnd, n = e.data ? e.data.length : 1, from = Math.max(0, end - n), out = v;
+    for (var p = from; p < end; p++) {
+      var c = out.charAt(p);
+      if (c !== c.toLowerCase() || c === c.toUpperCase() || !sentenceStart(out, p)) continue;
+      out = out.slice(0, p) + c.toUpperCase() + out.slice(p + 1);
+    }
+    if (out === v) return;
+    var s0 = ta.selectionStart;
+    ta.value = out;
+    ta.setSelectionRange(s0, end);
+  }
+
   // ---------- picking ----------
   // difficulty grows lesson by lesson: choice/matching → gap filling & sentence building → translation
   var STAGE_BONUS = [{ c: 3, m: 2, i: 1, o: 0, u: -2, f: -2, p: -2 }, { c: 1, m: 0.5, i: 2.5, o: 2.5, u: 2, f: 2, p: 2 }, { c: 0, m: 0, i: 2.5, o: 3, u: 3, f: 2.5, p: 3 }];
@@ -162,7 +213,7 @@
 
   // keep the lesson exactly inside the visible area while the on-screen keyboard is open.
   // One update per frame and no layout switches, so the screen follows the keyboard instead of jumping.
-  var fitRaf = 0, lastH = 0, lastTop = 0;
+  var fitRaf = 0, lastH = 0, lastTop = 0, tallest = 0, tallestW = 0;
   function fitViewport() {
     if (fitRaf) return;
     fitRaf = requestAnimationFrame(function () { fitRaf = 0; fitNow(); });
@@ -175,7 +226,11 @@
     // height is only needed when part of the page is really hidden behind the keyboard.
     var obscured = window.innerHeight - vv.height > 120;
     var a = document.activeElement;
-    var kb = obscured || (touchUI.matches && root.contains(a) && isField(a));
+    // Writing with the Apple Pencil (Scribble) focuses the field but opens no keyboard: keep the normal layout
+    // then, unless the page really got shorter (a keyboard came up after all).
+    if (vv.height > tallest || Math.abs(window.innerWidth - tallestW) > 40) { tallest = vv.height; tallestW = window.innerWidth; }
+    var shrunk = tallest - vv.height > 120;
+    var kb = obscured || (touchUI.matches && root.contains(a) && isField(a) && (!penUI() || shrunk));
     var h = obscured ? Math.round(vv.height) : 0, top = obscured ? Math.round(vv.offsetTop) : 0;
     if (Math.abs(h - lastH) > 2) { root.style.height = h ? h + 'px' : ''; lastH = h; }
     if (top !== lastTop) { root.style.top = top ? top + 'px' : ''; lastTop = top; }
@@ -196,6 +251,16 @@
     else if (r.top < b.top + 8) body.scrollTop -= b.top - r.top + 16;
   }
   var touchUI = window.matchMedia('(hover: none) and (pointer: coarse)');
+  // html.pen: the last touch came from the Apple Pencil (bigger gaps to write into, no keyboard layout).
+  // Scribble may swallow pointer events of the writing itself, so the class stays until a finger touches.
+  function penUI() { return document.documentElement.classList.contains('pen'); }
+  function notePointer(pen) {
+    if (pen === penUI()) return;
+    document.documentElement.classList.toggle('pen', pen);
+    if (!root.hidden) fitViewport();
+  }
+  document.addEventListener('pointerdown', function (e) { if (e.pointerType === 'pen') notePointer(true); else if (e.pointerType === 'touch') notePointer(false); }, true);
+  document.addEventListener('touchstart', function (e) { var t = e.touches && e.touches[0]; if (t && t.touchType) notePointer(t.touchType === 'stylus'); }, { capture: true, passive: true });
   function isField(el) { return el && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(text|search)?$/.test(el.type || ''))); }
   root.addEventListener('focusin', function (e) { if (isField(e.target)) fitNow(); });
   // tapping the ä/ö/ü keys keeps the focus; only a real blur closes the keyboard
@@ -690,7 +755,28 @@
     return false;
   }
   var AUX = /^(habe|hast|hat|haben|habt|hatte|hattest|hatten|bin|bist|ist|sind|seid|war|warst|waren|wird|werde|wirst|werden|werdet|wurde|wurden|kann|kannst|koennen|konnte|konnten|muss|musst|muessen|musste|mussten|will|willst|wollen|wollte|wollten|soll|sollst|sollen|sollte|sollten|darf|darfst|duerfen|durfte|moechte|moechtest|moechten|wuerde|wuerdest|wuerden|haette|haetten|waere|waeren|koennte|koennten|muesste|sollte)$/;
+  // capitals in a translation that counts: each word as in the model answers, the first word with a capital
+  function translationCase(value, accepted) {
+    var forms = {}, out = [];
+    accepted.forEach(function (s) {
+      String(s).trim().split(/\s+/).map(bare).filter(Boolean).forEach(function (w, i) {
+        if (!i) return;   // the first word is capitalised only because it comes first
+        var f = forms[w.toLowerCase()] || (forms[w.toLowerCase()] = []);
+        if (f.indexOf(w) < 0) f.push(w);
+      });
+    });
+    String(value).trim().split(/\s+/).map(bare).filter(Boolean).forEach(function (w, i) {
+      var f = forms[w.toLowerCase()];
+      if (!i) { if (w.charAt(0) !== w.charAt(0).toUpperCase()) out.push(w.charAt(0).toUpperCase() + w.slice(1)); }
+      else if (f && f.indexOf(w) < 0 && out.indexOf(f[0]) < 0) out.push(f[0]);
+    });
+    return out;
+  }
   function gradeTranslation(value, accepted) {
+    var r = gradeTranslationWords(value, accepted);
+    return r.ok ? addNote(r, caseNote(translationCase(value, accepted))) : r;
+  }
+  function gradeTranslationWords(value, accepted) {
     var u = toks(value), uj = u.join(' '), best = null;
     if (!u.length) return { ok: false };
     for (var k = 0; k < accepted.length; k++) {
@@ -821,7 +907,7 @@
       b.onclick = function () { play(+b.dataset.rate); };
     });
     setTimeout(function () { if (L && L.view && L.view.el === wrap && !L.answered) play(0.95); }, 350);
-    ta.addEventListener('input', function () { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; updateCheck(); });
+    ta.addEventListener('input', function (e) { capitalizeSentences(ta, e); ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; updateCheck(); });
     ta.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (L.answered) next(); else check(); }
     });
@@ -858,21 +944,22 @@
     for (j = 0; j <= n; j++) d[0][j] = j;
     for (i = 1; i <= m; i++) for (j = 1; j <= n; j++)
       d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (loose(a[i - 1]) === loose(u[j - 1]) ? 0 : 1));
-    var marks = [], missing = [], caseMarks = [], spelled = false;
+    var marks = [], missing = [], caseMarks = [], caseFix = [], spelled = false;
     i = m; j = n;
     while (i > 0 || j > 0) {
       if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + (loose(a[i - 1]) === loose(u[j - 1]) ? 0 : 1)) {
         if (loose(a[i - 1]) !== loose(u[j - 1])) marks.push(j - 1);
         else if (a[i - 1] !== u[j - 1]) {
-          if (a[i - 1].toLowerCase() === u[j - 1].toLowerCase()) caseMarks.push(j - 1);   // Gross-/Kleinschreibung
+          if (a[i - 1].toLowerCase() === u[j - 1].toLowerCase()) { caseMarks.push(j - 1); caseFix.unshift(a[i - 1]); }   // Gross-/Kleinschreibung
           else spelled = true;                                                               // ae for ä, ss for ß
         }
         i--; j--;
       } else if (i > 0 && d[i][j] === d[i - 1][j] + 1) { missing.unshift(a[i - 1]); i--; }
       else { marks.push(j - 1); j--; }
     }
-    var errors = marks.length + missing.length + caseMarks.length;
-    if (!errors) return spelled ? { ok: true, note: tr('Schreibweise: {a}', { a: ref }) } : { ok: true };
+    // only capitals wrong: right, with the capitals corrected (the Pencil often cannot tell s/S, w/W, z/Z …)
+    var errors = marks.length + missing.length;
+    if (!errors) return addNote(spelled ? { ok: true, note: tr('Schreibweise: {a}', { a: ref }) } : { ok: true }, caseNote(caseFix));
     if (d[m][n] > Math.max(1, Math.ceil(m / 4))) return { ok: false };
     var all = marks.concat(caseMarks);
     var shown = u.map(function (w, k) { return all.indexOf(k) >= 0 ? '<mark>' + esc(w) + '</mark>' : esc(w); }).join(' ');
@@ -915,7 +1002,7 @@
       '<div class="keys" aria-label="' + tr('Sonderzeichen') + '">' +
       UMLAUTS.map(function (c) { return '<button type="button" tabindex="-1" data-k="' + c + '">' + c + '</button>'; }).join('') + '</div>';
     var ta = wrap.querySelector('.tr-input');
-    ta.addEventListener('input', function () { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; updateCheck(); });
+    ta.addEventListener('input', function (e) { capitalizeSentences(ta, e); ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; updateCheck(); });
     ta.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); if (L.answered) next(); else check(); }
     });
@@ -1033,11 +1120,7 @@
       b.addEventListener('mousedown', function (e) { e.preventDefault(); });
       b.onclick = function () { insert(b.dataset.k); };
     });
-    function gapOK(k) {
-      var v = norm(inps[k].value), g = ex.gaps[k];
-      for (var i = 0; i < g.length; i++) if (v === norm(g[i]) || translit(v) === translit(norm(g[i]))) return true;
-      return false;
-    }
+    function gapOK(k) { return matchAnswer(inps[k].value, ex.gaps[k], gapAtStart(ex.q, k)).ok; }
     var marks = [];
     return {
       el: wrap,
@@ -1047,8 +1130,9 @@
       given: function () { return inps.map(function (inp, k) { return { v: inp.value, ok: gapOK(k) }; }); },
       grade: function () {
         marks = inps.map(function (_, k) { return gapOK(k); });
-        var n = marks.filter(Boolean).length;
-        return n === inps.length ? { ok: true } : { ok: false, note: tr('{n} von {m} Lücken richtig', { n: n, m: inps.length }) };
+        var n = marks.filter(Boolean).length, fix = [];
+        inps.forEach(function (inp, k) { fix = fix.concat(matchAnswer(inp.value, ex.gaps[k], gapAtStart(ex.q, k)).fix); });
+        return n === inps.length ? addNote({ ok: true }, caseNote(fix)) : { ok: false, note: tr('{n} von {m} Lücken richtig', { n: n, m: inps.length }) };
       },
       reveal: function () { inps.forEach(function (inp, k) { inp.readOnly = true; inp.classList.add(marks[k] ? 'ok' : 'bad'); }); },
       key: function () { return false; }
@@ -1107,12 +1191,8 @@
       ready: function () { return sel >= 0 && inp.value.trim().length > 0 && norm(inp.value) !== norm(core(words[sel])); },
       grade: function () {
         if (sel !== ex.bad) return { ok: false };
-        var v = norm(inp.value);
-        for (var i = 0; i < answers.length; i++) if (v === norm(answers[i])) return { ok: true };
-        for (i = 0; i < answers.length; i++) if (translit(v) === translit(norm(answers[i]))) {
-          return { ok: true, note: tr('Schreibweise: {a}', { a: answers[i] }) };
-        }
-        return { ok: false };
+        var r = matchAnswer(inp.value, answers, sel === 0);
+        return r.ok ? { ok: true, note: r.note } : { ok: false };
       },
       reveal: function (ok) {
         inp.readOnly = true; inp.classList.add(ok ? 'ok' : 'bad');
@@ -1132,8 +1212,8 @@
     return [de];
   }
   function gradeCard(ex, word, plural) {
-    var v = norm(word), forms = cardForms(ex.de), ok = false, note = null, i;
-    for (i = 0; i < forms.length; i++) if (v === norm(forms[i])) ok = true;
+    var v = norm(word), forms = cardForms(ex.de), ok = false, note = null, fix = [], i;
+    for (i = 0; i < forms.length; i++) if (v === norm(forms[i])) { ok = true; fix = caseWords(word, forms[i], ARTICLE.test(v.split(' ')[0])); }
     if (!ok) for (i = 0; i < forms.length; i++) if (translit(v) === translit(norm(forms[i]))) { ok = true; note = tr('Schreibweise: {a}', { a: ex.de }); }
     if (!ok && /^sich /.test(ex.de) && norm(ex.de.slice(5)) === v) { ok = true; note = tr('Mit sich: {a}', { a: ex.de }); }
     if (!ok && ex.type === 'n') {
@@ -1145,12 +1225,12 @@
     if (ex.pl && plural != null) {
       var p = norm(plural).replace(/^die /, ''), pok = false;
       for (i = 0; i < ex.pl.length; i++) {
-        if (p === norm(ex.pl[i])) pok = true;
+        if (p === norm(ex.pl[i])) { pok = true; fix = fix.concat(caseWords(String(plural).trim().replace(/^die /i, ''), ex.pl[i])); }
         else if (translit(p) === translit(norm(ex.pl[i]))) { pok = true; note = note || tr('Schreibweise: {a}', { a: ex.pl[i] }); }
       }
       if (!pok) { if (ok) note = tr('Plural: {a}', { a: 'die ' + ex.pl[0] }); ok = false; }
     }
-    return { ok: ok, note: note };
+    return ok ? addNote({ ok: true, note: note }, caseNote(fix)) : { ok: ok, note: note };
   }
   function viewCard(wrap, head, ex) {
     var noun = ex.type === 'n';
@@ -1266,12 +1346,8 @@
       ready: function () { return inp.value.trim().length > 0; },
       given: function () { return inp.value; },
       grade: function () {
-        var v = norm(inp.value);
-        for (var i = 0; i < answers.length; i++) if (v === norm(answers[i])) return { ok: true };
-        for (i = 0; i < answers.length; i++) if (translit(v) === translit(norm(answers[i]))) {
-          return { ok: true, note: tr('Schreibweise: {a}', { a: answers[i] }) };
-        }
-        return { ok: false };
+        var r = matchAnswer(inp.value, answers, gapAtStart(ex.q, 0));
+        return r.ok ? { ok: true, note: r.note } : { ok: false };
       },
       reveal: function (ok) { inp.readOnly = true; inp.classList.add(ok ? 'ok' : 'bad'); },
       key: function () { return false; }
@@ -1647,6 +1723,6 @@
     start: start,
     get active() { return !!L; },
     pickForUnit: pickForUnit,
-    _norm: norm, _gradeTr: gradeTranslation, _gradeCard: gradeCard, _answerHTML: answerHTML, _answerText: answerText, _cur: function () { return L && L.cur && !L.finished ? L.cur.id : null; }
+    _norm: norm, _gradeTr: gradeTranslation, _gradeCard: gradeCard, _gradeDict: gradeDictation, _match: matchAnswer, _gapAtStart: gapAtStart, _capSentences: capitalizeSentences, _answerHTML: answerHTML, _answerText: answerText, _cur: function () { return L && L.cur && !L.finished ? L.cur.id : null; }
   };
 })();
