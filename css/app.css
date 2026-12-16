@@ -267,6 +267,18 @@ button, a, img, .tile, .opt, .node, .nav-link, .chip, label.sw-row {
 }
 @media (pointer: coarse) and (min-width: 1181px) { .sidebar, .rail { padding-top: calc(26px + var(--st)); } }
 
+/* iOS 26 home-screen app (black-translucent status bar): the page can start one status-bar height shorter
+   than the screen, and WebKit then paints nothing fixed below that edge: a strip of page colour under the
+   result panel. A root taller than that short viewport makes iOS grow it to the full screen; capped at
+   100lvh so it never scrolls once the viewport is right. Where it stays short, the strip shows the root's
+   background: html takes the result panel's colour while one is showing (below). */
+@media (display-mode: standalone) {
+  html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
+}
+html:has(.lesson:not([hidden]) .lesson-foot.ok) { background: var(--ok-soft); }
+html:has(.lesson:not([hidden]) .lesson-foot.bad) { background: var(--bad-soft); }
+html:has(.lesson:not([hidden]) .lesson-foot.part) { background: var(--gold-soft); }
+
 /* ============ Chips, cards, meters, tags ============ */
 .chip {
   display: inline-flex; align-items: center; gap: 6px;
@@ -856,6 +868,9 @@ label.sw-row .switch input { pointer-events: none; }
   background: var(--bg);
   display: grid; grid-template-rows: auto 1fr auto;
   height: 100vh; height: calc(100dvh + var(--vpfix, 0px));   /* --vpfix: js/viewport.js */
+  /* iPad: the whole lesson jumped sideways after each answer. Nothing in it may stick out or pan sideways:
+     clip sideways only (.lesson-foot::after hangs below), pan only vertically (buttons inside inherit it) */
+  overflow-x: clip; touch-action: pan-y;
 }
 .lesson-top {
   display: flex; align-items: center; gap: 14px;
@@ -870,11 +885,16 @@ label.sw-row .switch input { pointer-events: none; }
 .lesson.hard .count { color: var(--flame); }
 .timer { font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ink-2); padding: 3px 9px; border-radius: 999px; background: var(--surface-2); }
 .timer.low { color: var(--bad-deep); background: var(--bad-soft); }
-.lesson-body { overflow-y: auto; overscroll-behavior: contain; padding: 12px 20px 24px; -webkit-overflow-scrolling: touch; }
+.lesson-body { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 12px 20px 24px; -webkit-overflow-scrolling: touch; }
+/* iPadOS blurs a band below the status bar (see the tablet rules above): the close button and the progress
+   bar sat in it and looked blurred. The band reaches about 20px below the status bar and smears colour
+   from about 20px further down. */
+@media (pointer: coarse) and (min-width: 701px) { .lesson-top { padding-top: calc(36px + var(--st)); } }
 
 /* ============ Lesson: question ============ */
-.q-wrap { width: 100%; max-width: 640px; margin: 0 auto; padding-top: 3vh; animation: slidein .28s cubic-bezier(.2,.8,.3,1); }
-@keyframes slidein { from { opacity: 0; transform: translateX(24px); } }
+/* the next question fades in with a small rise; no sideways slide (on the iPad it read as the screen jumping) */
+.q-wrap { width: 100%; max-width: 640px; margin: 0 auto; padding-top: 3vh; animation: slidein .24s cubic-bezier(.2,.8,.3,1); }
+@keyframes slidein { from { opacity: 0; transform: translateY(8px); } }
 /* labels above the question: unit, genre */
 .q-kind { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
 .q-kind .tag { flex: none; white-space: nowrap; text-transform: none; }
@@ -1085,6 +1105,9 @@ label.sw-row .switch input { pointer-events: none; }
 .lesson-foot::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 50vh; background: inherit; pointer-events: none; }
 .foot-in { max-width: 1000px; margin: 0 auto; display: flex; align-items: center; gap: 16px; justify-content: space-between; }
 .foot-in .btn { min-width: 160px; }
+/* tablets and computers: the idle row (skip, check) is as tall as a short result, so the panel opening
+   doesn't shrink the question area and nothing above it moves */
+@media (min-width: 701px) { .foot-in { min-height: 60px; } }
 .lesson-foot.ok { background: var(--ok-soft); border-color: transparent; border-top: 2px solid color-mix(in srgb, var(--ok) 55%, transparent); box-shadow: 0 -6px 18px rgb(0 0 0 / .08); }
 .lesson-foot.bad { background: var(--bad-soft); border-color: transparent; border-top: 2px solid color-mix(in srgb, var(--bad) 55%, transparent); box-shadow: 0 -6px 18px rgb(0 0 0 / .08); }
 .lesson-foot.part { background: var(--gold-soft); border-top: 2px solid color-mix(in srgb, var(--gold) 60%, transparent); box-shadow: 0 -6px 18px rgb(0 0 0 / .08); }
