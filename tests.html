@@ -104,7 +104,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <div class="statusbar-bg" aria-hidden="true"></div>
 </template>
-<script type="application/json" id="scripts">["js/data/dsl.js","js/data/b1.js","js/data/b2.js","js/data/b1x.js","js/data/b2x.js","js/data/more-b1.js","js/data/more-b2.js","js/data/c1.js","js/data/context.js","js/data/tips-plus.js","js/data/chapters.js","js/data/words.js","js/data/plurals.js","js/data/ref.js","js/data/c1-plus.js","js/data/c1-more.js","js/data/match-notes.js","js/data/fix.js","js/data/texts.js","js/data/topics.js","js/data/a1a2.js","js/store.js","js/i18n.js","js/sound.js","js/backup.js","js/viewport.js","js/lesson.js","js/errors.js","js/vocab.js","js/app.js"]</script>
+<script type="application/json" id="scripts">["js/data/dsl.js","js/data/b1.js","js/data/b2.js","js/data/b1x.js","js/data/b2x.js","js/data/more-b1.js","js/data/more-b2.js","js/data/c1.js","js/data/context.js","js/data/tips-plus.js","js/data/chapters.js","js/data/words.js","js/data/plurals.js","js/data/ref.js","js/data/c1-plus.js","js/data/c1-more.js","js/data/match-notes.js","js/data/fix.js","js/data/texts.js","js/data/topics.js","js/data/a1a2.js","js/store.js","js/i18n.js","js/sound.js","js/backup.js","js/sync.js","js/viewport.js","js/lesson.js","js/errors.js","js/vocab.js","js/app.js"]</script>
 <div id="report"><div class="in">
   <h1>Umlaut 测试</h1>
   <p class="sum" id="sum">加载中…</p>
@@ -582,6 +582,35 @@
     } catch (e) { errs.push('出错：' + (e && e.message || e)); }
     S.importJSON(saved);
     row(errs.length ? 'fail' : 'pass', '合并另一台设备的进度：经验、单元、错题、成绩都不丢，同一个文件合并两次不重复计算（11 项）', errs.length || '', errs);
+  })();
+
+  section('扫码同步');
+  await (async function () {
+    var T = G.sync._t, errs = [], saved = S.exportJSON();
+    function expect(name, cond) { if (!cond) errs.push(name); }
+    try {
+      var odd = new Uint8Array([0, 1, 254, 255, 7]);
+      expect('base45 编码可以还原（奇数长度）', T.unb45(T.b45(odd)).join() === odd.join());
+      // a long-used progress: 2000 answered items
+      S.reset();
+      for (var i = 0; i < 2000; i++) S.state.items['u' + (i % 40) + '-' + i.toString(36)] = { c: 1 + i % 4, w: i % 3 ? 0 : 1, box: i % 3 ? 0 : 2, due: 0, last: 1765000000000 + i * 997331, k: 1, kd: 1766000000000 + i * 12345 };
+      var json = JSON.stringify(S.state), bytes = await T.pack();
+      expect('打包后能解包回同样的进度', await T.unpack(bytes) === json);
+      var frames = T.qrFrames(bytes);
+      expect('进度大时拆成多个码，每个码不超过 1200 字符', frames.length > 1 && frames.every(function (f) { return f.length <= 1200 && /^UM1\//.test(f); }));
+      // the camera reads the loop from the middle, some codes twice
+      var st = T.scanState(), r = null, order = frames.map(function (_, k) { return (k + 3) % frames.length; });
+      order.concat([0, 1]).forEach(function (k) { if (!r || !r.bytes) r = T.scanFeed(st, frames[k]); });
+      expect('从中间开始扫、重复扫也能拼回完整进度', r && r.bytes && await T.unpack(r.bytes) === json);
+      expect('别的二维码不算', T.scanFeed(T.scanState(), 'https://example.com').bad === true);
+      S.reset();
+      var small = T.qrFrames(await T.pack());
+      expect('新进度只要一个码（相机也能当链接打开）', small.length === 1 && /#sync=/.test(small[0]));
+      expect('链接里的进度能读出来', !!T.scanFeed(T.scanState(), small[0]).bytes);
+      expect('中转码（#rx=）能认出来', !!T.scanFeed(T.scanState(), location.origin + '/#rx=uml' + 'A'.repeat(20) + '.' + 'B'.repeat(43)).rx);
+    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
+    S.importJSON(saved);
+    row(errs.length ? 'fail' : 'pass', '扫码传进度：打包、拆码、乱序扫码后拼回原样（8 项）', errs.length || '', errs);
   })();
 
   section('起点测试');

@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.7';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.7.1';   // shown in settings; raise it with each release (sw.js CACHE separately)
   G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
@@ -117,6 +117,7 @@
 
   // ---------- icons ----------
   var UI = {
+    qr: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm1-9h2v2H6zm10 0h2v2h-2zM6 16h2v2H6zm7-3h2v2h-2zm2 2h2v2h-2zm-2 2h2v4h-2zm4 0h4v2h-4zm2-4h2v2h-2zm0 6h2v2h-2z"/></svg>',
     flame: ICON.flame,
     bolt: '<svg viewBox="0 0 24 24"><path fill="#f2a900" d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>',
     target: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#18a058"/><circle cx="12" cy="12" r="6.5" fill="#fff"/><circle cx="12" cy="12" r="3.5" fill="#18a058"/></svg>',
@@ -535,10 +536,14 @@
         '<h1 class="ob-in" style="--i:1">' + t('Einstufungstest') + '</h1>' +
         '<p class="ob-sub ob-in" style="--i:2">' + t('Kurzer Test, der sich deinen Antworten anpasst: höchstens {n} Fragen. Kapitel, die du schon kannst, werden als erledigt markiert.', { n: PLACE_MAX }) + '</p>' +
         '<div class="ob-btns"><button class="btn block ob-in" style="--i:3" data-act="go">' + t('Test starten') + '</button>' +
-        '<button class="btn ghost block ob-in" style="--i:4" data-act="skip">' + t('Bei A1 anfangen') + '</button></div></div>');
+        '<button class="btn ghost block ob-in" style="--i:4" data-act="skip">' + t('Bei A1 anfangen') + '</button>' +
+        // a second device: take the progress over from the first one
+        (G.sync.canScan() ? '<button class="ob-link ob-in" style="--i:5" data-act="scan">' + t('Fortschritt von einem anderen Gerät') + '</button>' : '') + '</div></div>');
       function done(then) { S.set('placeAsked', true); S.set('onboard', 0); leave(then); }
       el.querySelector('[data-act="go"]').onclick = function () { done(startPlacement); };
       el.querySelector('[data-act="skip"]').onclick = function () { done(); };
+      var sc = el.querySelector('[data-act="scan"]');
+      if (sc) sc.onclick = function () { done(G.sync.scan); };
       el.querySelector('[data-act="go"]').focus();
     }
     if (st.onboard === 2) step2(); else step1();
@@ -749,8 +754,21 @@
     var st = S.streak(), today = S.todayXP(), goal = S.state.settings.goal;
     return '<span class="chip flame' + (S.streakActiveToday() ? '' : ' off') + '" title="' + t('Serie') + '" aria-label="' + t('Serie: {n}', { n: st }) + '">' + UI.flame + st + '</span>' +
       '<span class="chip xp" title="XP" aria-label="' + t('XP gesamt: {n}', { n: S.state.xp }) + '">' + UI.bolt + S.state.xp + '</span>' +
-      '<span class="chip goal" title="' + t('Tagesziel') + '" aria-label="' + t('Heute {a} von {b} XP', { a: today, b: goal }) + '">' + UI.target + Math.min(today, goal) + '/' + goal + '</span>';
+      '<span class="chip goal" title="' + t('Tagesziel') + '" aria-label="' + t('Heute {a} von {b} XP', { a: today, b: goal }) + '">' + UI.target + Math.min(today, goal) + '/' + goal + '</span>' +
+      // quick way to the QR progress transfer (js/sync.js), also in settings → data
+      '<button type="button" class="chip qr" data-act="qr" title="' + t('Fortschritt übertragen') + '" aria-label="' + t('Fortschritt übertragen') + '">' + UI.qr + '</button>';
   }
+  function qrSheet() {
+    var s = openSheet(
+      '<div class="sheet-head"><div><h2>' + esc(t('Fortschritt übertragen')) + '</h2></div></div>' +
+      '<div class="sheet-actions stack">' +
+        (G.sync.canScan() ? '<button class="btn" data-sync="scan" data-autofocus>' + esc(t('QR-Code scannen')) + '</button>' : '') +
+        '<button class="btn ghost" data-sync="pin">' + esc(t('Code eingeben')) + '</button>' +
+        '<button class="btn ghost" data-sync="send">' + esc(t('QR-Code zeigen')) + '</button>' +
+      '</div>');
+    s.el.querySelectorAll('[data-sync]').forEach(function (b) { b.onclick = function () { s.close(); G.sync[b.dataset.sync](); }; });
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-act="qr"]')) qrSheet(); });
 
   function renderChrome(route) {
     topbar.innerHTML = '<div class="chip-row">' + chips() + '</div>';
@@ -1616,12 +1634,17 @@
       '</div>' +
       '<div class="list" style="margin-top:12px"><div class="setting"><span>' + t('Neu einstufen') + '<small>' + t('Einstufungstest noch einmal machen. Fortschritt wird nicht gelöscht.') + '</small></span>' +
         '<button class="btn ghost small" data-act="replace">' + t('Start') + '</button></div></div>' +
-      '<h2 class="section-title">' + t('Daten') + ' <button class="info" data-tip="' + t('Fortschritt wird nur in diesem Browser gespeichert. Mit Export/Import auf ein anderes Gerät übertragen.') + '" aria-label="' + t('Info: Fortschritt wird nur in diesem Browser gespeichert') + '">i</button></h2>' +
+      '<h2 class="section-title">' + t('Daten') + ' <button class="info" data-tip="' + t('Fortschritt wird nur in diesem Browser gespeichert. Mit Export/Import oder QR-Code auf ein anderes Gerät übertragen.') + '" aria-label="' + t('Info: Fortschritt wird nur in diesem Browser gespeichert') + '">i</button></h2>' +
       backupRow() +
       '<div class="btn-row">' +
         '<button class="btn ghost small' + (G.backup.needsExport() ? ' has-dot' : '') + '" data-act="export">' + t('Exportieren') + '</button>' +
         '<button class="btn ghost small" data-act="import">' + t('Importieren') + '</button>' +
         '<input type="file" accept="application/json,.json" hidden data-file>' +
+      '</div>' +
+      '<div class="btn-row sync-row">' +
+        '<button class="btn ghost small" data-sync="send">' + t('QR-Code zeigen') + '</button>' +
+        (G.sync.canScan() ? '<button class="btn ghost small" data-sync="scan">' + t('QR-Code scannen') + '</button>' : '') +
+        '<button class="btn ghost small" data-sync="pin">' + t('Code eingeben') + '</button>' +
       '</div>' +
       '<div class="danger-zone">' +
         '<p>' + t('Zurücksetzen löscht XP, Serie und den gesamten Lernfortschritt unwiderruflich.') + '</p>' +
@@ -1679,6 +1702,7 @@
       (a === 'choose' ? B.choose() : a === 'resume' ? B.resume() : (B.stop(), Promise.resolve(true)))
         .then(function (ok) { if (ok && a !== 'stop') toast(t('Gesichert')); refresh(); });
     };
+    view.querySelectorAll('[data-sync]').forEach(function (b) { b.onclick = function () { G.sync[b.dataset.sync](); }; });
     var file = view.querySelector('[data-file]');
     view.querySelector('[data-act="import"]').onclick = function () { file.click(); };
     file.onchange = function () {

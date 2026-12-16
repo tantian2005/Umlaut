@@ -278,6 +278,8 @@ button, a, img, .tile, .opt, .node, .nav-link, .chip, label.sw-row {
 .chip.flame.off { color: var(--ink-3); filter: grayscale(1); opacity: .7; }
 .chip.xp { color: var(--gold-deep); }
 .chip.goal { color: var(--ok); }
+.chip.qr { border: 0; background: none; color: var(--ink-2); cursor: pointer; font: inherit; }
+.chip.qr svg { fill: currentColor; }
 .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
 
 .card {
@@ -1286,6 +1288,30 @@ label.sw-row .switch input { pointer-events: none; }
 @keyframes mb-ring { 0% { transform: scale(.5); opacity: .9; } 100% { transform: scale(1.9); opacity: 0; } }
 @keyframes mb-spark { 0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scaleY(1.4); } 100% { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--d))) scaleY(.6); } }
 @keyframes mb-up { from { opacity: 0; transform: translateY(14px); } }
+
+/* ============ QR sync (js/sync.js) ============ */
+.btn-row + .sync-row { margin-top: 10px; }
+.qrx { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: #fff; color: #1b2130; }
+.qrx canvas { display: block; width: 100%; max-width: 360px; height: auto; aspect-ratio: 1; image-rendering: pixelated; }
+.qrx-n { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 360px; font-weight: 700; font-size: 12px; color: #4a5468; font-variant-numeric: tabular-nums; }
+.qrx-n .trk { flex: 1; height: 4px; border-radius: 2px; background: #e6e9ef; overflow: hidden; }
+.qrx-n .trk i { display: block; height: 100%; width: 0; background: var(--primary); }
+.qrx-pin { font: 700 40px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .3em; margin-right: -.3em; user-select: all; }
+.qrx-p { margin: 12px 0 0; color: var(--ink-3); font-size: 14px; font-weight: 600; line-height: 1.45; text-align: center; }
+.pin-in { display: block; width: 100%; padding: 12px; border: 2px solid var(--line); border-radius: 14px; background: var(--surface-2); color: var(--ink);
+  font: 700 36px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .4em; text-align: center; }
+.pin-in:focus { outline: none; border-color: var(--primary); }
+.ob-link { margin-top: 6px; padding: 10px; border: 0; background: none; color: var(--primary); font: inherit; font-weight: 700; font-size: 15px; cursor: pointer; }
+.scan { position: fixed; inset: 0; z-index: 70; background: #000; display: flex; align-items: center; justify-content: center; }
+.scan video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.scan-f { position: relative; width: min(72vw, 72vh, 420px); aspect-ratio: 1; border-radius: 22px; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .45); outline: 2px solid rgb(255 255 255 / .9); outline-offset: -2px; }
+.scan-n { position: absolute; left: 50%; bottom: calc(28px + var(--sb, 0px)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px;
+  max-width: calc(100% - 32px); padding: 10px 16px; border-radius: 999px; background: rgb(20 24 30 / .6); color: #fff; font-size: 14px; font-weight: 700; text-align: center; }
+.scan-n i { display: block; width: 180px; height: 4px; border-radius: 2px; background: rgb(255 255 255 / .25); overflow: hidden; }
+.scan-n i[hidden] { display: none; }
+.scan-n b { display: block; height: 100%; width: 0; background: #fff; transition: width .2s; }
+.scan-x { position: absolute; top: calc(16px + var(--st, 0px)); right: 16px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgb(20 24 30 / .6); color: #fff; cursor: pointer; }
+.scan-x svg { width: 22px; height: 22px; fill: currentColor; }
 
 /* ============ Press states and touch targets ============ */
 /* after the component rules on purpose: they win over the plain states above */
