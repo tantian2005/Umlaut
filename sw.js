@@ -1,10 +1,11 @@
 /* Offline cache, cache first: starts never wait for the network; a new CACHE version is fetched in the background */
-var CACHE = 'umlaut-v62';
+var CACHE = 'umlaut-v63';
 var ASSETS = [
   './', 'index.html', 'css/app.css',
   'js/data/dsl.js', 'js/data/b1.js', 'js/data/b2.js', 'js/data/b1x.js', 'js/data/b2x.js',
-  'js/data/more-b1.js', 'js/data/more-b2.js', 'js/data/c1.js', 'js/data/context.js', 'js/data/tips-plus.js', 'js/data/chapters.js', 'js/data/words.js', 'js/data/plurals.js', 'js/data/ref.js', 'js/data/why.js', 'js/data/c1-plus.js', 'js/data/c1-more.js', 'js/data/match-notes.js', 'js/data/fix.js', 'js/data/texts.js', 'js/data/topics.js', 'js/data/a1a2.js', 'js/data/sent-zh.js', 'js/data/en/b1.js', 'js/data/en/b2.js', 'js/data/en/c1.js', 'js/data/en/words.js', 'js/data/en/a1a2.js', 'js/vocab.js', 'js/store.js', 'js/i18n.js', 'js/sound.js', 'js/backup.js', 'js/viewport.js', 'js/lesson.js', 'js/errors.js', 'js/app.js',
-  'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
+  'js/data/more-b1.js', 'js/data/more-b2.js', 'js/data/c1.js', 'js/data/context.js', 'js/data/tips-plus.js', 'js/data/chapters.js', 'js/data/words.js', 'js/data/plurals.js', 'js/data/ref.js', 'js/data/why.js', 'js/data/c1-plus.js', 'js/data/c1-more.js', 'js/data/match-notes.js', 'js/data/fix.js', 'js/data/texts.js', 'js/data/topics.js', 'js/data/a1a2.js', 'js/data/sent-zh.js', 'js/data/en/b1.js', 'js/data/en/b2.js', 'js/data/en/c1.js', 'js/data/en/words.js', 'js/data/en/a1a2.js', 'js/vocab.js', 'js/store.js', 'js/i18n.js', 'js/sound.js', 'js/backup.js', 'js/sync.js', 'js/viewport.js', 'js/lesson.js', 'js/errors.js', 'js/app.js',
+  'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
+  'lib/qrcode-generator-2.0.4.js', 'lib/jsqr-1.4.0.js'
 ];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(ASSETS.map(function (u) { return new Request(u, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));

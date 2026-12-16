@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.7';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.7.1';   // shown in settings; raise it with each release (sw.js CACHE separately)
   G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
@@ -535,10 +535,14 @@
         '<h1 class="ob-in" style="--i:1">' + t('Einstufungstest') + '</h1>' +
         '<p class="ob-sub ob-in" style="--i:2">' + t('Kurzer Test, der sich deinen Antworten anpasst: höchstens {n} Fragen. Kapitel, die du schon kannst, werden als erledigt markiert.', { n: PLACE_MAX }) + '</p>' +
         '<div class="ob-btns"><button class="btn block ob-in" style="--i:3" data-act="go">' + t('Test starten') + '</button>' +
-        '<button class="btn ghost block ob-in" style="--i:4" data-act="skip">' + t('Bei A1 anfangen') + '</button></div></div>');
+        '<button class="btn ghost block ob-in" style="--i:4" data-act="skip">' + t('Bei A1 anfangen') + '</button>' +
+        // a second device: take the progress over from the first one
+        (G.sync.canScan() ? '<button class="ob-link ob-in" style="--i:5" data-act="scan">' + t('Fortschritt von einem anderen Gerät') + '</button>' : '') + '</div></div>');
       function done(then) { S.set('placeAsked', true); S.set('onboard', 0); leave(then); }
       el.querySelector('[data-act="go"]').onclick = function () { done(startPlacement); };
       el.querySelector('[data-act="skip"]').onclick = function () { done(); };
+      var sc = el.querySelector('[data-act="scan"]');
+      if (sc) sc.onclick = function () { done(G.sync.scan); };
       el.querySelector('[data-act="go"]').focus();
     }
     if (st.onboard === 2) step2(); else step1();
@@ -1616,12 +1620,17 @@
       '</div>' +
       '<div class="list" style="margin-top:12px"><div class="setting"><span>' + t('Neu einstufen') + '<small>' + t('Einstufungstest noch einmal machen. Fortschritt wird nicht gelöscht.') + '</small></span>' +
         '<button class="btn ghost small" data-act="replace">' + t('Start') + '</button></div></div>' +
-      '<h2 class="section-title">' + t('Daten') + ' <button class="info" data-tip="' + t('Fortschritt wird nur in diesem Browser gespeichert. Mit Export/Import auf ein anderes Gerät übertragen.') + '" aria-label="' + t('Info: Fortschritt wird nur in diesem Browser gespeichert') + '">i</button></h2>' +
+      '<h2 class="section-title">' + t('Daten') + ' <button class="info" data-tip="' + t('Fortschritt wird nur in diesem Browser gespeichert. Mit Export/Import oder QR-Code auf ein anderes Gerät übertragen.') + '" aria-label="' + t('Info: Fortschritt wird nur in diesem Browser gespeichert') + '">i</button></h2>' +
       backupRow() +
       '<div class="btn-row">' +
         '<button class="btn ghost small' + (G.backup.needsExport() ? ' has-dot' : '') + '" data-act="export">' + t('Exportieren') + '</button>' +
         '<button class="btn ghost small" data-act="import">' + t('Importieren') + '</button>' +
         '<input type="file" accept="application/json,.json" hidden data-file>' +
+      '</div>' +
+      '<div class="btn-row sync-row">' +
+        '<button class="btn ghost small" data-sync="send">' + t('QR-Code zeigen') + '</button>' +
+        (G.sync.canScan() ? '<button class="btn ghost small" data-sync="scan">' + t('QR-Code scannen') + '</button>' : '') +
+        '<button class="btn ghost small" data-sync="pin">' + t('Code eingeben') + '</button>' +
       '</div>' +
       '<div class="danger-zone">' +
         '<p>' + t('Zurücksetzen löscht XP, Serie und den gesamten Lernfortschritt unwiderruflich.') + '</p>' +
@@ -1679,6 +1688,7 @@
       (a === 'choose' ? B.choose() : a === 'resume' ? B.resume() : (B.stop(), Promise.resolve(true)))
         .then(function (ok) { if (ok && a !== 'stop') toast(t('Gesichert')); refresh(); });
     };
+    view.querySelectorAll('[data-sync]').forEach(function (b) { b.onclick = function () { G.sync[b.dataset.sync](); }; });
     var file = view.querySelector('[data-file]');
     view.querySelector('[data-act="import"]').onclick = function () { file.click(); };
     file.onchange = function () {
