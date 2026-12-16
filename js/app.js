@@ -117,6 +117,7 @@
 
   // ---------- icons ----------
   var UI = {
+    qr: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm1-9h2v2H6zm10 0h2v2h-2zM6 16h2v2H6zm7-3h2v2h-2zm2 2h2v2h-2zm-2 2h2v4h-2zm4 0h4v2h-4zm2-4h2v2h-2zm0 6h2v2h-2z"/></svg>',
     flame: ICON.flame,
     bolt: '<svg viewBox="0 0 24 24"><path fill="#f2a900" d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>',
     target: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#18a058"/><circle cx="12" cy="12" r="6.5" fill="#fff"/><circle cx="12" cy="12" r="3.5" fill="#18a058"/></svg>',
@@ -753,8 +754,21 @@
     var st = S.streak(), today = S.todayXP(), goal = S.state.settings.goal;
     return '<span class="chip flame' + (S.streakActiveToday() ? '' : ' off') + '" title="' + t('Serie') + '" aria-label="' + t('Serie: {n}', { n: st }) + '">' + UI.flame + st + '</span>' +
       '<span class="chip xp" title="XP" aria-label="' + t('XP gesamt: {n}', { n: S.state.xp }) + '">' + UI.bolt + S.state.xp + '</span>' +
-      '<span class="chip goal" title="' + t('Tagesziel') + '" aria-label="' + t('Heute {a} von {b} XP', { a: today, b: goal }) + '">' + UI.target + Math.min(today, goal) + '/' + goal + '</span>';
+      '<span class="chip goal" title="' + t('Tagesziel') + '" aria-label="' + t('Heute {a} von {b} XP', { a: today, b: goal }) + '">' + UI.target + Math.min(today, goal) + '/' + goal + '</span>' +
+      // quick way to the QR progress transfer (js/sync.js), also in settings → data
+      '<button type="button" class="chip qr" data-act="qr" title="' + t('Fortschritt übertragen') + '" aria-label="' + t('Fortschritt übertragen') + '">' + UI.qr + '</button>';
   }
+  function qrSheet() {
+    var s = openSheet(
+      '<div class="sheet-head"><div><h2>' + esc(t('Fortschritt übertragen')) + '</h2></div></div>' +
+      '<div class="sheet-actions stack">' +
+        (G.sync.canScan() ? '<button class="btn" data-sync="scan" data-autofocus>' + esc(t('QR-Code scannen')) + '</button>' : '') +
+        '<button class="btn ghost" data-sync="pin">' + esc(t('Code eingeben')) + '</button>' +
+        '<button class="btn ghost" data-sync="send">' + esc(t('QR-Code zeigen')) + '</button>' +
+      '</div>');
+    s.el.querySelectorAll('[data-sync]').forEach(function (b) { b.onclick = function () { s.close(); G.sync[b.dataset.sync](); }; });
+  }
+  document.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('[data-act="qr"]')) qrSheet(); });
 
   function renderChrome(route) {
     topbar.innerHTML = '<div class="chip-row">' + chips() + '</div>';

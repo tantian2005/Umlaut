@@ -278,6 +278,8 @@ button, a, img, .tile, .opt, .node, .nav-link, .chip, label.sw-row {
 .chip.flame.off { color: var(--ink-3); filter: grayscale(1); opacity: .7; }
 .chip.xp { color: var(--gold-deep); }
 .chip.goal { color: var(--ok); }
+.chip.qr { border: 0; background: none; color: var(--ink-2); cursor: pointer; font: inherit; }
+.chip.qr svg { fill: currentColor; }
 .chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
 
 .card {
