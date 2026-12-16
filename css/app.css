@@ -911,6 +911,11 @@ label.sw-row .switch input { pointer-events: none; }
 .gap-input:focus { background: color-mix(in srgb, var(--primary) 18%, var(--surface)); }
 .gap-input.ok { border-color: var(--ok); background: var(--ok-soft); }
 .gap-input.bad { border-color: var(--bad); background: var(--bad-soft); }
+/* Apple Pencil (Scribble): more room to write into; handwriting needs height and width, not small text boxes */
+html.pen .gap-input { min-width: 7em; padding: 4px 10px; line-height: 1.6; }
+html.pen .ptext { line-height: 2.1; }
+html.pen .card-field .gap-input, html.pen .fx-fix .gap-input { padding: 10px 12px; }
+html.pen .tr-input { min-height: 156px; padding: 16px 18px; line-height: 1.7; }
 
 /* find the error: every word is a button; the chosen one is corrected below */
 .sentence.fx { line-height: 2; }
