@@ -511,6 +511,7 @@ section.chapter { scroll-margin-top: calc(var(--tb, 0px) + 8px); }
 .sheet-head p { margin: 4px 0 0; color: var(--ink-3); font-weight: 600; }
 .sheet-head .icon-btn { margin: -8px -8px 0 auto; flex: none; }
 .sheet-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 12px; margin-top: 18px; }
+.sheet-actions.stack { grid-template-columns: 1fr; gap: 10px; }
 .dots { display: flex; gap: 6px; margin: 4px 0 0; }
 .dots i { width: 28px; height: 8px; border-radius: 4px; background: var(--surface-2); }
 .dots i.on { background: var(--gold); }

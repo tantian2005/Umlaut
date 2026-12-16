@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.6.6';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.7';   // shown in settings; raise it with each release (sw.js CACHE separately)
   G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
@@ -284,6 +284,22 @@
         '</div>', { onClose: function () { if (!done) resolve(false); } });
       s.el.querySelectorAll('[data-v]').forEach(function (b) {
         b.onclick = function () { done = true; resolve(b.dataset.v === '1'); s.close(); };
+      });
+    });
+  }
+  // import: merge (keeps both devices' progress) or replace; resolves 'merge', 'replace' or null
+  function importDlg() {
+    return new Promise(function (resolve) {
+      var done = false;
+      var s = openSheet(
+        '<div class="sheet-head"><div><h2>' + esc(t('Importieren?')) + '</h2><p>' + esc(t('Zusammenführen behält den Fortschritt von beiden Geräten.')) + '</p></div></div>' +
+        '<div class="sheet-actions stack">' +
+          '<button class="btn" data-v="merge" data-autofocus>' + esc(t('Zusammenführen')) + '</button>' +
+          '<button class="btn ghost danger" data-v="replace">' + esc(t('Ersetzen')) + '</button>' +
+          '<button class="btn ghost" data-v="">' + esc(t('Abbrechen')) + '</button>' +
+        '</div>', { onClose: function () { if (!done) resolve(null); } });
+      s.el.querySelectorAll('[data-v]').forEach(function (b) {
+        b.onclick = function () { done = true; resolve(b.dataset.v || null); s.close(); };
       });
     });
   }
@@ -1667,15 +1683,16 @@
     view.querySelector('[data-act="import"]').onclick = function () { file.click(); };
     file.onchange = function () {
       var f = file.files[0]; if (!f) return;
-      confirmDlg({ title: t('Importieren?'), text: t('Der aktuelle Fortschritt wird durch die Datei ersetzt.'), ok: t('Ersetzen'), danger: true })
-        .then(function (yes) {
-          if (!yes) { file.value = ''; return; }
-          f.text().then(function (txt) {
-            try { S.importJSON(txt); applyTheme(); G.i18n.applyStatic(); refresh(); toast(t('Importiert')); }
-            catch (e) { toast(t('Ungültige Datei')); }
-            file.value = '';
-          });
+      importDlg().then(function (how) {
+        if (!how) { file.value = ''; return; }
+        f.text().then(function (txt) {
+          try {
+            if (how === 'merge') S.mergeJSON(txt); else S.importJSON(txt);
+            applyTheme(); G.i18n.applyStatic(); refresh(); toast(t(how === 'merge' ? 'Zusammengeführt' : 'Importiert'));
+          } catch (e) { toast(t('Ungültige Datei')); }
+          file.value = '';
         });
+      });
     };
     view.querySelector('[data-act="reset"]').onclick = function () {
       confirmDlg({ title: t('Alles zurücksetzen?'), text: t('XP, Serie und Lernfortschritt werden unwiderruflich gelöscht.'), ok: t('Löschen'), danger: true })

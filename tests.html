@@ -535,6 +535,55 @@
     row(errs.length ? 'fail' : 'pass', '每连续 7 天送一次补签（最多 2 次），漏掉的天数够用时自动用掉（8 项）', errs.length || '', errs);
   })();
 
+  section('合并导入');
+  (function () {
+    var saved = S.exportJSON(), errs = [], today = S.dayKey(), D = function (n) { return S.shiftDay(today, n); };
+    function expect(name, cond) { if (!cond) errs.push(name); }
+    try {
+      S.reset();
+      var st = S.state;
+      // this device (phone): studied 3 and 2 days ago
+      st.days[D(-3)] = 30; st.days[D(-2)] = 20; st.xp = 50;
+      st.streak = { count: 2, last: D(-2), best: 2, freeze: 0, frozen: [] };
+      st.units['u1'] = { lessons: 2, perfect: 1 };
+      st.items['a'] = { c: 2, w: 0, box: 0, due: 0, last: 100, k: 1, kd: 500 };
+      st.items['b'] = { c: 1, w: 1, box: 1, due: 300, last: 300, k: 0, kd: 0 };
+      st.tests['B1.1'] = 70;
+      st.mock = [{ d: D(-3), s: 60, ms: 1000 }];
+      st.totals = { answered: 10, correct: 8, lessons: 3, ms: 5000 };
+      st.settings.theme = 'dark';
+      // the other device (tablet): studied 2 days ago (same day), yesterday and today
+      var other = JSON.parse(S.exportJSON());
+      other.days = {}; other.days[D(-2)] = 15; other.days[D(-1)] = 25; other.days[today] = 10; other.xp = 50;
+      other.streak = { count: 3, last: today, best: 3, freeze: 0, frozen: [] };
+      other.units = { u1: { lessons: 1, perfect: 1 }, u2: { lessons: 3, perfect: 0 } };
+      other.items = { b: { c: 2, w: 1, box: 2, due: 900, last: 800, k: 0, kd: 0 }, c: { c: 1, w: 0, box: 0, due: 0, last: 700, k: 1, kd: 999 } };
+      other.tests = { 'B1.1': 90 };
+      other.mock = [{ d: D(-3), s: 60, ms: 1000 }, { d: D(-1), s: 75, ms: 2000 }];
+      other.totals = { answered: 12, correct: 9, lessons: 4, ms: 4000 };
+      other.settings.theme = 'light';
+      var file = JSON.stringify(other);
+      S.mergeJSON(file);
+      st = S.state;
+      expect('每天经验取较大值', st.days[D(-3)] === 30 && st.days[D(-2)] === 20 && st.days[D(-1)] === 25 && st.days[today] === 10);
+      expect('总经验只加上新增的部分（50 + 25 + 10）', st.xp === 85);
+      expect('单元课时取较大值，另一台的新单元加进来', st.units.u1.lessons === 2 && st.units.u1.perfect === 1 && st.units.u2.lessons === 3);
+      expect('同一道题取最后答过的记录', st.items.b.box === 2 && st.items.b.due === 900 && st.items.b.c === 2);
+      expect('只在一台设备上答过的题都保留', st.items.a && st.items.a.k === 1 && st.items.c && st.items.c.kd === 999);
+      expect('测试成绩取最高', st.tests['B1.1'] === 90);
+      expect('模拟测验记录去重合并', st.mock.length === 2 && st.mock[1].s === 75);
+      expect('设置保留本机的', st.settings.theme === 'dark');
+      expect('连续天数按合并后的学习日重新计算（4 天）', st.streak.count === 4 && st.streak.last === today && st.streak.best === 4);
+      var before = S.exportJSON();
+      S.mergeJSON(file);
+      expect('同一个文件再合并一次不变', S.exportJSON() === before);
+      try { S.mergeJSON('{"x":1}'); errs.push('无效文件没有报错'); } catch (e) {}
+      expect('无效文件不改动进度', S.exportJSON() === before);
+    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
+    S.importJSON(saved);
+    row(errs.length ? 'fail' : 'pass', '合并另一台设备的进度：经验、单元、错题、成绩都不丢，同一个文件合并两次不重复计算（11 项）', errs.length || '', errs);
+  })();
+
   section('起点测试');
   (function () {
     var saved = S.exportJSON(), errs = [], idx = G.itemIndex, CH = G.chapters.map(function (c) { return c.id; });
