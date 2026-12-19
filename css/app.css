@@ -1341,6 +1341,7 @@ html.pen .tr-input { min-height: 156px; padding: 16px 18px; line-height: 1.7; }
 .scan-n i[hidden] { display: none; }
 .scan-n b { display: block; height: 100%; width: 0; background: #fff; transition: width .2s; }
 .scan-x { position: absolute; top: calc(16px + var(--st, 0px)); right: 16px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgb(20 24 30 / .6); color: #fff; cursor: pointer; }
+.scan-pin { position: absolute; top: calc(16px + var(--st, 0px)); left: 16px; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: rgb(20 24 30 / .6); color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
 .scan-x svg { width: 22px; height: 22px; fill: currentColor; }
 
 /* ============ Press states and touch targets ============ */
