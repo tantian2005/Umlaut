@@ -275,9 +275,11 @@ button, a, img, .tile, .opt, .node, .nav-link, .chip, label.sw-row {
 @media (display-mode: standalone) {
   html { min-height: min(100lvh, calc(100% + env(safe-area-inset-top, 0px))); }
 }
-html:has(.lesson:not([hidden]) .lesson-foot.ok) { background: var(--ok-soft); }
-html:has(.lesson:not([hidden]) .lesson-foot.bad) { background: var(--bad-soft); }
-html:has(.lesson:not([hidden]) .lesson-foot.part) { background: var(--gold-soft); }
+/* set and cleared by lesson.js (setResult): iOS WebKit kept an html:has(.lesson-foot.bad) match after the
+   lesson closed, leaving the home page pink */
+html[data-result="ok"] { background: var(--ok-soft); }
+html[data-result="bad"] { background: var(--bad-soft); }
+html[data-result="part"] { background: var(--gold-soft); }
 
 /* ============ Chips, cards, meters, tags ============ */
 .chip {

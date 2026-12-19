@@ -342,9 +342,16 @@
     if (L.view.focus) setTimeout(L.view.focus, 60);
   }
 
+  // the root's colour behind the result panel (css/app.css html[data-result])
+  function setResult(kind) {
+    if (kind) document.documentElement.setAttribute('data-result', kind);
+    else document.documentElement.removeAttribute('data-result');
+  }
+
   function footIdle() {
     var foot = root.querySelector('.lesson-foot');
     foot.className = 'lesson-foot';
+    setResult(null);
     L.partial = null;
     var auto = L.view.auto;
     var oldKeys = foot.querySelector('.foot-keys'); if (oldKeys) oldKeys.remove();
@@ -453,6 +460,7 @@
     var fk = foot.querySelector('.foot-keys'); if (fk) fk.remove();
     var part = !ok && L.partial;
     foot.className = 'lesson-foot ' + (ok ? 'ok' : part ? 'part' : 'bad');
+    setResult(ok ? 'ok' : part ? 'part' : 'bad');
     var full = fullSentence(ex);
     var speak = full && S.state.settings.tts && G.sound.canSpeak()
       ? '<button class="say" data-act="say" aria-label="' + tr('Vorlesen') + '">' + ICON.speak + '</button>' : '';
@@ -1598,6 +1606,7 @@
     G.sound.done();
     var foot = root.querySelector('.lesson-foot');
     foot.className = 'lesson-foot';
+    setResult(null);
     root.querySelector('.count').textContent = '';
     root.querySelector('.lesson-body').innerHTML =
       '<div class="done-wrap">' +
@@ -1679,6 +1688,7 @@
     document.body.classList.remove('in-lesson');
     G.sound.stop();
     root.hidden = true;
+    setResult(null);
     root.style.height = root.style.top = ''; lastH = lastTop = 0; root.classList.remove('kb');
     root.innerHTML = '';
     document.body.style.overflow = '';
