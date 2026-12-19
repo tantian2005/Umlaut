@@ -1,9 +1,11 @@
 /* Progress from one device to another by QR code, the same way 路书 Itinera sends a trip:
-   - online: the progress is encrypted (AES-GCM, a fresh key each time) and left on the public relay ntfy.sh
-     for 12 hours; one small code holds only the topic and the key, so the relay never sees the progress.
-     A 4-digit code can be typed instead (a computer has no camera): topic and key both come from it via PBKDF2.
-   - offline, or when the relay does not answer in time: a loop of codes (base45 parts) that the other
-     camera reads one after another.
+   - online: the progress is encrypted (AES-GCM) and handed over live through the public relay ppng.io
+     (Piping Server: the sender's upload waits until the other device downloads it, nothing is stored).
+     The code on screen holds only the path and the key, so the relay never sees the progress; the 4-digit
+     code under it gives the same path and key via PBKDF2 (for a device without camera). It works while
+     this screen stays open; when the other device has it, the screen says so and closes.
+   - offline, or when the relay cannot be reached: a loop of codes (base45 parts) that the other camera
+     reads one after another.
    Received progress is merged (store.js combine()): nothing on either device is lost, the same code twice
    changes nothing. Libraries are loaded on first use: lib/qrcode-generator-2.0.4.js, lib/jsqr-1.4.0.js
    (jsQR only where the browser has no BarcodeDetector, e.g. Safari). */
@@ -14,7 +16,7 @@
   function toast(m) { if (G.ui) G.ui.toast(m); }
 
   var QR_PART = 1170, QR_FPS = 5, QR_ONE = 620, B45 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
-  var RELAY = 'https://ntfy.sh/', RELAY_PART = 3800, RELAY_WAIT = 4000;
+  var RELAY = 'https://ppng.io/', RELAY_GET_WAIT = 20000;
   var PIN_N = 4, PIN_SALT = 'umlaut-pin-v1';
 
   // ---------- bytes ----------
@@ -91,57 +93,37 @@
     });
   }
   function relayPin() { return String(crypto.getRandomValues(new Uint32Array(1))[0] % Math.pow(10, PIN_N)).padStart(PIN_N, '0'); }
-  // before sending, a code whose topic already holds something is skipped
-  function relaySend(bytes) {
-    var ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, RELAY_WAIT);
-    function free(i) {
-      var pin = relayPin();
-      return pinKeys(pin).then(function (code) {
-        return fetch(RELAY + code.split('.')[0] + '/json?poll=1&since=all', { signal: ctl.signal }).then(function (r) {
-          if (!r.ok) throw new Error('relay ' + r.status);
-          return r.text();
-        }).then(function (txt) {
-          if (!/"event":\s*"message"/.test(txt)) return { pin: pin, code: code };
-          if (i >= 5) throw new Error('busy');
-          return free(i + 1);
-        });
-      });
-    }
-    return free(0).then(function (p) {
-      var parts = p.code.split('.'), topic = parts[0], iv = crypto.getRandomValues(new Uint8Array(12));
-      return crypto.subtle.importKey('raw', unb64u(parts[1]), 'AES-GCM', false, ['encrypt']).then(function (key) {
-        return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, bytes);
-      }).then(function (ct) {
-        var body = b64u(iv) + '.' + b64u(new Uint8Array(ct)), n = Math.ceil(body.length / RELAY_PART), all = [];
-        for (var k = 0; k < n; k++) {
-          all.push(fetch(RELAY + topic, { method: 'POST', body: (k + 1) + '/' + n + ':' + body.slice(k * RELAY_PART, (k + 1) * RELAY_PART), signal: ctl.signal })
-            .then(function (r) { if (!r.ok) throw new Error('relay ' + r.status); }));
-        }
-        return Promise.all(all);
-      }).then(function () { return p; });
-    }).then(function (p) { clearTimeout(timer); return p; }, function (e) { clearTimeout(timer); throw e; });
+  // the encrypted progress: iv (12 bytes) then the ciphertext
+  function seal(code, bytes) {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.importKey('raw', unb64u(code.split('.')[1]), 'AES-GCM', false, ['encrypt']).then(function (key) {
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, bytes);
+    }).then(function (ct) { var o = new Uint8Array(12 + ct.byteLength); o.set(iv); o.set(new Uint8Array(ct), 12); return o; });
   }
+  // Sender: the upload stays open until a receiver has taken it (resolves 'sent'). A path already in use by
+  // another sender answers 400 (resolves 'busy': pick another code); no relay at all rejects.
+  function relayPut(code, body, signal) {
+    return fetch(RELAY + code.split('.')[0], { method: 'POST', body: body, signal: signal }).then(function (r) {
+      // the answer starts at once ("Waiting for 1 receiver(s)…") and ends when the download is complete
+      if (r.ok) return r.text().then(function (t) { if (/received successfully/i.test(t)) return 'sent'; throw new Error('cut'); });
+      if (r.status === 400) return 'busy';
+      throw new Error('relay ' + r.status);
+    });
+  }
+  // Receiver: waits a while for the sender (it may still be preparing), then gives up
   function relayGet(code) {
-    var parts = code.split('.'), topic = parts[0], ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, 15000);
-    return fetch(RELAY + topic + '/json?poll=1&since=all', { signal: ctl.signal }).then(function (r) {
+    var parts = code.split('.'), ctl = new AbortController(), timer = setTimeout(function () { ctl.abort(); }, RELAY_GET_WAIT);
+    return fetch(RELAY + parts[0], { signal: ctl.signal }).then(function (r) {
       if (!r.ok) throw new Error('relay ' + r.status);
-      return r.text();
-    }).then(function (txt) {
+      return r.arrayBuffer();
+    }).then(function (buf) {
       clearTimeout(timer);
-      var got = {}, n = 0;
-      txt.split('\n').forEach(function (l) {
-        var m; try { m = JSON.parse(l); } catch (e) { return; }
-        var x = m && m.event === 'message' && /^(\d+)\/(\d+):([\s\S]*)$/.exec(m.message || '');
-        if (x) { n = +x[2]; got[+x[1]] = x[3]; }
-      });
-      if (!n || Object.keys(got).length < n) throw new Error(n ? 'partial' : 'gone');
-      var body = '';
-      for (var k = 1; k <= n; k++) body += got[k];
-      var bc = body.split('.');
+      var b = new Uint8Array(buf);
+      if (b.length < 29) throw new Error('gone');
       return crypto.subtle.importKey('raw', unb64u(parts[1]), 'AES-GCM', false, ['decrypt']).then(function (key) {
-        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(bc[0]) }, key, unb64u(bc[1]));
-      }).then(function (b) { return new Uint8Array(b); });
-    }, function (e) { clearTimeout(timer); throw e; });
+        return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12) }, key, b.subarray(12));
+      }).then(function (x) { return new Uint8Array(x); });
+    }, function (e) { clearTimeout(timer); throw e && e.name === 'AbortError' ? new Error('gone') : e; });
   }
 
   // ---------- receiving ----------
@@ -158,7 +140,7 @@
     toast(tr('Fortschritt wird empfangen …'));
     return (pin ? pinKeys(code) : Promise.resolve(code)).then(relayGet).then(receive, function (e) {
       toast(e && e.message === 'gone'
-        ? tr(pin ? 'Für diesen Code gibt es nichts' : 'Nichts gefunden: Der QR-Code ist abgelaufen (12 Stunden)')
+        ? tr('Nichts empfangen. Ist der QR-Code auf dem anderen Gerät noch offen?')
         : tr('Nichts empfangen. Verbindung prüfen und noch einmal versuchen'));
       return false;
     });
@@ -209,41 +191,82 @@
     g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#111';
     for (var r = 0; r < f.n; r++) for (var c = 0; c < f.n; c++) if (f.m[r * f.n + c]) g.fillRect(o + c * px, o + r * px, px, px);
   }
+  var live = null;  // the open sending screen: { close } (one at a time)
   function send() {
-    var bytes, pin = null;
+    var bytes;
     Promise.all([loadLib('lib/qrcode-generator-2.0.4.js'), pack()]).then(function (r) {
       bytes = r[1];
-      // online: one code through the relay; offline, or when the relay does not answer in time: the loop of codes
-      if (weakNet() || !(window.crypto && crypto.subtle)) return null;
+      var loop = function () { return qrSame(qrFrames(bytes)); };
+      // online: one code + 4-digit code through the relay; offline: the loop of codes
+      if (weakNet() || !(window.crypto && crypto.subtle)) return show(loop());
       toast(tr('QR-Code wird vorbereitet …'));
-      return relaySend(bytes).then(function (p) { pin = p.pin; return [qrMatrix(base() + '#rx=' + p.code)]; }, function () { return null; });
-    }).then(function (frames) {
-      show(frames || qrSame(qrFrames(bytes)), pin);
+      var ctl = new AbortController(), tries = 0, ui = null;
+      function attempt() {
+        var pin = relayPin(), code;
+        return pinKeys(pin).then(function (c) { code = c; return seal(code, bytes); }).then(function (body) {
+          if (ctl.signal.aborted) return;
+          if (!ui) ui = show([qrMatrix(base() + '#rx=' + code)], pin, function () { ctl.abort(); });
+          else ui.update([qrMatrix(base() + '#rx=' + code)], pin);
+          // a browser may drop an upload that waited long (iOS): offer the same code again
+          function put() {
+            var t0 = Date.now();
+            return relayPut(code, body, ctl.signal).then(function (res) {
+              if (ctl.signal.aborted) return;
+              if (res === 'busy' && ++tries < 5) return attempt();
+              if (res === 'sent') { ui.done(); return; }
+              throw new Error('busy');
+            }, function (e) {
+              if (ctl.signal.aborted || Date.now() - t0 < 5000) throw e;
+              return put();
+            });
+          }
+          return put();
+        });
+      }
+      return attempt().catch(function () {
+        if (ctl.signal.aborted) return;
+        // the relay cannot be reached: the same screen switches to the loop of codes
+        if (ui) ui.update(loop(), null); else show(loop());
+      });
     }).catch(function () { toast(tr('QR-Code konnte nicht erstellt werden')); });
   }
   var timer = 0;
-  function show(frames, pin) {
-    var many = frames.length > 1;
+  function show(frames, pin, onClose) {
+    if (live) live.close();
     var tEl = document.getElementById('toast'); if (tEl) tEl.classList.remove('show');  // the "preparing" note would cover the code
     var s = G.ui.sheet(
       '<div class="sheet-head"><div><h2>' + tr('An anderes Gerät senden') + '</h2></div></div>' +
       '<div class="qrx"><canvas width="720" height="720" role="img" aria-label="' + tr('QR-Code') + '"></canvas>' +
-        (many ? '<div class="qrx-n"><span class="trk"><i></i></span><span class="num"></span></div>' : '') +
-        (pin ? '<div class="qrx-pin" aria-label="' + tr('Code') + '">' + pin + '</div>' : '') +
+        '<div class="qrx-n" hidden><span class="trk"><i></i></span><span class="num"></span></div>' +
+        '<div class="qrx-pin" aria-label="' + tr('Code') + '" hidden></div>' +
       '</div>' +
-      '<p class="qrx-p">' + (pin ? tr('Auf dem anderen Gerät: Einstellungen → QR-Code scannen oder Code eingeben · 12 Stunden gültig') : tr('Auf dem anderen Gerät: Einstellungen → QR-Code scannen')) + '</p>' +
+      '<p class="qrx-p"></p>' +
       '<div class="sheet-actions stack"><button class="btn" data-autofocus data-x>' + tr('Schließen') + '</button></div>',
-      { onClose: function () { clearInterval(timer); } });
-    var cv = s.el.querySelector('canvas'), bar = s.el.querySelector('.qrx-n i'), num = s.el.querySelector('.qrx-n .num'), k = 0;
-    function step() {
-      qrDraw(cv, frames[k]);
-      if (many) { bar.style.width = ((k + 1) / frames.length * 100) + '%'; num.textContent = (k + 1) + ' / ' + frames.length; }
-      k = (k + 1) % frames.length;
+      { onClose: function () { clearInterval(timer); live = null; if (onClose) onClose(); } });
+    var cv = s.el.querySelector('canvas'), nEl = s.el.querySelector('.qrx-n'), bar = nEl.querySelector('i'), num = nEl.querySelector('.num'),
+      pinEl = s.el.querySelector('.qrx-pin'), note = s.el.querySelector('.qrx-p');
+    function update(fr, code) {
+      var many = fr.length > 1, k = 0;
+      nEl.hidden = !many;
+      pinEl.hidden = !code; pinEl.textContent = code || '';
+      note.textContent = code ? tr('Auf dem anderen Gerät: QR-Code scannen oder Code eingeben') : tr('Auf dem anderen Gerät: QR-Code scannen');
+      function step() {
+        qrDraw(cv, fr[k]);
+        if (many) { bar.style.width = ((k + 1) / fr.length * 100) + '%'; num.textContent = (k + 1) + ' / ' + fr.length; }
+        k = (k + 1) % fr.length;
+      }
+      clearInterval(timer);
+      step();
+      if (many) timer = setInterval(step, 1000 / QR_FPS);
     }
-    step();
-    clearInterval(timer);
-    if (many) timer = setInterval(step, 1000 / QR_FPS);
+    update(frames, pin);
     s.el.querySelector('[data-x]').onclick = s.close;
+    live = {
+      close: s.close, update: update,
+      // the other device has taken the progress
+      done: function () { if (G.sound && G.sound.ok) try { G.sound.ok(); } catch (e) {} toast(tr('Auf das andere Gerät übertragen')); s.close(); }
+    };
+    return live;
   }
 
   // ---------- camera ----------
@@ -253,6 +276,7 @@
     box.className = 'scan'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', tr('QR-Code scannen'));
     box.innerHTML = '<video playsinline muted></video><div class="scan-f" aria-hidden="true"></div>' +
       '<div class="scan-n" role="status" aria-live="polite"><span>' + tr('Auf den QR-Code richten') + '</span><i hidden><b></b></i></div>' +
+      '<button type="button" class="scan-pin">' + tr('Code eingeben') + '</button>' +
       '<button type="button" class="scan-x" aria-label="' + tr('Schließen') + '">' + G.ICON.close + '</button>';
     document.body.appendChild(box);
     var video = box.querySelector('video'), msg = box.querySelector('.scan-n span'), bar = box.querySelector('.scan-n i'), fill = bar.querySelector('b');
@@ -265,6 +289,7 @@
     function esc(e) { if (e.key === 'Escape') { e.stopPropagation(); stop(); } }
     document.addEventListener('keydown', esc, true);
     box.querySelector('.scan-x').onclick = stop;
+    box.querySelector('.scan-pin').onclick = function () { stop(); pinOpen(); };
     function buzz() { if (navigator.vibrate) try { navigator.vibrate(20); } catch (e) {} }
     function tick() {
       if (!live) return;
