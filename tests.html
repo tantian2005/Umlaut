@@ -542,6 +542,29 @@
     row(errs.length ? 'fail' : 'pass', '答对的题按 3 / 10 / 30 / 90 天复习，答错回到错题，每天最多 20 道，旧进度自动升级（16 项）', errs.length || '', errs);
   })();
 
+  // ---------- unit lessons: new questions before repeats ----------
+  (function () {
+    var saved = S.exportJSON(), errs = [], idx = G.itemIndex, n = 0;
+    try {
+      G.units.forEach(function (u) {
+        S.reset();
+        for (var l = 0; l < G.need(u); l++) {
+          var stage = Math.min(l, 2), fresh = u.ids.filter(function (id) {
+            var t = idx[id].ex.t;
+            return !S.item(id) && (t === 'm' ? stage < 2 : stage > 0 || !/[ufp]/.test(t));
+          }).length;
+          var ids = G.lesson.pickForUnit(u), rep = ids.filter(function (id) { return idx[id].ex.t !== 'd' && S.item(id); }).length;
+          n++;
+          if (rep > Math.max(0, 8 - fresh)) errs.push(u.id + ' 第 ' + (l + 1) + ' 课：还有 ' + fresh + ' 道新题，却重复了 ' + rep + ' 道');
+          ids.forEach(function (id) { S.markItem(id, true); });
+          S.state.units[u.id] = { lessons: l + 1, perfect: 0 };
+        }
+      });
+    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
+    S.importJSON(saved);
+    row(errs.length ? 'fail' : 'pass', '单元课先出没做过的题，新题用完才重复（' + n + ' 课）', errs.length || '', errs);
+  })();
+
   section('补签');
   (function () {
     var saved = S.exportJSON(), errs = [], today = S.dayKey(), D = function (n) { return S.shiftDay(today, n); };
