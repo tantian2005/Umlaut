@@ -180,6 +180,7 @@
     root.hidden = false;
     document.body.style.overflow = 'hidden';
     document.body.classList.add('in-lesson');
+    document.documentElement.classList.add('in-lesson');   // no rubber band of the page behind (css/app.css)
     history.pushState({ lesson: 1 }, '');
     render();
     fitViewport();
@@ -1686,6 +1687,7 @@
     clearInterval(timerId);
     L = null;
     document.body.classList.remove('in-lesson');
+    document.documentElement.classList.remove('in-lesson');
     G.sound.stop();
     root.hidden = true;
     setResult(null);
