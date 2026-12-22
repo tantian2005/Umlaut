@@ -11,7 +11,7 @@
   /* ---------------- 1 Passiv erweitert ---------------- */
   U.push({
     id: 'b2-passiv', level: 'B2', n: 1, icon: 'swap',
-    title: 'Passiv & Ersatzformen', zh: '状态被动与被动替代形式',
+    title: 'Passiv & Ersatzformen', zh: '状态被动和被动替代形式',
     tip:
       '<h4>过程被动 vs. 状态被动</h4>' +
       '<ul><li><b>Vorgangspassiv</b>（过程）：werden + Partizip II —— <i>Die Tür <b>wird</b> geschlossen.</i></li>' +
@@ -196,7 +196,7 @@
   /* ---------------- 6 Nominalisierung ---------------- */
   U.push({
     id: 'b2-nominal', level: 'B2', n: 6, icon: 'quote',
-    title: 'Nominalisierung', zh: '名词化与书面语风格',
+    title: 'Nominalisierung', zh: '名词化和书面语风格',
     tip:
       '<h4>动词 / 形容词 → 名词</h4>' +
       '<ul><li>-ung：entwickeln → die Entwick<b>lung</b>, planen → die Plan<b>ung</b></li>' +
@@ -213,7 +213,7 @@
       '<tr><td>während</td><td><b>während</b> + Gen</td></tr>' +
       '<tr><td>um … zu / damit</td><td><b>zum / zur</b> + 名词</td></tr></table></div>' +
       ex('Nachdem er angekommen war, … → <b>Nach seiner Ankunft</b> …', '') +
-      '<p>主语 → 物主代词或 Genitiv / von；宾语 → Genitiv；副词 → 形容词。</p>',
+      '<p>主语 → 物主冠词或 Genitiv / von；宾语 → Genitiv；副词 → 形容词。</p>',
     ex: [
       C('___ des starken Regens fiel der Unterricht aus.', ['Wegen', 'Trotz', 'Bei', 'Nach'], 'weil es stark regnete → wegen + Gen。'),
       C('___ seiner Krankheit arbeitete er weiter.', ['Trotz', 'Wegen', 'Zur', 'Vor'], 'obwohl er krank war → trotz + Gen。'),
@@ -236,7 +236,7 @@
   /* ---------------- 7 Modalverben subjektiv & Futur ---------------- */
   U.push({
     id: 'b2-vermutung', level: 'B2', n: 7, icon: 'target',
-    title: 'Vermutungen', zh: '情态动词主观用法与将来完成时',
+    title: 'Vermutungen', zh: '情态动词主观用法和将来完成时',
     tip:
       '<h4>推测的确定程度</h4>' +
       '<div class="tbl"><table><tr><th>形式</th><th>确定度</th></tr>' +
@@ -313,7 +313,7 @@
   /* ---------------- 9 Konnektoren: kausal, konzessiv, konsekutiv ---------------- */
   U.push({
     id: 'b2-satzverbindungen', level: 'B2', n: 9, icon: 'branch',
-    title: 'Satzverbindungen', zh: '因果、让步、结果连接词与语序',
+    title: 'Satzverbindungen', zh: '因果、让步、结果连接词和语序',
     tip:
       '<h4>三种语序</h4>' +
       '<div class="tbl"><table><tr><th>类型</th><th>例词</th><th>语序</th></tr>' +
@@ -350,7 +350,7 @@
   /* ---------------- 10 Präpositionen mit Genitiv ---------------- */
   U.push({
     id: 'b2-praep-genitiv', level: 'B2', n: 10, icon: 'pin',
-    title: 'Präpositionen mit Genitiv', zh: '书面语中的二格介词',
+    title: 'Präpositionen mit Genitiv', zh: '书面语中的第二格介词',
     tip:
       '<div class="tbl"><table><tr><th>介词</th><th>含义</th><th>例</th></tr>' +
       '<tr><td>aufgrund</td><td>由于</td><td>aufgrund eines Unfalls</td></tr>' +

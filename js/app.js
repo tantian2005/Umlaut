@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.7.10';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.7.13';   // shown in settings; raise it with each release (sw.js CACHE separately)
   G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
@@ -214,13 +214,19 @@
   }
 
   // ---------- sheets ----------
+  var sheets = [], sheetN = 0;   // open sheets, the top one last
   function openSheet(html, opts) {
     opts = opts || {};
     var scrim = document.createElement('div');
     scrim.className = 'scrim';
     scrim.innerHTML = '<div class="sheet' + (opts.wide ? ' wide' : '') + '" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div>' + html + '</div>';
+    var h = scrim.querySelector('h2');
+    if (h) { h.id = h.id || 'sheet-h' + (++sheetN); scrim.firstChild.setAttribute('aria-labelledby', h.id); }
     var prevFocus = document.activeElement;
     function close() {
+      var at = sheets.indexOf(close);
+      if (at < 0) return;
+      sheets.splice(at, 1);
       scrim.remove();
       if (!sheetRoot.querySelector('.scrim')) document.documentElement.classList.remove('sheet-open');
       document.removeEventListener('keydown', onKey, true);
@@ -228,8 +234,16 @@
       if (prevFocus && prevFocus.focus) prevFocus.focus({ preventScroll: true });
     }
     function onKey(e) {
+      if (sheets[sheets.length - 1] !== close) return;
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+      // Tab stays inside the sheet
+      if (e.key !== 'Tab') return;
+      var f = Array.prototype.filter.call(scrim.querySelectorAll('button, a[href], input, select, textarea, [tabindex="0"]'), function (x) { return !x.disabled && x.offsetParent; });
+      if (!f.length) { e.preventDefault(); return; }
+      var i = f.indexOf(document.activeElement);
+      if (i < 0 || (e.shiftKey ? i === 0 : i === f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
     }
+    sheets.push(close);
     scrim.addEventListener('click', function (e) { if (e.target === scrim) close(); });
     document.addEventListener('keydown', onKey, true);
     sheetRoot.appendChild(scrim);
@@ -272,6 +286,12 @@
       sh.style.transition = 'transform .2s ease';
       if (dy > 90) { sh.style.transform = 'translateY(100%)'; setTimeout(close, 180); }
       else sh.style.transform = '';
+    });
+    // the system took the touch over (a call, a gesture): back into place
+    sh.addEventListener('touchcancel', function () {
+      if (y0 === null) return;
+      y0 = null;
+      sh.style.transition = 'transform .2s ease'; sh.style.transform = '';
     });
   }
 
@@ -321,7 +341,7 @@
       p.onclick = function () { G.sound.speak(text); };
     });
   }
-  G.ui = { confirm: confirmDlg, toast: toast, sheet: openSheet, wireSpeak: wireSpeak };
+  G.ui = { confirm: confirmDlg, toast: toast, sheet: openSheet, closeSheets: function () { sheets.slice().reverse().forEach(function (c) { c(); }); }, wireSpeak: wireSpeak };
 
   function unitSheet(u) {
     var st = S.unit(u.id), n = Math.min(st.lessons, need(u));
@@ -353,7 +373,7 @@
         var score = S.testScore(c.id);
         return '<button class="row ch-row" data-ch="' + c.id + '"><span class="tag' + lvc(c.level) + '">' + c.id + '</span>' +
           '<span class="grow"><span class="t">' + esc(t(c.title)) + '</span><div class="mini-meter"><i style="width:' + (100 * done / c.units.length) + '%"></i></div></span>' +
-          '<span class="pct">' + (score >= S.PASS ? UI.trophy.replace('<svg', '<svg width="20" height="20" fill="#f2a900"') : done + ' / ' + c.units.length) + '</span></button>';
+          '<span class="pct">' + (score >= S.PASS ? UI.trophy.replace('<svg', '<svg width="20" height="20" fill="#f2a900"') : done + '/' + c.units.length) + '</span></button>';
       }).join('') + '</div>', { wide: true });
     s.el.querySelectorAll('[data-ch]').forEach(function (b) {
       b.onclick = function () {
@@ -371,17 +391,21 @@
   }
 
   function testSheet(lv) {
-    var best = S.testScore(lv), ch = chapterById[lv];
+    var best = testHearts(lv), ch = chapterById[lv];
     var s = openSheet(
       '<div class="sheet-head">' +
         '<div><span class="tag' + lvc(ch.level) + '">' + lv + '</span>' +
-        '<h2 style="margin-top:8px">' + t('Abschnittstest') + '</h2><p>' + t('{n} Fragen', { n: TEST_SIZE }) + ' · ' + t('ab {p}%', { p: S.PASS }) + (best ? ' · ' + t('Bestwert {n}%', { n: best }) : '') + '</p></div>' +
+        '<h2 style="margin-top:8px">' + t('Abschnittstest') + '</h2><p>' + t('{n} Fragen', { n: TEST_SIZE }) + ' · ' + G.heartsHTML(TEST_HEARTS, TEST_HEARTS) + (best ? ' · ' + t(best === 1 ? 'Bestwert: noch {n} Herz' : 'Bestwert: noch {n} Herzen', { n: best }) : '') + '</p></div>' +
         '<button class="icon-btn" data-close aria-label="' + t('Schließen') + '">' + UI.close + '</button>' +
       '</div>' +
       '<button class="btn gold block" data-act="go" data-autofocus>' + t('Test starten') + '</button>');
     s.el.querySelector('[data-act="go"]').onclick = function () { s.close(); startTest(lv); };
   }
-  var TEST_SIZE = 15;
+  // Every mistake costs a heart; no hearts left = not passed. Saved is still the score in % (old and synced
+  // progress): with 15 questions, 3 mistakes are 80% = S.PASS, so 4 hearts pass exactly the same tests.
+  var TEST_SIZE = 15, TEST_HEARTS = 4;
+  function testHearts(lv) { return Math.max(0, TEST_HEARTS - Math.round((100 - S.testScore(lv)) * TEST_SIZE / 100)); }
+  G.testHearts = testHearts;
   function startTest(lv) {
     var picks = [];
     var pool = [];
@@ -391,7 +415,7 @@
       pool = pool.concat(ids.slice(1));
     });
     G.shuffle(pool).forEach(function (id) { if (picks.length < TEST_SIZE) picks.push(id); });
-    G.lesson.start({ kind: 'test', level: lv, ids: G.shuffle(picks.slice(0, TEST_SIZE)) });
+    G.lesson.start({ kind: 'test', level: lv, hearts: TEST_HEARTS, ids: G.shuffle(picks.slice(0, TEST_SIZE)) });
   }
 
   // ---------- placement test ----------
@@ -455,7 +479,7 @@
       '<div class="lvl-pick"><div class="lvl-now" aria-live="polite">' + label() + '</div>' +
         '<input type="range" min="0" max="' + (chapters.length - 1) + '" step="1" value="' + v + '" aria-label="' + esc(t('Wie gut ist dein Deutsch jetzt?')) + '">' +
         '<div class="lvl-ticks" aria-hidden="true">' + chapters.map(function (c, i) { return '<span data-i="' + i + '" style="--i:' + i + ';--n:' + (chapters.length - 1) + '">' + c.id + '</span>'; }).join('') + '</div>' +
-        '<p class="lvl-sub">' + t('Der Test beginnt hier und geht mit deinen Antworten hoch oder runter.') + '</p></div>' +
+        '</div>' +
       '<button class="btn block" data-act="go">' + t('Test starten') + '</button>');
     var range = sh.el.querySelector('input[type=range]'), now = sh.el.querySelector('.lvl-now');
     function set(x) {
@@ -518,7 +542,7 @@
       show('<div class="ob-body">' + dots(1) +
         '<img class="ob-logo ob-in" style="--i:0" src="icons/icon-192.png" alt="" width="72" height="72">' +
         '<p class="ob-hello ob-in" style="--i:1" lang="de" aria-hidden="true"><span>Hallo!</span><span>你好！</span><span>Hello!</span></p>' +
-        '<h1 class="ob-in" style="--i:2">Umlaut</h1><p class="ob-sub ob-in" style="--i:3">选择界面语言<br>Choose your language</p>' +
+        '<h1 class="ob-in" style="--i:2">Umlaut</h1>' +
         '<div class="ob-btns"><button class="btn block ob-in" style="--i:4" data-lang="zh">中文</button><button class="btn ghost block ob-in" style="--i:5" data-lang="en">English</button></div></div>');
       el.querySelectorAll('[data-lang]').forEach(function (b) {
         b.onclick = function () {
@@ -599,11 +623,11 @@
     return !c || c.units.every(function (u) { return unitState(u) === 'done'; });
   }
   function mockSheet() {
-    var hist = (S.state.mock || []).slice(-8), best = hist.reduce(function (m, r) { return Math.max(m, r.s); }, 0);
+    var hist = (S.state.mock || []).slice(-8);
     var s = openSheet(
       '<div class="sheet-head"><div><span class="tag c1">TestDaF</span>' +
         '<h2 style="margin-top:8px">' + t('TestDaF-Probe') + '</h2>' +
-        '<p>' + t('{n} Aufgaben · {m} Minuten', { n: MOCK_PARTS.reduce(function (a, p) { return a + p.n; }, 0), m: MOCK_MIN }) + (best ? ' · ' + t('Bestwert {n}%', { n: best }) : '') + '</p></div>' +
+        '<p>' + t('{n} Aufgaben · {m} Minuten', { n: MOCK_PARTS.reduce(function (a, p) { return a + p.n; }, 0), m: MOCK_MIN }) + '</p></div>' +
         '<button class="icon-btn" data-close aria-label="' + t('Schließen') + '">' + UI.close + '</button></div>' +
       (hist.length ? '<h3 class="mock-h">' + t('Letzte Ergebnisse') + '</h3><div class="week mock-trend">' + hist.map(function (r) {
         return '<div class="bar' + (r.s >= S.PASS ? ' goal' : '') + '"><em>' + esc(r.s) + '</em><i style="height:' + Math.max(4, +r.s || 0) + '%"></i><span>' + esc(String(r.d).slice(5).replace('-', '/')) + '</span></div>';
@@ -616,11 +640,10 @@
     if (ids.length) G.lesson.start({ kind: 'mock', ids: ids, minutes: MOCK_MIN });
   }
   function mockRowHTML() {
-    var open = mockUnlocked(), last = (S.state.mock || []).slice(-1)[0];
+    var open = mockUnlocked();
     return '<button class="row" data-act="mock"' + (open ? '' : ' disabled') + '><span class="row-ic mock">' + PR_ICON.mock + '</span>' +
-      '<span class="grow"><span class="t">' + t('TestDaF-Probe') + '</span><span class="s">' +
-      (open ? (last ? t('Zuletzt {n}%', { n: last.s }) + ' · ' : '') + t('{n} Aufgaben · {m} Minuten', { n: 30, m: MOCK_MIN }) : t('Nach {ch} freigeschaltet', { ch: MOCK_AFTER })) +
-      '</span></span>' + (open ? PR_ICON.go : '') + '</button>';
+      '<span class="grow"><span class="t">' + t('TestDaF-Probe') + '</span>' +
+      (open ? '' : '<span class="s">' + t('Nach {ch} freigeschaltet', { ch: MOCK_AFTER }) + '</span>') + '</span>' + (open ? PR_ICON.go : '') + '</button>';
   }
   // end of a mock test (lesson.js): score by part, a verdict, the units behind the mistakes
   G.onMock = function (ids, attempted, wrong, score, ms) {
@@ -741,8 +764,8 @@
   function cardRowHTML() {
     var cs = cardStats();
     return '<button class="row card-row" data-act="cards"><span class="row-ic cards">' + PR_ICON.cards + '</span>' +
-      '<span class="grow"><span class="t">' + t('Wortkarten') + '</span><span class="s">' +
-      (cs.due ? t('{n} fällig', { n: cs.due }) + ' · ' : '') + t('{a} von {b} gelernt', { a: cs.learned, b: cs.total }) + '</span></span>' + PR_ICON.go + '</button>';
+      '<span class="grow"><span class="t">' + t('Wortkarten') + '</span>' +
+      (cs.due ? '<span class="s">' + t('{n} fällig', { n: cs.due }) + '</span>' : '') + '</span>' + PR_ICON.go + '</button>';
   }
 
   function refRowHTML() {
@@ -779,12 +802,12 @@
     var ws = wordStats();
     rail.innerHTML =
       '<div class="chip-row">' + chips() + '</div>' +
-      '<div class="card"><h3>' + t('Tagesziel') + '</h3><div class="goal-line"><div class="meter' + (today >= goal ? ' ok' : '') + '"><i style="width:' + Math.min(100, 100 * today / goal) + '%"></i></div><b>' + Math.min(today, goal) + ' / ' + goal + ' XP</b></div></div>' +
+      '<div class="card"><h3>' + t('Tagesziel') + '</h3><div class="goal-line"><div class="meter' + (today >= goal ? ' ok' : '') + '"><i style="width:' + Math.min(100, 100 * today / goal) + '%"></i></div><b>' + Math.min(today, goal) + '/' + goal + ' XP</b></div></div>' +
       (due ? '<div class="card"><h3>' + t('{n} zu wiederholen', { n: due }) + '</h3><button class="btn bad block small" data-act="review">' + t('Wiederholen') + '</button></div>' : '') +
       '<div class="card"><h3>' + t('Fortschritt') + '</h3><div class="prog-list">' +
         chapters.map(function (c) { return progressRow(c.id, doneOf(c.units), c.units.length, c.level); }).join('') +
       '</div></div>' +
-      '<a class="card card-link" href="#/words"><h3>' + t('Wortschatz') + '</h3><div class="goal-line"><div class="meter ok"><i style="width:' + (100 * ws.seen / Math.max(1, ws.total)) + '%"></i></div><b>' + ws.seen + ' / ' + ws.total + '</b></div></a>';
+      '<a class="card card-link" href="#/words"><h3>' + t('Wortschatz') + '</h3><div class="goal-line"><div class="meter ok"><i style="width:' + (100 * ws.seen / Math.max(1, ws.total)) + '%"></i></div><b>' + ws.seen + '/' + ws.total + '</b></div></a>';
     var rb = rail.querySelector('[data-act="review"]');
     if (rb) rb.onclick = startReview;
     countChips();
@@ -826,7 +849,7 @@
     }, 350);
   }
   function progressRow(lv, done, total, level) {
-    return '<div class="goal-line"><span class="tag' + lvc(level || lv) + '">' + lv + '</span><div class="meter ok"><i style="width:' + (100 * done / total) + '%"></i></div><b>' + done + ' / ' + total + '</b></div>';
+    return '<div class="goal-line"><span class="tag' + lvc(level || lv) + '">' + lv + '</span><div class="meter ok"><i style="width:' + (100 * done / total) + '%"></i></div><b>' + done + '/' + total + '</b></div>';
   }
 
   // ---------- views ----------
@@ -841,7 +864,7 @@
       var done = list.filter(function (u) { return unitState(u) === 'done'; }).length;
       html += '<section class="chapter" aria-label="' + lv + '" id="ch-' + lv + '">' +
         '<button class="section-banner ' + lvl + '" data-chapters aria-haspopup="dialog"><span class="sb-text"><small>' + lv + '</small><strong>' + esc(t(ch.title)) + UI.chev + '</strong></span>' +
-        '<span class="chip" style="color:#fff">' + UI.crown.replace('<svg', '<svg fill="#fff"') + done + ' / ' + list.length + '</span></button>' +
+        '<span class="chip" style="color:#fff">' + UI.crown.replace('<svg', '<svg fill="#fff"') + done + '/' + list.length + '</span></button>' +
         '<div class="path">';
       list.forEach(function (u, i) {
         var st = unitState(u);
@@ -857,18 +880,16 @@
           '<button class="node ' + lvl + ' ' + (isCur && st === 'fresh' ? 'started' : st) + '" data-u="' + u.id + '" aria-label="' + esc(t('{t}, {n} von {m}', { t: u.title, n: n, m: need(u) })) + '">' + unitIcon(u, st) + '</button>' +
           '<div class="node-label"><span lang="de">' + esc(u.title) + '</span>' + (G.i18n.unitZh(u.id) ? '<small>' + esc(G.i18n.unitZh(u.id)) + '</small>' : '') + '</div></div>';
       });
-      var score = S.testScore(lv), passed = score >= S.PASS;
+      var hearts = testHearts(lv), passed = hearts > 0;
       html += '<div class="node-wrap checkpoint">' +
-        '<button class="node test ' + lvl + (passed ? ' done' : '') + '" data-test="' + lv + '" aria-label="' + t('{lv}-Test', { lv: lv }) + (score ? ', ' + score + '%' : '') + '">' +
+        '<button class="node test ' + lvl + (passed ? ' done' : '') + '" data-test="' + lv + '" aria-label="' + t('{lv}-Test', { lv: lv }) + (passed ? ', ' + t('{n} von {m} Herzen', { n: hearts, m: TEST_HEARTS }) : '') + '">' +
         '<svg viewBox="0 0 24 24">' + (passed ? UNIT_ICONS.star : '<path d="M18 4V2H6v2H2v4a4 4 0 0 0 4 4h.3A6 6 0 0 0 11 15.9V19H7v3h10v-3h-4v-3.1a6 6 0 0 0 4.7-3.9h.3a4 4 0 0 0 4-4V4zM4 8V6h2v4a2 2 0 0 1-2-2zm16 0a2 2 0 0 1-2 2V6h2z"/>') + '</svg></button>' +
-        '<div class="node-label">' + t('{lv}-Test', { lv: lv }) + (score ? ' · ' + score + '%' : '') + '</div></div>';
+        '<div class="node-label">' + t('{lv}-Test', { lv: lv }) + (passed ? '<span class="hp">' + ICON.heart + hearts + '</span>' : '') + '</div></div>';
       html += '</div></section>';
     });
-    if (placementOffered()) html = '<div class="card place-card"><div class="grow"><h3>' + t('Einstufungstest') + '</h3>' +
-      '<p>' + t('Höchstens {n} Fragen. Was du schon kannst, wird übersprungen.', { n: PLACE_MAX }) + '</p></div>' +
+    if (placementOffered()) html = '<div class="card place-card"><div class="grow"><h3>' + t('Einstufungstest') + '</h3></div>' +
       '<button class="btn small" data-act="place">' + t('Start') + '</button></div>' + html;
-    if (mockUnlocked()) html += '<div class="card place-card mock-card"><div class="grow"><h3>' + t('TestDaF-Probe') + '</h3>' +
-      '<p>' + t('{n} Aufgaben · {m} Minuten', { n: 30, m: MOCK_MIN }) + '</p></div>' +
+    if (mockUnlocked()) html += '<div class="card place-card mock-card"><div class="grow"><h3>' + t('TestDaF-Probe') + '</h3></div>' +
       '<button class="btn gold small" data-act="mock">' + t('Start') + '</button></div>';
     (into || view).innerHTML = '<div>' + html + '</div>';
     if (into) return;
@@ -1138,7 +1159,7 @@
     var label = t(n === 0 ? 'Starten' : n < need(u) ? 'Weiter' : 'Üben');
     view.innerHTML = '<div>' +
       '<div class="page-head"><a class="icon-btn" href="#/" aria-label="' + t('Zurück') + '">' + UI.back + '</a>' +
-      '<div><span class="tag' + lvc(u.level) + '">' + u.level + '</span><h1 lang="de">' + esc(u.title) + '</h1>' + (u.zh ? '<p class="h1-sub">' + esc(u.zh) + '</p>' : '') + '</div></div>' +
+      '<div><span class="tag' + lvc(u.level) + '">' + u.level + '</span><h1 lang="de">' + esc(u.title) + '</h1>' + '</div></div>' +
       '<article class="card tip">' + u.tip + '</article>' +
       '<div class="sticky-cta"><button class="btn block" data-act="go">' + label + '</button></div>' +
       '</div>';
@@ -1161,12 +1182,12 @@
     if (!started.length && !first) return '';
     function prRow(act, ic, title, sub) {
       return '<button class="row" data-act="' + act + '"><span class="row-ic ' + ic + '">' + PR_ICON[ic] + '</span>' +
-        '<span class="grow"><span class="t">' + title + '</span><span class="s">' + sub + '</span></span>' + PR_ICON.go + '</button>';
+        '<span class="grow"><span class="t">' + title + '</span>' + (sub ? '<span class="s">' + sub + '</span>' : '') + '</span>' + PR_ICON.go + '</button>';
     }
     var rows = first ? [first] : [];
-    if (started.length) rows.push(prRow('mixed', 'mix', t('Gemischtes Training'), t(started.length === 1 ? '{n} Einheit' : '{n} Einheiten', { n: started.length })));
+    if (started.length) rows.push(prRow('mixed', 'mix', t('Gemischtes Training')));
     var paused = G.dictPause.clock();
-    if (G.sound.canSpeak() && G.sound.hasGermanVoice() && dictationPool().length) rows.push(prRow('dict', 'dict', t('Diktat'), paused ? t('Pausiert bis {t}', { t: paused }) : t('{n} Sätze', { n: 10 })));
+    if (G.sound.canSpeak() && G.sound.hasGermanVoice() && dictationPool().length) rows.push(prRow('dict', 'dict', t('Diktat'), paused ? t('Pausiert bis {t}', { t: paused }) : ''));
     rows.push(cardRowHTML());
     rows.push(mockRowHTML());
     return '<div class="list practice">' + rows.join('') + '</div>';
@@ -1175,8 +1196,7 @@
   // Review tab: due count, practice, units weakest first (a few, then all), and a row into the mistake notebook (#/review/notebook)
   var UNITS_SHOW = 4, revAllUnits = false;
   function viewReview() {
-    var due = dueCount(), dm = dueMistakes().length;
-    var weak = S.weakIds(validIds()).length;
+    var due = dueCount();
     var started = units.filter(function (u) { return S.unit(u.id).lessons > 0; })
       .map(function (u) { return { u: u, m: Math.round(mastery(u) * 100) }; })
       .sort(function (a, b) { return a.m - b.m; });
@@ -1186,12 +1206,11 @@
       '<div class="page-head top"><h1>' + t('Wiederholen') + '</h1></div>' +
       '<div class="hero">' +
         '<div class="num' + (due ? '' : ' zero') + '">' + (due ? due : UI.check.replace('<svg', '<svg width="48" height="48" fill="currentColor"')) + '</div>' +
-        '<div class="grow"><h2>' + t(due ? 'Zu wiederholen' : 'Alles erledigt') + '</h2>' +
-        (weak > dm ? '<div class="sub">' + t('{n} später', { n: weak - dm }) + '</div>' : '') + '</div>' +
+        '<div class="grow"><h2>' + t(due ? 'Zu wiederholen' : 'Alles erledigt') + '</h2></div>' +
         (due ? '<button class="btn bad" data-act="review">' + t('Start') + '</button>' : '') +
       '</div>' +
       practiceHTML(started, nb.all ? '<a class="row" href="#/review/notebook"><span class="row-ic nb">' + PR_ICON.nb + '</span>' +
-        '<span class="grow"><span class="t">' + t('Fehlerheft') + '</span><span class="s">' + t('{a} offen · {b} korrigiert', { a: nb.open, b: nb.all - nb.open }) + '</span></span>' + PR_ICON.go + '</a>' : '') +
+        '<span class="grow"><span class="t">' + t('Fehlerheft') + '</span></span>' + PR_ICON.go + '</a>' : '') +
       (started.length ? '<h2 class="section-title">' + t('Einheiten') + ' <span class="count">' + started.length + '</span></h2><div class="list units-mini">' + shown.map(function (x) {
         var u = x.u;
         return '<button class="row" data-u="' + u.id + '"><span class="tag' + lvc(u.level) + '">' + u.ch + '</span>' +
@@ -1283,7 +1302,7 @@
           (d.fz ? '<em class="fz-mark" title="' + t('Joker') + '">' + UI.shield + '</em>' : '<em>' + (d.v || '') + '</em>') +
           '<i style="height:' + h + '%"></i><span>' + d.d + '</span></div>';
       }).join('') + '</div></div>' +
-      '<div class="card" style="margin-top:16px"><h3>' + t('Lernkalender') + ' <span class="count">' + t('{n} Lerntage im letzten Jahr', { n: cal.days }) + '</span></h3>' + cal.html + '</div>' +
+      '<div class="card" style="margin-top:16px"><h3>' + t('Lernkalender') + '</h3>' + cal.html + '</div>' +
       '<div class="card" style="margin-top:16px"><h3>' + t('Einheiten') + '</h3><div class="prog-list">' +
         chapters.map(function (c) { return progressRow(c.id, c.units.filter(function (u) { return unitState(u) === 'done'; }).length, c.units.length, c.level); }).join('') +
       '</div></div>' +
@@ -1487,13 +1506,13 @@
       '<div class="page-head top"><h1>' + t('Wortschatz') + '</h1></div>' +
       '<div class="word-cards">' + levels.map(function (lv) {
         var b = lv === 'A1–2' ? ['A1', 'A2'].reduce(function (s, l) { var x = ws.by[l] || { total: 0, seen: 0 }; return { total: s.total + x.total, seen: s.seen + x.seen }; }, { total: 0, seen: 0 }) : ws.by[lv] || { total: 0, seen: 0 };
-        if (lv === 'A1–2') return '<div class="stat wc"><span class="tag a1">' + lv + '</span><div><b>' + b.seen + ' / ' + b.total + '</b><div class="mini-meter"><i style="width:' + (100 * b.seen / Math.max(1, b.total)) + '%"></i></div></div></div>';
-        return '<div class="stat wc"><span class="tag' + lvc(lv) + '">' + lv + '</span><div><b>' + b.seen + ' / ' + b.total + '</b><div class="mini-meter"><i style="width:' + (100 * b.seen / Math.max(1, b.total)) + '%"></i></div></div></div>';
+        if (lv === 'A1–2') return '<div class="stat wc"><span class="tag a1">' + lv + '</span><div><b>' + b.seen + '/' + b.total + '</b><div class="mini-meter"><i style="width:' + (100 * b.seen / Math.max(1, b.total)) + '%"></i></div></div></div>';
+        return '<div class="stat wc"><span class="tag' + lvc(lv) + '">' + lv + '</span><div><b>' + b.seen + '/' + b.total + '</b><div class="mini-meter"><i style="width:' + (100 * b.seen / Math.max(1, b.total)) + '%"></i></div></div></div>';
       }).join('') + '</div>' +
       '<div class="list practice">' + cardRowHTML() +
         '<a class="row" href="#/words/list"><span class="row-ic list">' + PR_ICON.list + '</span><span class="grow"><span class="t">' + t('Wortliste') + '</span></span>' + PR_ICON.go + '</a>' +
         refRowHTML() + '</div>' +
-      (unseenItems ? '<button class="row" data-act="words-go"><span class="grow"><span class="t">' + t('Neue Wörter üben') + '</span><span class="s" style="display:block">' + t('{n} Übungen mit neuen Wörtern', { n: unseenItems }) + '</span></span><span class="btn small">' + t('Start') + '</span></button>' : '') +
+      (unseenItems ? '<button class="row" data-act="words-go"><span class="grow"><span class="t">' + t('Neue Wörter üben') + '</span></span><span class="btn small">' + t('Start') + '</span></button>' : '') +
       '</div>';
     var go = view.querySelector('[data-act="words-go"]'); if (go) go.onclick = startWords;
     view.querySelector('[data-act="cards"]').onclick = startCards;
@@ -1518,8 +1537,8 @@
       '<div class="word-tools">' +
         '<input type="search" class="search" enterkeyhint="search" placeholder="' + t('Suchen') + '" aria-label="' + t('Suchen') + '" value="' + esc(wf.q) + '">' +
         '<div class="word-filter">' +
-          '<div class="ltabs" role="tablist">' + [['all', t('Alle'), ws.total]].concat(levels.map(function (lv) { return [lv, lv, (ws.by[lv] || {}).total || 0]; })).map(function (o) {
-            return '<button role="tab" aria-selected="' + (wf.lv === o[0]) + '" data-wf="lv" data-v="' + o[0] + '">' + o[1] + '<small>' + o[2] + '</small></button>';
+          '<div class="ltabs" role="tablist">' + [['all', t('Alle')]].concat(levels.map(function (lv) { return [lv, lv]; })).map(function (o) {
+            return '<button role="tab" aria-selected="' + (wf.lv === o[0]) + '" data-wf="lv" data-v="' + o[0] + '">' + o[1] + '</button>';
           }).join('') + '</div>' +
           '<button class="fchip" aria-pressed="' + (wf.st === 'new') + '" data-wf="st" data-v="' + (wf.st === 'new' ? 'all' : 'new') + '">' + t('Nur neue') + '</button>' +
         '</div>' +
@@ -1641,7 +1660,7 @@
         sw('reviewBadge', t('Wiederholungs-Hinweis')) +
         '<div class="setting"><span>' + t('Design') + '</span>' + seg('theme', [['auto', t('Auto')], ['light', t('Hell')], ['dark', t('Dunkel')]], s.theme) + '</div>' +
       '</div>' +
-      '<div class="list" style="margin-top:12px"><div class="setting"><span>' + t('Neu einstufen') + '<small>' + t('Einstufungstest noch einmal machen. Fortschritt wird nicht gelöscht.') + '</small></span>' +
+      '<div class="list" style="margin-top:12px"><div class="setting"><span>' + t('Neu einstufen') + '</span>' +
         '<button class="btn ghost small" data-act="replace">' + t('Start') + '</button></div></div>' +
       '<h2 class="section-title">' + t('Daten') + ' <button class="info" data-tip="' + t('Fortschritt wird nur in diesem Browser gespeichert. Mit Export/Import oder QR-Code auf ein anderes Gerät übertragen.') + '" aria-label="' + t('Info: Fortschritt wird nur in diesem Browser gespeichert') + '">i</button></h2>' +
       backupRow() +
@@ -1656,7 +1675,6 @@
         '<button class="btn ghost small" data-sync="pin">' + t('Code eingeben') + '</button>' +
       '</div>' +
       '<div class="danger-zone">' +
-        '<p>' + t('Zurücksetzen löscht XP, Serie und den gesamten Lernfortschritt unwiderruflich.') + '</p>' +
         '<button class="btn ghost danger small" data-act="reset">' + t('Fortschritt zurücksetzen') + '</button>' +
       '</div>' +
       '<p class="app-version">Umlaut ' + VERSION + ' · ' + t('Beta') + '</p>' +
@@ -1728,7 +1746,7 @@
       });
     };
     view.querySelector('[data-act="reset"]').onclick = function () {
-      confirmDlg({ title: t('Alles zurücksetzen?'), text: t('XP, Serie und Lernfortschritt werden unwiderruflich gelöscht.'), ok: t('Löschen'), danger: true })
+      confirmDlg({ title: t('Alles zurücksetzen?'), text: t('XP, Serie und Lernfortschritt werden unwiderruflich gelöscht.'), ok: t('Zurücksetzen'), danger: true })
         .then(function (yes) { if (yes) { S.reset(); refresh(); toast(t('Zurückgesetzt')); } });
     };
   }
@@ -1783,7 +1801,12 @@
       lastRoute = r;
     }
   }
-  function refresh() { route(); }
+  // the texts are loaded for one language at the start: progress with another one (import, other tab) needs a reload
+  var startLang = G.i18n.lang();
+  function refresh() {
+    if (G.i18n.lang() !== startLang) { S.flush(); location.reload(); return; }
+    route();
+  }
 
   // browser / Android bars follow the effective theme
   var darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
@@ -1851,6 +1874,9 @@
   window.addEventListener('resize', function () { document.documentElement.style.setProperty('--tb', topbar.offsetHeight + 'px'); });
   onHash();
   placementWelcome();
+  S.onSaveError(function () { toast(t('Fortschritt nicht gespeichert. Bitte exportieren')); });
+  if (S.broken) confirmDlg({ title: t('Fortschritt nicht lesbar'), text: t('Die alten Daten sind aufbewahrt. Eine Sicherung lässt sich importieren.'), ok: t('Importieren'), cancel: t('Schließen') })
+    .then(function (yes) { if (yes) location.hash = '#/settings'; });
   // keep "due" counts fresh when returning to the app
   document.addEventListener('visibilitychange', function () { if (!document.hidden && !G.lesson.active) refresh(); });
 

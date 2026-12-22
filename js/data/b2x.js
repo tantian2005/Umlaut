@@ -11,7 +11,7 @@
   /* ---------------- Infinitiv Perfekt & Passiv ---------------- */
   U.push({
     id: 'b2-infinitiv', level: 'B2', n: 1.5, icon: 'clock',
-    title: 'Infinitiv Perfekt & Passiv', zh: '完成式与被动式的 zu 不定式',
+    title: 'Infinitiv Perfekt & Passiv', zh: '完成式和被动式的 zu 不定式',
     tip:
       '<h4>四种 zu 不定式</h4>' +
       '<div class="tbl"><table><tr><th></th><th>同时 / 之后</th><th>之前（已完成）</th></tr>' +
@@ -149,7 +149,7 @@
   /* ---------------- Präfixverben ---------------- */
   U.push({
     id: 'b2-praefix', level: 'B2', n: 15, icon: 'layers',
-    title: 'Präfixverben', zh: '可分与不可分前缀',
+    title: 'Präfixverben', zh: '可分和不可分前缀',
     tip:
       '<div class="tbl"><table><tr><th></th><th>不可分</th><th>可分</th></tr>' +
       '<tr><td>前缀</td><td>be-, ge-, er-, ver-, zer-, ent-, emp-, miss-</td><td>ab-, an-, auf-, aus-, ein-, mit-, nach-, vor-, zu-, zurück-, weg-</td></tr>' +

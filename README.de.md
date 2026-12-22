@@ -26,7 +26,7 @@ Umlaut ist eine kostenlose Web-App für den Browser auf Computer, Tablet und Han
 
 ## Inhalt
 
-Die Kapitel orientieren sich an den Kursstufen des Goethe-Instituts. A1 und A2 behandeln nur die Grundlagen, die du vor B1 brauchst. Jedes Kapitel endet mit einem Test aus 15 Aufgaben. Mit höchstens 3 Fehlern hast du bestanden.
+Die Kapitel orientieren sich an den Kursstufen des Goethe-Instituts. A1 und A2 behandeln nur die Grundlagen, die du vor B1 brauchst. Jedes Kapitel endet mit einem Test aus 15 Aufgaben. Du hast 4 Herzen und verlierst bei jedem Fehler eins. Sind alle weg, hast du nicht bestanden.
 
 | Kapitel | Thema | Einheiten | Übungen |
 |---|---|---|---|

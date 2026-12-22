@@ -20,7 +20,7 @@ window.GRAMMATIK_REF = [
       ['Dat.', 'einem gut*en* Mann', 'einer gut*en* Frau', 'einem gut*en* Kind', 'keinen gut*en* Kindern'],
       ['Gen.', 'eines gut*en* Mannes', 'einer gut*en* Frau', 'eines gut*en* Kindes', 'keiner gut*en* Kinder']
     ],
-    note: ['同样变化：kein 和物主代词（mein, dein, unser …）。冠词没有词尾的地方（ein, mein），形容词要带上 -er / -es。', 'Same after kein and the possessives (mein, dein, unser …). Where the article has no ending (ein, mein), the adjective shows it: -er / -es.'] },
+    note: ['同样变化：kein 和物主冠词（mein, dein, unser …）。冠词没有词尾的地方（ein, mein），形容词要带上 -er / -es。', 'Same after kein and the possessives (mein, dein, unser …). Where the article has no ending (ein, mein), the adjective shows it: -er / -es.'] },
   { id: 'adj-zero', title: ['形容词词尾：没有冠词', 'Adjective endings with no article'],
     cols: ['', ['阳性', 'masculine'], ['阴性', 'feminine'], ['中性', 'neuter'], ['复数', 'plural']],
     rows: [

@@ -26,17 +26,17 @@ Umlaut is a free web app that runs in the browser on computers, tablets and phon
 
 ## Content
 
-The chapters follow the course levels of the Goethe-Institut. A1 and A2 cover only the basics you need before B1. Each chapter ends with a test of 15 questions, and you pass with at most 3 mistakes.
+The chapters follow the course levels of the Goethe-Institut. A1 and A2 cover only the basics you need before B1. Each chapter ends with a test of 15 questions. You have 4 hearts and lose one for each mistake; if you lose them all, you don't pass.
 
 | Chapter | Topic | Units | Exercises |
 |---|---|---|---|
 | A1 | First steps (Erste Schritte) | 4 | 146 |
 | A2 | Everyday life (Alltag) | 4 | 141 |
 | B1.1 | Strengthen the basics (Grundlagen festigen) | 8 | 379 |
-| B1.2 | Build longer sentences (Sätze erweitern) | 8 | 350 |
-| B2.1 | Argue and speculate (Argumentieren & vermuten) | 9 | 380 |
-| B2.2 | Written German (Schriftsprache) | 8 | 336 |
-| C1.1 | Academic German (Wissenschaftssprache) | 5 | 250 |
+| B1.2 | Longer sentences (Sätze erweitern) | 8 | 350 |
+| B2.1 | Arguing and guessing (Argumentieren & vermuten) | 9 | 380 |
+| B2.2 | Written language (Schriftsprache) | 8 | 336 |
+| C1.1 | Academic language (Wissenschaftssprache) | 5 | 250 |
 | C1.2 | TestDaF writing (TestDaF-Schreiben) | 5 | 247 |
 
 The exercise types are multiple choice, gap fill, word order, matching, translation, rewriting, find the error, short texts with gaps, and dictation. Dictation is not included in the numbers above. For a harder course, turn on "Advanced mode" in the settings: from B1 up, word-order exercises become translations from the third lesson of each unit, and you get more dictation.
