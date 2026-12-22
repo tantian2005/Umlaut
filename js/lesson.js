@@ -120,15 +120,27 @@
     scored.sort(function (a, b) { return b.s - a.s; });
     // per-stage mix: how many of each type at most (filled by priority, then topped up freely)
     var CAPS = [{ c: 4, m: 1, i: 2, o: 1, u: 0, f: 0, p: 0 }, { c: 3, m: 1, i: 2, o: 1, u: 2, f: 1, p: 1 }, { c: 2, m: 0, i: 2, o: 2, u: 3, f: 1, p: 1 }][stageOf(unit)];
+    // Questions not met yet come first, so a unit shows (almost) all of its questions before any comes back:
+    // the type mix (caps) only orders them. Then questions already answered, those answered longest ago first.
     var size = Math.min(LESSON_SIZE, ids.length), used = { c: 0, m: 0, i: 0, o: 0, u: 0, f: 0, p: 0 }, pick = [];
-    scored.forEach(function (x) {
-      var t = G.itemIndex[x.id].ex.t;
-      if (pick.length < size && used[t] < CAPS[t]) { pick.push(x.id); used[t]++; }
+    function allowed(t) { return t !== 'm' && (t !== 'u' && t !== 'f' && t !== 'p' || stageOf(unit) > 0); }
+    function fill(list, capped) {
+      list.forEach(function (x) {
+        var t = G.itemIndex[x.id].ex.t;
+        if (pick.length >= size || pick.indexOf(x.id) >= 0) return;
+        if (capped ? used[t] < CAPS[t] : allowed(t)) { pick.push(x.id); used[t]++; }
+      });
+    }
+    var fresh = scored.filter(function (x) { return !S.item(x.id); });
+    var met = scored.filter(function (x) { return S.item(x.id); }).sort(function (a, b) {
+      // mistakes not fixed yet before the rest; otherwise the one answered longest ago
+      var A = S.item(a.id), B = S.item(b.id);
+      return (B.box > 0) - (A.box > 0) || (A.last || 0) - (B.last || 0);
     });
-    scored.forEach(function (x) {
-      var t = G.itemIndex[x.id].ex.t;
-      if (pick.length < size && pick.indexOf(x.id) < 0 && t !== 'm' && (t !== 'u' && t !== 'f' && t !== 'p' || stageOf(unit) > 0)) pick.push(x.id);
-    });
+    fill(fresh, true);
+    fill(fresh, false);
+    fill(met, true);
+    fill(met, false);
     // dictation from the second lesson on, sentences of this unit already answered correctly:
     // one per lesson; in advanced mode one per lesson already passed (up to two)
     // A1/A2: fewer, from the third lesson on, one at most (also in advanced mode)

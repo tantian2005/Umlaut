@@ -110,7 +110,8 @@
   G.chapters = chapters;
 
   // lessons needed to master a unit: about one lesson per 8 exercises, 3 to 5
-  function need(u) { return Math.min(5, Math.max(3, Math.ceil(u.ex.length / 8))); }
+  // questions added later (ex.more) don't count: a unit someone already finished stays finished
+  function need(u) { return Math.min(5, Math.max(3, Math.ceil(u.ex.filter(function (x) { return !x.more; }).length / 8))); }
   function lvc(level) { return level === 'B2' ? ' b2' : level === 'C1' ? ' c1' : level === 'A1' ? ' a1' : level === 'A2' ? ' a2' : ''; }
   G.need = need;
   G.lvc = lvc;
