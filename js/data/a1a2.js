@@ -231,7 +231,7 @@ p Hallo Tim, ___{kommen} bitte um sieben Uhr! ___{mitbringen} bitte Brot mit. Un
 
   unit({
     id: 'a2-dativ', level: 'A2', n: 1, icon: 'puzzle',
-    title: 'Dativ', zh: '第三格：冠词、代词和三格动词',
+    title: 'Dativ', zh: '第三格：冠词、代词和第三格动词',
     tip:
       '<h4>第三格的冠词</h4>' +
       '<div class="tbl"><table><tr><th></th><th>定冠词</th><th>ein / mein</th></tr>' +
@@ -292,7 +292,7 @@ p Entschuldigung, können Sie ___{ich} helfen? Ich suche ___{der} Bahnhof. – K
       '<ul><li><b>nach</b>：城市、没有冠词的国家、回家：<i>nach Berlin, nach Italien, nach Hause</i></li>' +
       '<li><b>zu</b>：人、地点和机构：<i>zum Arzt, zu meiner Oma, zur Post</i></li>' +
       '<li><b>aus</b> 来自哪里，<b>bei</b> 在谁那里：<i>aus der Türkei, bei Siemens, bei meiner Tante</i></li></ul>' +
-      '<p>in, an, auf 等双向介词在 B1.1「Wechselpräpositionen」里。</p>'
+      '<p>in, an, auf 等双向介词在 B1.1“Wechselpräpositionen”里。</p>'
   }, `
 c Das Geschenk ist für ___ Vater. | meinen | meinem | mein | meiner # für 后面要第四格；Vater 阳性 → meinen。 ~ für takes the accusative; Vater is masculine → meinen. ~ 这个礼物是给我爸爸的。 ~ The present is for my father. ! meinem 是第三格；für 要第四格。 | mein 是第一格。 | meiner 是阴性第三格。 ! meinem is dative; für takes the accusative. | mein is nominative. | meiner is feminine dative.
 c Ich fahre mit ___ Bus. | dem | den | der | das # mit 后面要第三格；Bus 阳性 → dem。 ~ mit takes the dative; Bus is masculine → dem. ~ 我坐公交车去。 ~ I'm going by bus. ! den 是第四格；mit 要第三格。 | der 是阴性第三格；Bus 是阳性。 | das 是中性第一格或第四格。 ! den is accusative; mit takes the dative. | der is feminine dative; Bus is masculine. | das is neuter nominative or accusative.
@@ -324,7 +324,7 @@ p Seit ___{ein} Monat wohne ich in Köln. Jeden Morgen fahre ich mit ___{das} Fa
 
   unit({
     id: 'a2-konnektoren', level: 'A2', n: 3, icon: 'link',
-    title: 'und, aber, denn, deshalb, trotzdem', zh: '连接两个主句：词序会不会变',
+    title: 'und, aber, denn, deshalb, trotzdem', zh: '连接两个主句：语序会不会变',
     tip:
       '<h4>不占位置：und, aber, oder, denn, sondern</h4>' +
       '<p>这五个词在两个句子中间，不算第一位，后面照常是主语 + 动词：</p>' +

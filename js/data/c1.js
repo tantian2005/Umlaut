@@ -6,12 +6,12 @@
   /* ---------------- Nominal- und Verbalstil ---------------- */
   D.unit({
     id: 'c1-nominalstil', level: 'C1', icon: 'quote',
-    title: 'Nominal- & Verbalstil', zh: '名词化与动词化：学术文本的核心转换',
+    title: 'Nominal- & Verbalstil', zh: '名词化和动词化：学术文本的核心转换',
     tip:
       '<h4>为什么重要</h4><p>TestDaF 阅读和写作中，学术文本大量使用名词化（Nominalstil）。读懂需要“拆开”，写作需要“压缩”。</p>' +
       '<h4>转换规则</h4>' +
       '<div class="tbl"><table><tr><th>动词句</th><th>名词短语</th></tr>' +
-      '<tr><td>动词</td><td>名词（-ung, -heit, 动词词干, 不定式名词化）</td></tr>' +
+      '<tr><td>动词</td><td>名词（-ung, -heit, 动词词干、不定式名词化）</td></tr>' +
       '<tr><td>主语</td><td>Genitiv 或 durch + Akk（被动）</td></tr>' +
       '<tr><td>Akk 宾语</td><td>Genitiv</td></tr>' +
       '<tr><td>副词</td><td>形容词</td></tr>' +

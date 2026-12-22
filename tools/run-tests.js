@@ -57,6 +57,8 @@ function invariants(readme) {
   const add = (name, ok, why, got) => res.push({ name, ok: !!ok, why, got });
   add('所有文本输入框都有 <label for>', !window.__unlabeled.length,
     'iOS 不看 aria-label，按输入框前面的文字猜要填什么（会推荐电话、地址）。用 lesson.js 的 fieldLabel()。', window.__unlabeled.slice(0, 5).join(' | '));
+  const L = G.i18n._keys, open = [...new Set(Object.values(idx).map((x) => x.ex.p).filter((p) => p && / ↔ /.test(p) && (!L.zh[p] || !(L.en[p] || /[\u4e00-\u9fff]/.test(p)))))];
+  add('配对题的标题都有中文和英文', !open.length, '没有翻译的标题会直接显示德语，和其他题不一致。在 js/i18n.js 的 ZH 和 EN 里补上。', open.join(' | '));
   const saved = S.exportJSON(), hard0 = S.state.settings.hard;
   try {
     G.units.forEach((u) => u.ids.forEach((id) => S.markItem(id, true)));   // dictation needs sentences answered before
