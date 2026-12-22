@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.7.10';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.7.11';   // shown in settings; raise it with each release (sw.js CACHE separately)
   G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
@@ -214,13 +214,19 @@
   }
 
   // ---------- sheets ----------
+  var sheets = [], sheetN = 0;   // open sheets, the top one last
   function openSheet(html, opts) {
     opts = opts || {};
     var scrim = document.createElement('div');
     scrim.className = 'scrim';
     scrim.innerHTML = '<div class="sheet' + (opts.wide ? ' wide' : '') + '" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div>' + html + '</div>';
+    var h = scrim.querySelector('h2');
+    if (h) { h.id = h.id || 'sheet-h' + (++sheetN); scrim.firstChild.setAttribute('aria-labelledby', h.id); }
     var prevFocus = document.activeElement;
     function close() {
+      var at = sheets.indexOf(close);
+      if (at < 0) return;
+      sheets.splice(at, 1);
       scrim.remove();
       if (!sheetRoot.querySelector('.scrim')) document.documentElement.classList.remove('sheet-open');
       document.removeEventListener('keydown', onKey, true);
@@ -228,8 +234,16 @@
       if (prevFocus && prevFocus.focus) prevFocus.focus({ preventScroll: true });
     }
     function onKey(e) {
+      if (sheets[sheets.length - 1] !== close) return;
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+      // Tab stays inside the sheet
+      if (e.key !== 'Tab') return;
+      var f = Array.prototype.filter.call(scrim.querySelectorAll('button, a[href], input, select, textarea, [tabindex="0"]'), function (x) { return !x.disabled && x.offsetParent; });
+      if (!f.length) { e.preventDefault(); return; }
+      var i = f.indexOf(document.activeElement);
+      if (i < 0 || (e.shiftKey ? i === 0 : i === f.length - 1)) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
     }
+    sheets.push(close);
     scrim.addEventListener('click', function (e) { if (e.target === scrim) close(); });
     document.addEventListener('keydown', onKey, true);
     sheetRoot.appendChild(scrim);
@@ -272,6 +286,12 @@
       sh.style.transition = 'transform .2s ease';
       if (dy > 90) { sh.style.transform = 'translateY(100%)'; setTimeout(close, 180); }
       else sh.style.transform = '';
+    });
+    // the system took the touch over (a call, a gesture): back into place
+    sh.addEventListener('touchcancel', function () {
+      if (y0 === null) return;
+      y0 = null;
+      sh.style.transition = 'transform .2s ease'; sh.style.transform = '';
     });
   }
 
@@ -321,7 +341,7 @@
       p.onclick = function () { G.sound.speak(text); };
     });
   }
-  G.ui = { confirm: confirmDlg, toast: toast, sheet: openSheet, wireSpeak: wireSpeak };
+  G.ui = { confirm: confirmDlg, toast: toast, sheet: openSheet, closeSheets: function () { sheets.slice().reverse().forEach(function (c) { c(); }); }, wireSpeak: wireSpeak };
 
   function unitSheet(u) {
     var st = S.unit(u.id), n = Math.min(st.lessons, need(u));
@@ -1783,7 +1803,12 @@
       lastRoute = r;
     }
   }
-  function refresh() { route(); }
+  // the texts are loaded for one language at the start: progress with another one (import, other tab) needs a reload
+  var startLang = G.i18n.lang();
+  function refresh() {
+    if (G.i18n.lang() !== startLang) { S.flush(); location.reload(); return; }
+    route();
+  }
 
   // browser / Android bars follow the effective theme
   var darkMQ = window.matchMedia('(prefers-color-scheme: dark)');
@@ -1851,6 +1876,9 @@
   window.addEventListener('resize', function () { document.documentElement.style.setProperty('--tb', topbar.offsetHeight + 'px'); });
   onHash();
   placementWelcome();
+  S.onSaveError(function () { toast(t('Fortschritt nicht gespeichert. Bitte exportieren')); });
+  if (S.broken) confirmDlg({ title: t('Fortschritt nicht lesbar'), text: t('Die alten Daten sind aufbewahrt. Eine Sicherung lässt sich importieren.'), ok: t('Importieren'), cancel: t('Schließen') })
+    .then(function (yes) { if (yes) location.hash = '#/settings'; });
   // keep "due" counts fresh when returning to the app
   document.addEventListener('visibilitychange', function () { if (!document.hidden && !G.lesson.active) refresh(); });
 

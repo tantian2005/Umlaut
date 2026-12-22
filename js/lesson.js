@@ -220,7 +220,7 @@
     clearInterval(timerId);
     L.timeUp = true;
     L.queue = [];
-    if (document.querySelector('.scrim')) document.querySelectorAll('.scrim').forEach(function (x) { x.remove(); });
+    G.ui.closeSheets();
     finish();
   }
 
@@ -621,6 +621,8 @@
   // a specific prompt is the title; "Genre: Was passt?" and "Topic: Ergänze." fall back to the plain instruction
   function titleFor(ex, unit) {
     var p = ex.p || (unit && unit.cPrompt && ex.t === 'c' ? unit.cPrompt : '');
+    // "<sentence> – Was bedeutet das?": the sentence is shown below, the title keeps the question
+    if (p && ex.q && p.indexOf(ex.q) === 0) p = p.slice(ex.q.length).replace(/^\s*–\s*/, '') || p;
     if (p && !promptParts(p)) return tr(p);
     return tr({ c: 'Wähle die richtige Antwort.', i: 'Ergänze die Lücke.', o: 'Bilde den Satz.', m: 'Finde die Paare.', d: 'Schreib, was du hörst.', w: 'Wie heißt das auf Deutsch?', f: 'Finde den Fehler und verbessere ihn.', p: 'Ergänze den Text.' }[ex.t]);
   }
@@ -1696,6 +1698,7 @@
             });
             done++;
             if (done === ex.pairs.length) setTimeout(function () {
+              if (!L || L.view !== view) return;   // quit in the meantime
               var r = view.grade();
               answer(r.ok, false);
             }, 480);
@@ -1852,6 +1855,9 @@
     if ((e.key === 'h' || e.key === 'H') && !inInput && !testLike() && L.kind !== 'cards') { e.preventDefault(); showTip(); return; }
     if (e.key === 'Enter') {
       if (inInput) return;
+      // Enter on another focused button ("Explanation", close, a link in the result) presses that button
+      var own = e.target.closest && e.target.closest('button, a');
+      if (own && own.closest('.lesson-top, .foot-in, .done-wrap') && !/^(check|next|end)$/.test(own.dataset.act || '')) return;
       if (L.finished) { e.preventDefault(); close(); }
       else if (L.answered) { e.preventDefault(); next(); }
       else if (L.view && !L.view.auto && L.view.ready()) { e.preventDefault(); check(); }
