@@ -500,6 +500,8 @@ section.chapter { scroll-margin-top: calc(var(--tb, 0px) + 8px); }
 .node.test svg { width: 40px; height: 40px; }
 .node-label { margin-top: 14px; font-weight: 700; font-size: 14px; color: var(--ink-2); text-align: center; max-width: 160px; line-height: 1.3; }
 .node-label small { display: block; margin-top: 2px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.node-label .hp { display: inline-flex; vertical-align: bottom; align-items: center; gap: 3px; margin-left: 7px; }
+.node-label .hp svg { width: 14px; height: 14px; color: var(--bad); }
 .node-wrap.current .node-label { color: var(--ink); }
 .bubble {
   position: absolute; bottom: calc(100% + 12px); left: 50%; transform: translateX(-50%);
@@ -952,6 +954,23 @@ label.sw-row .switch input { pointer-events: none; }
 .lesson.hard .count { color: var(--flame); }
 .timer { font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; color: var(--ink-2); padding: 3px 9px; border-radius: 999px; background: var(--surface-2); }
 .timer.low { color: var(--bad-ink); background: var(--bad-soft); }
+/* hearts of the chapter test: a lost one breaks in two and falls, the grey one below stays */
+.hearts { display: inline-flex; gap: 3px; flex: none; }
+.heart { position: relative; width: 22px; height: 22px; color: var(--line); }
+.heart svg { display: block; width: 100%; height: 100%; }
+.heart i { position: absolute; inset: 0; color: var(--bad); clip-path: polygon(0 0, 50% 0, 44% 34%, 56% 58%, 50% 100%, 0 100%); }
+.heart i:last-child { clip-path: polygon(50% 0, 100% 0, 100% 100%, 50% 100%, 56% 58%, 44% 34%); }
+.heart.lost i { opacity: 0; }
+.lesson-top .heart.lost i { animation: heartl .85s cubic-bezier(.4,0,.8,.6) backwards; }
+.lesson-top .heart.lost i:last-child { animation-name: heartr; }
+.lesson-top .hearts.last .heart:first-child { animation: heartbeat 1.1s ease-in-out infinite; }
+/* the keyboard is just closing and the top bar was hidden behind it: break the heart once it is back */
+.lesson.kb .heart.lost i { animation-delay: .3s; }
+@keyframes heartl { 0% { opacity: 1; } 18% { opacity: 1; transform: scale(1.45); } 38% { opacity: 1; transform: scale(1.3) translateX(-3px) rotate(-10deg); } 100% { opacity: 0; transform: translate(-9px, 30px) rotate(-50deg); } }
+@keyframes heartr { 0% { opacity: 1; } 18% { opacity: 1; transform: scale(1.45); } 38% { opacity: 1; transform: scale(1.3) translateX(3px) rotate(10deg); } 100% { opacity: 0; transform: translate(9px, 30px) rotate(50deg); } }
+@keyframes heartbeat { 20% { transform: scale(1.2); } 40% { transform: none; } }
+.sheet-head .hearts { vertical-align: -3px; }
+.sheet-head .heart { width: 17px; height: 17px; }
 .lesson-body { overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 12px 20px 24px; -webkit-overflow-scrolling: touch; }
 /* iPadOS blurs a band below the status bar (see the tablet rules above): the close button and the progress
    bar sat in it and looked blurred. The band reaches about 20px below the status bar and smears colour
@@ -1314,7 +1333,9 @@ html.pen .tr-input { min-height: 156px; padding: 16px 18px; line-height: 1.7; }
 @keyframes badgein { from { transform: scale(.3) rotate(-14deg); opacity: 0; } }
 .done-badge svg { width: 72px; height: 72px; fill: var(--gold); }
 .done-badge.fail { background: var(--surface-2); }
-.done-badge.fail svg { fill: var(--ink-3); }
+.done-badge .heart { width: 72px; height: 72px; }
+.heart.broken i { transform: translateX(-3px) rotate(-7deg); }
+.heart.broken i:last-child { transform: translateX(3px) rotate(7deg); }
 .result-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .result-cards .rc { animation: up2 .3s cubic-bezier(.2,.9,.3,1) both; }
 .result-cards .rc:nth-child(1) { animation-delay: .15s; }
@@ -1325,6 +1346,8 @@ html.pen .tr-input { min-height: 156px; padding: 16px 18px; line-height: 1.7; }
 .rc b { display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--surface); padding: 14px 4px; font-size: 22px; color: var(--c, var(--gold)); border-radius: 12px 12px 0 0; }
 .rc b svg { width: 22px; height: 22px; flex: none; }
 .rc.acc { --c: var(--ok); }
+.rc.hp { --c: var(--bad-fill); }
+.rc.hp b { color: var(--bad-ink); }
 .rc.time { --c: var(--primary); }
 .done-extra { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; }
 .done-extra:empty { display: none; }
