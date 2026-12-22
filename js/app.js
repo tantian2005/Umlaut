@@ -110,7 +110,8 @@
   G.chapters = chapters;
 
   // lessons needed to master a unit: about one lesson per 8 exercises, 3 to 5
-  function need(u) { return Math.min(5, Math.max(3, Math.ceil(u.ex.length / 8))); }
+  // questions added later (ex.more) don't count: a unit someone already finished stays finished
+  function need(u) { return Math.min(5, Math.max(3, Math.ceil(u.ex.filter(function (x) { return !x.more; }).length / 8))); }
   function lvc(level) { return level === 'B2' ? ' b2' : level === 'C1' ? ' c1' : level === 'A1' ? ' a1' : level === 'A2' ? ' a2' : ''; }
   G.need = need;
   G.lvc = lvc;
@@ -1088,14 +1089,18 @@
     var sc = scroller(), isDoc = sc !== view;
     var top0 = isDoc ? 0 : sc.getBoundingClientRect().top;
     var h = isDoc ? window.innerHeight : sc.clientHeight;
-    function y(r) { return r - top0 + sc.scrollTop; }   // viewport y → y in the scroll content
+    // the page fades in rising 8px (.view.enter) and the bubble bobs: measure where things sit without those
+    // moving transforms, or the second, later go() in scrollToCurrent finds another spot and the page jumps
+    var page = el.closest('#view > *'), lift = page ? new DOMMatrixReadOnly(getComputedStyle(page).transform).f : 0;
+    function y(r) { return r - lift - top0 + sc.scrollTop; }   // viewport y → y in the scroll content
     // visible bottom: above the tab bar on phones
     var nav = document.querySelector('.sidebar'), bottom = h;
     if (nav) { var nr = nav.getBoundingClientRect(); if (nr.height && nr.top - top0 > h / 2) bottom = Math.min(h, nr.top - top0); }
     var secY = sec === view.querySelector('section.chapter') ? 0 : y(sec.getBoundingClientRect().top) - (parseFloat(getComputedStyle(sec).scrollMarginTop) || 0);
     // the unit with its "Start" bubble above and its label below
     var wr = wrap.getBoundingClientRect(), b = wrap.querySelector('.bubble');
-    var uTop = y(b ? Math.min(wr.top, b.getBoundingClientRect().top) : wr.top), uBot = y(wr.bottom);
+    var bTop = b && b.offsetParent ? b.offsetParent.getBoundingClientRect().top + b.offsetTop : wr.top;
+    var uTop = y(Math.min(wr.top, bTop)), uBot = y(wr.bottom);
     var max = sc.scrollHeight - h, pos = secY;
     if (uBot + 16 - secY > bottom) {
       var bannerBot = (parseFloat(getComputedStyle(banner).top) || 0) + banner.offsetHeight;
