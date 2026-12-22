@@ -359,12 +359,18 @@
     setTimeout(function () { inp.focus(); }, 50);
   }
 
-  // a code opened by the phone camera as a link: #rx=… or #sync=… (read before the router clears the hash)
+  // a code opened by the phone camera as a link: #rx=… or #sync=… (read before the router clears the hash).
+  // A link can come from anyone, so it asks first; scanning or typing a code inside the app is already a choice.
   var incoming = scanFeed(scanState(), location.hash);
   if (!incoming.bad) {
     try { history.replaceState(null, '', base()); } catch (e) {}
     window.addEventListener('load', function () {
-      setTimeout(function () { if (incoming.rx) receiveRelay(incoming.rx); else receive(incoming.bytes); }, 300);
+      setTimeout(function () {
+        G.ui.confirm({ title: tr('Fortschritt übernehmen?'), text: tr('Er wird mit dem Fortschritt auf diesem Gerät zusammengeführt.'), ok: tr('Zusammenführen') }).then(function (yes) {
+          if (!yes) return;
+          if (incoming.rx) receiveRelay(incoming.rx); else receive(incoming.bytes);
+        });
+      }, 300);
     });
   }
 

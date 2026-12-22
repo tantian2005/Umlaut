@@ -327,7 +327,22 @@
     ['Ich habe getroffen gestern meinen Freund.', ['Ich habe gestern meinen Freund getroffen.'], 'strict'],
     ['Ich fahre morgen nach Berlinn.', ['Ich fahre morgen nach Berlin.'], 'part'],
     ['Ich fahre morgen Berlin.', ['Ich fahre morgen nach Berlin.'], 'part'],
-    ['Wir gehen ins Kino.', ['Ich fahre morgen nach Berlin.'], 'wrong']
+    ['Wir gehen ins Kino.', ['Ich fahre morgen nach Berlin.'], 'wrong'],
+    // a typo gives no real word; another real word is a mistake
+    ['Ich habe das Restarant gefunden.', ['Ich habe das Restaurant gefunden.'], 'ok'],
+    ['Wenn ich Zeit hatte, würde ich dir helfen.', ['Wenn ich Zeit hätte, würde ich dir helfen.'], 'part'],
+    ['Wenn ich Zeit hätte, wurde ich dir helfen.', ['Wenn ich Zeit hätte, würde ich dir helfen.'], 'part'],
+    ['Er ruft dich morgen an.', ['Er ruft mich morgen an.'], 'part'],
+    ['Das Buch legt auf dem Tisch.', ['Das Buch liegt auf dem Tisch.'], 'part'],
+    // only a whole phrase may stand in front
+    ['Mit meinem Freund habe ich gesprochen.', ['Ich habe mit meinem Freund gesprochen.'], 'ok'],
+    ['Meinem Freund habe ich mit gesprochen.', ['Ich habe mit meinem Freund gesprochen.'], 'strict'],
+    ['Nicht habe ich das Buch gelesen.', ['Ich habe das Buch nicht gelesen.'], 'part'],
+    ['Jeden Tag lerne ich Deutsch.', ['Ich lerne jeden Tag Deutsch.'], 'ok'],
+    ['Jeden habe ich Tag gelernt.', ['Ich habe jeden Tag gelernt.'], 'part'],
+    ['Heute Abend gehe ich ins Kino.', ['Ich gehe heute Abend ins Kino.'], 'ok'],
+    ['Seit drei Jahren wohnt meine Schwester in Berlin.', ['Meine Schwester wohnt seit drei Jahren in Berlin.'], 'ok'],
+    ['Die Entwicklung zeigt die Grafik der Preise.', ['Die Grafik zeigt die Entwicklung der Preise.'], 'part']
   ];
   var grFails = [], grLog = [];
   CASES.forEach(function (c) {
@@ -338,6 +353,30 @@
   });
   var gd = row(grFails.length ? 'fail' : 'pass', '语序容错和明显错误识别（' + CASES.length + ' 例）', grFails.length || '', grFails.length ? grFails : null);
   var det = document.createElement('details'); det.innerHTML = '<summary>全部用例</summary><pre>' + esc(grLog.join('\n')) + '</pre>'; gd.appendChild(det);
+
+  // every sentence that is typed as a translation or rewrite: one word swapped for a similar one must not count as a typo
+  (function () {
+    var PAIRS = 'hätte/hatte hätten/hatten würde/wurde würden/wurden könnte/konnte könnten/konnten müsste/musste wäre/war mich/dich mir/dir liegt/legt wenn/wann lässt/lasst'.split(' ');
+    var n = 0, bad = [];
+    Object.keys(G.itemIndex).forEach(function (id) {
+      var ex = G.itemIndex[id].ex;
+      if (ex.t !== 'o' && ex.t !== 'u') return;
+      var acc = [ex.a].concat(ex.alt || []);
+      PAIRS.forEach(function (p) {
+        var w = p.split('/');
+        [w, [w[1], w[0]]].forEach(function (x) {
+          var words = ex.a.split(' '), at = words.map(function (y) { return y.replace(/[.,!?;:]/g, ''); }).indexOf(x[0]);
+          if (at < 0) return;
+          words[at] = words[at].replace(x[0], x[1]);
+          var s = words.join(' ');
+          if (acc.indexOf(s) >= 0) return;
+          n++;
+          if (gr(s, acc).ok) bad.push(s + '   ← ' + ex.a);
+        });
+      });
+    });
+    row(n > 30 && !bad.length ? 'pass' : 'fail', '翻译和改写：hätte / hatte、mich / dich 这类换词判为错（' + n + ' 句）', bad.length || '', bad);
+  })();
 
   // ---------- capitals (Pencil handwriting often gets s/S, w/W, z/Z wrong) ----------
   section('大小写纠正');
@@ -621,6 +660,54 @@
     } catch (e) { errs.push('出错：' + (e && e.message || e)); }
     S.importJSON(saved);
     row(errs.length ? 'fail' : 'pass', '合并另一台设备的进度：经验、单元、错题、成绩都不丢，同一个文件合并两次不重复计算（11 项）', errs.length || '', errs);
+  })();
+
+  section('进度的保存和导入');
+  await (async function () {
+    var KEY = 'grammatik.v1', saved = S.exportJSON(), errs = [], had = localStorage.getItem(KEY);
+    function expect(name, cond) { if (!cond) errs.push(name); }
+    function stored() { return JSON.parse(localStorage.getItem(KEY)); }
+    function tell(w) { w.dispatchEvent(new w.StorageEvent('storage', { key: KEY, newValue: localStorage.getItem(KEY) })); }
+    function lesson(xp) { S.finishLesson({ xp: xp, ms: 1000, kind: 'practice' }); }
+    try {
+      S.reset();
+      // another tab, opened before this tab studies: an iframe on the same in-memory storage (never the real one),
+      // so the storage event is sent by hand
+      var fr = document.createElement('iframe'); fr.hidden = true; document.body.appendChild(fr);
+      await new Promise(function (ok) { fr.onload = ok; fr.srcdoc = '<script>Object.defineProperty(window, "localStorage", { value: parent.localStorage })<\/script><script src="js/store.js"><\/script>'; });
+      var B = fr.contentWindow.G.store;
+      lesson(50); S.flush();
+      B.flush();
+      expect('旧页面关闭时不覆盖新进度', stored().xp === 50);
+      tell(fr.contentWindow);
+      expect('别的页面学完，这个页面接过新进度', B.state.xp === 50);
+      B.finishLesson({ xp: 10, ms: 1, kind: 'practice' }); B.flush();
+      tell(window);
+      expect('两个页面轮流学，经验都算上', stored().xp === 60 && S.state.xp === 60);
+      fr.remove();
+      // foreign progress: HTML in any field is dropped
+      var X = '<img src=x>', evil = JSON.parse(S.exportJSON());
+      evil.mock = [{ d: '2026-01-01', s: X, ms: 1 }, { d: X, s: 5, ms: 1 }]; evil.streak.freeze = X; evil.streak.count = X; evil.streak.best = X; evil.streak.last = X;
+      evil.words[X] = 1; evil.items[X] = { c: 1 }; evil.items['a:b'] = { c: X, w: 1, box: X, due: 0, last: X, k: 1, kd: X, ec: X }; evil.units.u = { lessons: X }; evil.tests['B1.1'] = X;
+      evil.days[X] = 1; evil.xp = X; evil.totals.answered = X; evil.settings.goal = X; evil.settings.theme = X; evil.settings.lang = X; evil.settings.lastUnit = X; evil.extra = X;
+      S.importJSON(JSON.stringify(evil));
+      expect('导入：字段里的 HTML 都去掉', S.exportJSON().indexOf('<') < 0);
+      S.mergeJSON(JSON.stringify(evil));
+      expect('合并：字段里的 HTML 都去掉', S.exportJSON().indexOf('<') < 0);
+      // a normal progress survives export → import unchanged
+      S.reset(); lesson(20);
+      S.markItem('a:b', false); S.item('a:b').ec = 'verb'; S.markItem('c:d', true); S.markWords(['die Tür']); S.addMock({ d: S.dayKey(), s: 70, ms: 5 });
+      S.placeUnits({ u1: 3 }); S.set('lastUnit', 'u1'); S.set('placeAsked', true); S.set('goal', 40); S.set('theme', 'dark');
+      var full = JSON.parse(S.exportJSON());
+      S.importJSON(JSON.stringify(full));
+      var back = JSON.parse(S.exportJSON()), diff = Object.keys(full).filter(function (k) {
+        return Object.keys(Object(full[k])).some(function (f) { return JSON.stringify(full[k][f]) !== JSON.stringify(back[k][f]); }) || typeof full[k] !== 'object' && full[k] !== back[k];
+      });
+      expect('正常进度导出再导入不变（' + diff.join() + '）', !diff.length);
+    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
+    S.importJSON(saved);
+    if (had == null) localStorage.removeItem(KEY);
+    row(errs.length ? 'fail' : 'pass', '两个页面不互相覆盖；外来进度只留下认识的字段（6 项）', errs.length || '', errs);
   })();
 
   section('扫码同步');

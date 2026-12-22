@@ -698,45 +698,137 @@
   function toks(s) {
     return normSentence(s).split(' ').filter(Boolean).map(function (w) { return CONTRACT[w] || w; }).join(' ').split(' ');
   }
+  // words that never stand in front of the verb alone, or that belong to the word after them
+  var NO_FRONT = /^(nicht|sich|mich|dich|uns|euch|es|ja|doch|mal|halt|eben|wohl|sehr|ziemlich|fast|kaum|nur|zu|dass|weil|wenn|ob|obwohl|damit|sodass|und|oder|aber|sondern|denn|als|wie|noch|weder|sowohl|so|mehr)$/;
+  var CLAUSE = /^(dass|weil|wenn|ob|obwohl|damit|sodass|nachdem|bevor|waehrend|und|oder|aber|sondern|denn|um)$/;
+  // lower-case words that open a time or place phrase without an article ("jeden Tag", "letzte Woche", "drei Jahre")
+  var OPENS = /^(jede[nrsm]?|alle[nrsm]?|viele[nr]?|letzte[nrsm]?|naechste[nrsm]?|vorige[nrsm]?|diese[nrsm]?|zwei|drei|vier|fuenf|sechs|sieben|acht|neun|zehn|am|im)$/;
+  // the nouns of the model answer (capitals inside the sentence), as normalised words
+  function nounsOf(src) {
+    var out = {};
+    String(src).trim().split(/\s+/).forEach(function (w, i) {
+      w = bare(w);
+      if (i && /^[A-ZÄÖÜ]/.test(w) && !/^(Sie|Ihnen|Ihr(e|en|em|er|es)?)$/.test(w)) out[normSentence(w)] = true;
+    });
+    return out;
+  }
+  // number of words of the phrase that starts at i: preposition + article + adjectives + noun belong together
+  // (0: no complete phrase starts here)
+  function phraseLen(a, i, nouns) {
+    var j = PREP.test(a[i]) ? i + 1 : i;
+    if (j >= a.length) return 0;
+    var open = DETERMINERS.test(a[j]) || OPENS.test(a[j]);
+    if (!open && j === i) return 1;
+    for (var k = j; k < a.length && k < j + 5; k++) {
+      if (nouns[a[k]]) return k - i + 1;
+      if (k > j && (PREP.test(a[k]) || DETERMINERS.test(a[k]) || AUX.test(a[k]))) break;
+    }
+    // no noun: "mit ihm", "von hier", "das"
+    return !open || a[j] === 'das' ? j - i + 1 : 0;
+  }
+  var GENITIVE = /^(des|der|(mein|dein|sein|ihr|unser|eur)(es|er))$/;
+  // one complete phrase, which may be followed by more information about it ("das Buch von meinem Bruder", "heute Abend")
+  // loose: at the start of the model answer, where any single word is a phrase ("Zusammenfassend …")
+  function isPhrase(a, i, n, nouns, loose) {
+    if (n < 1 || NO_FRONT.test(a[i])) return false;
+    var last = a[i + n - 1], after = a[i + n] || '';
+    if (n === 1 && !loose && !nouns[last] && !ADV.test(last) && !PRON.test(last) && !/^(das|dies|mir|dir|ihm|ihn|ihnen)$/.test(last)) return false;
+    // the word after must not belong to it: "die Entwicklung | der Zahl", "immer | mehr", "zwischen 2010 | und 2020"
+    if (/^(und|oder|mehr)$/.test(after) || nouns[last] && (GENITIVE.test(after) || /er$/.test(after) && nouns[a[i + n + 1]])) return false;
+    if (i > 0) {
+      var before = a[i - 1];
+      // the word before must not belong to it: "mit | meinem Freund", "immer mehr | Menschen", "die Zahl | der Studierenden"
+      if (PREP.test(before) || DETERMINERS.test(before) || OPENS.test(before) || /^(sehr|ziemlich|so|zu|noch|weder|sowohl)$/.test(before)) return false;
+      if (nouns[a[i]] && !nouns[before] && !PRON.test(before) && !ADV.test(before) && !NO_FRONT.test(before)) return false;
+      if (nouns[before] && GENITIVE.test(a[i])) return false;
+    }
+    var p = phraseLen(a, i, nouns), end = i + n;
+    if (!p || i + p > end) return false;
+    for (var q = i + p; q < end;) {
+      // only a preposition phrase, a genitive, or the time of day may follow
+      var day = /^(abend|morgen|mittag|nachmittag|frueh)$/.test(a[q]);
+      if (!day && !(nouns[a[q - 1]] && (PREP.test(a[q]) || GENITIVE.test(a[q])))) return false;
+      p = phraseLen(a, q, nouns);
+      if (!p || q + p > end) return false;
+      q += p;
+    }
+    return true;
+  }
   // German allows another constituent in front as long as the verb stays second:
   // "Ich habe gestern … gesehen" → "Gestern habe ich … gesehen". Build those inversions from a reference.
-  function inversions(a) {
+  // Only a whole phrase may move: not "Meinem Freund habe ich mit gesprochen", not "Nicht habe ich …".
+  // head: number of words of the main clause at the start (up to the first comma); only they are reordered.
+  function inversions(a, nouns, head, loose) {
     var out = [];
-    for (var k = 1; k <= 3 && k < a.length - 2; k++) {
-      var S = a.slice(0, k), V = a[k], rest = a.slice(k + 1);
-      for (var i = 0; i < rest.length - 1; i++) for (var n = 1; n <= 5 && i + n <= rest.length - 1; n++) {
-        var C = rest.slice(i, i + n);
-        out.push(C.concat([V], S, rest.slice(0, i), rest.slice(i + n)).join(' '));
+    if (CLAUSE.test(a[0]) || AUX.test(a[0])) return out;   // a subordinate clause or a question comes first
+    for (var k = 1; k <= 5 && k < head - 1; k++) {
+      var V = a[k];
+      if (nouns[V] || PREP.test(V) || DETERMINERS.test(V) || ADV.test(V) || NO_FRONT.test(V) || PRON.test(V) || NOT_VERB.test(V)) continue;
+      if (PRON.test(a[0]) ? k > 1 : !isPhrase(a, 0, k, nouns, loose)) continue;
+      if (!AUX.test(V) && AUX.test(a[k + 1] || '')) continue;   // "Fahrrad fahren ist …": the verb comes later
+      var S = a.slice(0, k), rest = a.slice(k + 1, head), tail = a.slice(head);
+      for (var i = 0; i < rest.length - 1; i++) {
+        if (CLAUSE.test(rest[i])) break;   // the words of a subordinate clause stay in it
+        for (var n = 1; n <= 6 && i + n <= rest.length - 1; n++) {
+          if (!isPhrase(rest, i, n, nouns)) continue;
+          out.push(rest.slice(i, i + n).concat([V], S, rest.slice(0, i), rest.slice(i + n), tail).join(' '));
+        }
       }
+      break;   // the first possible verb is the verb
     }
     return out;
   }
+  var NOT_VERB = /^(mehr|zufolge|viele?|wenige?|abend|morgen)$/;
+  var PRON = /^(ich|du|er|sie|es|wir|ihr|man)$/;
   // adverbs that may stand in different places of the middle field ("ich habe gestern meinen Freund …" = "… meinen Freund gestern …")
   var ADV = /^(gestern|heute|morgen|vorgestern|uebermorgen|jetzt|nun|bald|spaeter|frueher|damals|immer|oft|manchmal|selten|nie|niemals|schon|bereits|noch|auch|nicht|sehr|gern|gerne|lieber|leider|endlich|sofort|gleich|wieder|zusammen|vielleicht|wahrscheinlich|sicher|bestimmt|natuerlich|eigentlich|wirklich|ziemlich|fast|kaum|nur|erst|dort|hier|da|abends|morgens|mittags|nachts|jeden|letzte|letzten|naechste|naechsten|zuerst|dann|danach|trotzdem|deshalb|deswegen|also|ausserdem|dabei|darum|allerdings|jedoch|wohl|doch|ja|mal|halt|eben)$/;
-  var PREP = /^(in|an|auf|mit|zu|von|bei|nach|aus|fuer|ueber|unter|vor|hinter|neben|zwischen|durch|gegen|ohne|um|seit|wegen|trotz|waehrend|statt|bis)$/;
+  var PREP = /^(in|an|auf|mit|zu|von|bei|nach|aus|fuer|ueber|unter|vor|hinter|neben|zwischen|durch|gegen|ohne|um|seit|wegen|trotz|waehrend|statt|bis|infolge|dank|angesichts|aufgrund|innerhalb|hinsichtlich)$/;
   // position of the finite verb: an auxiliary/modal among the first words, else after a one-word
   // subject (or after article + noun)
   function verbPos(a) {
     for (var k = 1; k <= 3 && k < a.length; k++) if (AUX.test(a[k])) return k;
     return DETERMINERS.test(a[0]) ? 2 : 1;
   }
-  function adverbMoves(a) {
-    var out = [], v = verbPos(a);
-    for (var i = v + 1; i < a.length - 1; i++) {
-      if (!ADV.test(a[i])) continue;
+  // … but these stand where their meaning puts them: nicht, degree words, particles, connecting adverbs; "jeden" with its noun
+  var FIXED = /^(nicht|sehr|ziemlich|fast|kaum|nur|noch|erst|auch|jeden|letzte|letzten|naechste|naechsten|trotzdem|deshalb|deswegen|darum|also|ausserdem|dabei|allerdings|jedoch|doch|ja|mal|halt|eben|wohl)$/;
+  function adverbMoves(a, nouns, head) {
+    var out = [], v = AUX.test(a[0]) ? 0 : verbPos(a);
+    if (CLAUSE.test(a[0])) return out;
+    for (var i = v + 1; i < head - 1; i++) {
+      if (CLAUSE.test(a[i])) break;
+      if (!ADV.test(a[i]) || FIXED.test(a[i])) continue;
       var b = a.slice(0, i).concat(a.slice(i + 1));
-      // never between an article / preposition and what follows it ("meinen gestern Freund")
-      for (var j = v + 1; j < b.length; j++) if (j !== i && !DETERMINERS.test(b[j - 1]) && !PREP.test(b[j - 1])) out.push(b.slice(0, j).concat([a[i]], b.slice(j)));
+      for (var j = v + 1; j < head - 1; j++) {
+        // never between an article / preposition / adjective and what follows it ("meinen gestern Freund"),
+        // between the verb and a pronoun ("kannte damals ich"), after nicht or before a particle
+        if (j === i || PRON.test(b[j]) || NO_FRONT.test(b[j]) && b[j] !== 'nicht' || b[j - 1] === 'nicht') continue;
+        if (DETERMINERS.test(b[j - 1]) || PREP.test(b[j - 1]) || OPENS.test(b[j - 1])) continue;
+        if (nouns[b[j]] && !nouns[b[j - 1]] && !PRON.test(b[j - 1]) && !NO_FRONT.test(b[j - 1]) && j > v + 1) continue;
+        out.push(b.slice(0, j).concat([a[i]], b.slice(j)));
+      }
     }
     return out;
   }
-  function sameOrderVariant(a, u) {
-    var uj = u.join(' '), forms = [a].concat(adverbMoves(a));
+  function sameOrderVariant(a, u, src) {
+    var uj = u.join(' '), nouns = nounsOf(src), comma = String(src).indexOf(',');
+    var head = comma < 0 ? a.length : toks(String(src).slice(0, comma)).length;
+    // an article or preposition keeps the word after it
+    for (var y = 0; y < a.length - 1; y++) {
+      if ((DETERMINERS.test(a[y]) || PREP.test(a[y])) && a.indexOf(a[y]) === a.lastIndexOf(a[y]) && u[u.indexOf(a[y]) + 1] !== a[y + 1]) return false;
+    }
+    // a pronoun subject stands right beside the verb, before or after it
+    var p = -1, n = 0;
+    for (var x = 0; x < head; x++) if (/^(ich|du|er|wir|man)$/.test(a[x])) { p = x; n++; }
+    if (n === 1 && head > 2) {
+      var verb = p ? a[p - 1] : a[1], q = u.indexOf(a[p]);
+      if ((q ? u[q - 1] : u[1]) !== verb || u[0] === 'es' && a[0] !== 'es') return false;
+    }
+    var forms = [a].concat(adverbMoves(a, nouns, head));
     for (var i = 0; i < forms.length; i++) {
       if (forms[i].join(' ') === uj) return i > 0;
-      if (inversions(forms[i]).indexOf(uj) >= 0) return true;
+      if (inversions(forms[i], nouns, head, true).indexOf(uj) >= 0) return true;
     }
-    return inversions(u).indexOf(a.join(' ')) >= 0;
+    return inversions(u, nouns, head).indexOf(a.join(' ')) >= 0;
   }
   // word-order mistakes that are certainly wrong (no "German is flexible" hint, no "I was right" button):
   // an article or preposition separated from the word it belongs to, or a statement that starts with its verb
@@ -780,6 +872,31 @@
     });
     return out;
   }
+  // Every German word the app knows (all correct sentences and the word list), normalised. A word written
+  // instead of another one is a typo only if it does not exist: "hatte" for "hätte", "dich" for "mich",
+  // "legt" for "liegt" are grammar or vocabulary mistakes.
+  var REAL = ('hatte hattest hatten hattet haette haettest haetten haettet wurde wurdest wurden wurdet wuerde wuerdest wuerden wuerdet ' +
+    'war warst waren wart waere waerst waeren waert konnte konntest konnten konntet koennte koenntest koennten koenntet ' +
+    'musste musstest mussten musstet muesste muesstest muessten muesstet durfte durften duerfte duerften mochte mochten moechte moechten ' +
+    'mich dich sich mir dir wir ihr ihm ihn ihnen uns euch wen wem wer was wann wenn wo wie den denn dem das dass ' +
+    'liegt legt liegen legen lag lagen legte sitzt setzt sitzen setzen steht stellt haengt fahrt faehrt fahren fuhren fuehren lasst laesst ' +
+    'kam kaeme kamen kaemen ging ginge gab gaebe schon schoen').split(' ');
+  var known = null;
+  function isWord(w) {
+    if (!known) {
+      known = {};
+      var add = function (s) { toks(s).forEach(function (x) { if (x) known[x] = true; }); };
+      REAL.forEach(function (x) { known[x] = true; });
+      Object.keys(G.itemIndex).forEach(function (id) {
+        var ex = info(id).ex;
+        if (ex.t === 'm') return;
+        add(answerText(ex));
+        (ex.alt || []).forEach(add);
+      });
+      G.vocab.list.forEach(function (v) { add(v.de); });
+    }
+    return known[w] === true;
+  }
   function gradeTranslation(value, accepted) {
     var r = gradeTranslationWords(value, accepted);
     return r.ok ? addNote(r, caseNote(translationCase(value, accepted))) : r;
@@ -791,7 +908,7 @@
       var a = toks(accepted[k]);
       if (a.join(' ') === uj) return { ok: true };
       // valid word-order variant (fronted adverbial, subject after the verb) → correct
-      if (u.length === a.length && sameOrderVariant(a, u))
+      if (u.length === a.length && sameOrderVariant(a, u, accepted[k]))
         return { ok: true, note: tr('Andere Wortstellung, auch richtig. Musterlösung: {a}', { a: accepted[k] }) };
       var r = { a: a, src: accepted[k], score: 0 };
       if (a.length === u.length) {
@@ -802,7 +919,7 @@
           // ending-only differences (eine/einen, gute/guten) are grammar, not spelling
           var sameStem = a[i].slice(0, -2) === u[i].slice(0, -2) || a[i].indexOf(u[i]) === 0 || u[i].indexOf(a[i]) === 0;
           if (DETERMINERS.test(a[i]) && DETERMINERS.test(u[i])) forms.push(i);
-          else if (dist <= (a[i].length > 6 ? 2 : 1) && !sameStem) typos.push(i);
+          else if (dist <= (a[i].length > 6 ? 2 : 1) && !sameStem && !isWord(u[i])) typos.push(i);
           else if (sameStem) forms.push(i);
           else other.push(i);
         }
