@@ -16,7 +16,7 @@
     '{t}, {n} von {m}': '{t}，{n}/{m}',
     '{n} von {m} Lektionen': '已完成 {n}/{m} 课',
     '{lv}-Test': '{lv} 测试',
-    'Abschnittstest': '阶段测试', '{n} Fragen': '{n} 题', 'ab {p}%': '{p}% 及格', 'Bestwert {n}%': '最高 {n}%',
+    'Abschnittstest': '阶段测试', '{n} Fragen': '{n} 题', '{n} von {m} Herzen': '{n}/{m} 颗心', 'Herzen': '红心', 'Bestwert: noch {n} Herz': '最好剩 {n} 颗心', 'Bestwert: noch {n} Herzen': '最好剩 {n} 颗心', 'Bis Frage {n} von {m}': '答到第 {n} 题，共 {m} 题', 'Zum Ergebnis': '看结果', 'Bestwert {n}%': '最高 {n}%',
     'Test starten': '开始测试', 'Wie gut ist dein Deutsch jetzt?': '你现在大概是什么水平？', 'Der Test beginnt hier und geht mit deinen Antworten hoch oder runter.': '从这里开始考，答对了往上，答错了往下。',
     // review
     'Fehler fällig': '道错题待复习', 'Zu wiederholen': '道题待复习', '{n} zu wiederholen': '{n} 道题待复习', 'Alles erledigt': '全部完成', '{n} später': '{n} 道稍后复习',
@@ -122,7 +122,7 @@
     '{t}, {n} von {m}': '{t}, {n}/{m}',
     '{n} von {m} Lektionen': '{n}/{m} lessons done',
     '{lv}-Test': '{lv} test',
-    'Abschnittstest': 'Chapter test', '{n} Fragen': '{n} questions', 'ab {p}%': 'pass at {p}%', 'Bestwert {n}%': 'Best {n}%',
+    'Abschnittstest': 'Chapter test', '{n} Fragen': '{n} questions', '{n} von {m} Herzen': '{n} of {m} hearts', 'Herzen': 'Hearts', 'Bestwert: noch {n} Herz': 'Best: {n} heart left', 'Bestwert: noch {n} Herzen': 'Best: {n} hearts left', 'Bis Frage {n} von {m}': 'Reached question {n} of {m}', 'Zum Ergebnis': 'See result', 'Bestwert {n}%': 'Best {n}%',
     'Test starten': 'Start test',
     'Fehler fällig': 'mistakes to review', 'Zu wiederholen': 'to review', '{n} zu wiederholen': '{n} to review', 'Alles erledigt': 'All done', '{n} später': '{n} later',
     'Gemischtes Training': 'Mixed practice', '{n} Einheit': '{n} unit', '{n} Einheiten': '{n} units',

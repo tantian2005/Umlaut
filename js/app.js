@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.7.11';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.7.12';   // shown in settings; raise it with each release (sw.js CACHE separately)
   G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
@@ -391,17 +391,21 @@
   }
 
   function testSheet(lv) {
-    var best = S.testScore(lv), ch = chapterById[lv];
+    var best = testHearts(lv), ch = chapterById[lv];
     var s = openSheet(
       '<div class="sheet-head">' +
         '<div><span class="tag' + lvc(ch.level) + '">' + lv + '</span>' +
-        '<h2 style="margin-top:8px">' + t('Abschnittstest') + '</h2><p>' + t('{n} Fragen', { n: TEST_SIZE }) + ' · ' + t('ab {p}%', { p: S.PASS }) + (best ? ' · ' + t('Bestwert {n}%', { n: best }) : '') + '</p></div>' +
+        '<h2 style="margin-top:8px">' + t('Abschnittstest') + '</h2><p>' + t('{n} Fragen', { n: TEST_SIZE }) + ' · ' + G.heartsHTML(TEST_HEARTS, TEST_HEARTS) + (best ? ' · ' + t(best === 1 ? 'Bestwert: noch {n} Herz' : 'Bestwert: noch {n} Herzen', { n: best }) : '') + '</p></div>' +
         '<button class="icon-btn" data-close aria-label="' + t('Schließen') + '">' + UI.close + '</button>' +
       '</div>' +
       '<button class="btn gold block" data-act="go" data-autofocus>' + t('Test starten') + '</button>');
     s.el.querySelector('[data-act="go"]').onclick = function () { s.close(); startTest(lv); };
   }
-  var TEST_SIZE = 15;
+  // Every mistake costs a heart; no hearts left = not passed. Saved is still the score in % (old and synced
+  // progress): with 15 questions, 3 mistakes are 80% = S.PASS, so 4 hearts pass exactly the same tests.
+  var TEST_SIZE = 15, TEST_HEARTS = 4;
+  function testHearts(lv) { return Math.max(0, TEST_HEARTS - Math.round((100 - S.testScore(lv)) * TEST_SIZE / 100)); }
+  G.testHearts = testHearts;
   function startTest(lv) {
     var picks = [];
     var pool = [];
@@ -411,7 +415,7 @@
       pool = pool.concat(ids.slice(1));
     });
     G.shuffle(pool).forEach(function (id) { if (picks.length < TEST_SIZE) picks.push(id); });
-    G.lesson.start({ kind: 'test', level: lv, ids: G.shuffle(picks.slice(0, TEST_SIZE)) });
+    G.lesson.start({ kind: 'test', level: lv, hearts: TEST_HEARTS, ids: G.shuffle(picks.slice(0, TEST_SIZE)) });
   }
 
   // ---------- placement test ----------
@@ -877,11 +881,11 @@
           '<button class="node ' + lvl + ' ' + (isCur && st === 'fresh' ? 'started' : st) + '" data-u="' + u.id + '" aria-label="' + esc(t('{t}, {n} von {m}', { t: u.title, n: n, m: need(u) })) + '">' + unitIcon(u, st) + '</button>' +
           '<div class="node-label"><span lang="de">' + esc(u.title) + '</span>' + (G.i18n.unitZh(u.id) ? '<small>' + esc(G.i18n.unitZh(u.id)) + '</small>' : '') + '</div></div>';
       });
-      var score = S.testScore(lv), passed = score >= S.PASS;
+      var hearts = testHearts(lv), passed = hearts > 0;
       html += '<div class="node-wrap checkpoint">' +
-        '<button class="node test ' + lvl + (passed ? ' done' : '') + '" data-test="' + lv + '" aria-label="' + t('{lv}-Test', { lv: lv }) + (score ? ', ' + score + '%' : '') + '">' +
+        '<button class="node test ' + lvl + (passed ? ' done' : '') + '" data-test="' + lv + '" aria-label="' + t('{lv}-Test', { lv: lv }) + (passed ? ', ' + t('{n} von {m} Herzen', { n: hearts, m: TEST_HEARTS }) : '') + '">' +
         '<svg viewBox="0 0 24 24">' + (passed ? UNIT_ICONS.star : '<path d="M18 4V2H6v2H2v4a4 4 0 0 0 4 4h.3A6 6 0 0 0 11 15.9V19H7v3h10v-3h-4v-3.1a6 6 0 0 0 4.7-3.9h.3a4 4 0 0 0 4-4V4zM4 8V6h2v4a2 2 0 0 1-2-2zm16 0a2 2 0 0 1-2 2V6h2z"/>') + '</svg></button>' +
-        '<div class="node-label">' + t('{lv}-Test', { lv: lv }) + (score ? ' · ' + score + '%' : '') + '</div></div>';
+        '<div class="node-label">' + t('{lv}-Test', { lv: lv }) + (passed ? '<span class="hp">' + ICON.heart + hearts + '</span>' : '') + '</div></div>';
       html += '</div></section>';
     });
     if (placementOffered()) html = '<div class="card place-card"><div class="grow"><h3>' + t('Einstufungstest') + '</h3>' +

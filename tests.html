@@ -870,6 +870,49 @@
     row(errs.length ? 'fail' : 'pass', '没有自动备份时，超过 7 天没导出就在设置上显示红点（5 项）', errs.length || '', errs);
   })();
 
+  section('章节测试的红心');
+  await (async function () {
+    var saved = S.exportJSON(), errs = [], Lroot = document.getElementById('lesson');
+    function expect(name, cond) { if (!cond) errs.push(name); }
+    function $(q) { return Lroot.querySelector(q); }
+    function lost() { return Lroot.querySelectorAll('.lesson-top .heart.lost').length; }
+    var pool = [];
+    G.units.forEach(function (x) { if (x.ch === 'B1.1') x.ids.forEach(function (id) { if (idx[id].ex.t === 'c') pool.push(id); }); });
+    async function run(wrong) {   // answers the first `wrong` questions wrong, the rest right; returns how many were asked
+      S.reset();
+      G.lesson.start({ kind: 'test', level: 'B1.1', hearts: 4, ids: pool.slice(0, 15) });
+      for (var n = 0; n < 15 && !$('.done-wrap'); n++) {
+        await sleep(5);
+        var ex = idx[G.lesson._cur()].ex;
+        var o = Array.prototype.filter.call(Lroot.querySelectorAll('.opt'), function (b) { return b.querySelector('span').textContent === ex.o[0]; })[0];
+        if (n < wrong) $('[data-act="skip"]').click();
+        else { o.click(); if ($('[data-act="check"]')) $('[data-act="check"]').click(); }
+        expect('答错 ' + wrong + ' 题：第 ' + (n + 1) + ' 题后红心数不对', lost() === Math.min(n + 1, wrong));
+        expect('最后一颗心没了也先显示答案', $('.lesson-foot [data-act="next"]') && !$('.done-wrap'));
+        $('.lesson-foot [data-act="next"]').click();
+      }
+      await sleep(5);
+      return n;
+    }
+    try {
+      expect('全对：15 题', await run(0) === 15);
+      expect('全对：剩 4 颗心', G.testHearts('B1.1') === 4 && !$('.done-badge.fail'));
+      $('[data-act="end"]').click(); await sleep(60);
+      expect('错 3 题：做完 15 题', await run(3) === 15);
+      expect('错 3 题：剩 1 颗心，通过，成绩仍是 80%', G.testHearts('B1.1') === 1 && S.testScore('B1.1') === S.PASS && !$('.done-badge.fail'));
+      $('[data-act="end"]').click(); await sleep(60);
+      expect('错 4 题：立刻结束', await run(4) === 4);
+      expect('错 4 题：没通过', G.testHearts('B1.1') === 0 && $('.done-badge.fail'));
+      $('[data-act="end"]').click(); await sleep(60);
+      for (var r = 0; r <= 15; r++) {
+        S.state.tests['B1.1'] = Math.round(100 * r / 15);
+        expect('旧成绩 ' + r + '/15 的通过与否变了', G.testHearts('B1.1') > 0 === S.testScore('B1.1') >= S.PASS);
+      }
+    } catch (e) { errs.push('出错：' + (e && e.message || e)); }
+    S.importJSON(saved);
+    row(errs.length ? 'fail' : 'pass', '答错掉一颗心，4 颗掉光测试立刻结束且没通过；旧成绩通过与否不变', errs.length || '', errs);
+  })();
+
   section('听写暂停');
   await (async function () {
     var MIN = 60000, now = Date.now(), saved = S.exportJSON(), errs = [];

@@ -13,6 +13,7 @@
     bad: '<svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/></svg>',
     speak: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z"/></svg>',
     book: '<svg viewBox="0 0 24 24"><path d="M5 3h11a3 3 0 0 1 3 3v15H7a2 2 0 0 1-2-2zm2 14v2h10v-2zM8 7v2h8V7zm0 4v2h6v-2z"/></svg>',
+    heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21 10.3 19.5C5 14.7 2 12 2 8.4 2 5.5 4.3 3.2 7.2 3.2c1.9 0 3.7 1 4.8 2.5 1.1-1.5 2.9-2.5 4.8-2.5C19.7 3.2 22 5.5 22 8.4c0 3.6-3 6.3-8.3 11.1z"/></svg>',
     trophy: '<svg viewBox="0 0 24 24"><path d="M18 4V2H6v2H2v4a4 4 0 0 0 4 4h.3A6 6 0 0 0 11 15.9V19H7v3h10v-3h-4v-3.1a6 6 0 0 0 4.7-3.9h.3a4 4 0 0 0 4-4V4zM4 8V6h2v4a2 2 0 0 1-2-2zm16 0a2 2 0 0 1-2 2V6h2z"/></svg>',
     flame: '<svg viewBox="0 0 24 24"><path fill="#ff7a1a" d="M13.5 1s1 3.5-1.6 7.2C10 11 8 10 8 7.5 5.6 9.6 4 12.6 4 15.5 4 19.6 7.6 23 12 23s8-3.4 8-7.5C20 8.6 13.5 1 13.5 1z"/><path fill="#ffc233" d="M12 23c-2.4 0-4-1.7-4-4 0-2.6 2.5-4.6 3.3-7 1 1.5 4.7 3.6 4.7 7 0 2.3-1.6 4-4 4z"/></svg>',
     bolt: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>',
@@ -20,6 +21,12 @@
     clock: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 18a8 8 0 1 1 8-8 8 8 0 0 1-8 8zm1-13h-2v6l5 3 1-1.7-4-2.3z"/></svg>'
   };
   G.ICON = ICON;
+  // a row of hearts (chapter test); the red heart is two halves over a grey one, so a lost heart can break apart
+  G.heartsHTML = function (left, all) {
+    var h = '';
+    for (var i = 0; i < all; i++) h += '<span class="heart' + (i < left ? '' : ' lost') + '">' + ICON.heart + '<i>' + ICON.heart + '</i><i>' + ICON.heart + '</i></span>';
+    return '<span class="hearts" role="img" aria-label="' + tr('{n} von {m} Herzen', { n: left, m: all }) + '">' + h + '</span>';
+  };
 
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
@@ -185,6 +192,7 @@
       cur: null,
       answered: false,
       closing: false,
+      hearts: opts.hearts || 0,   // chapter test: every mistake costs a heart, no hearts left = not passed
       limit: opts.minutes ? opts.minutes * 60000 : 0   // timed (TestDaF mock test): ends when the time is up
     };
     L.tr = pickTranslations(L.kind, L.stage, ids);
@@ -199,6 +207,9 @@
     next();
     if (L.limit) startTimer();
   }
+
+  function heartsLeft() { return Math.max(0, L.hearts - Object.keys(L.wrongIds).length); }
+  function outOfHearts() { return L.hearts > 0 && !heartsLeft(); }
 
   // ---------- time limit ----------
   var timerId = 0;
@@ -290,6 +301,7 @@
         '<button class="icon-btn" data-act="quit" aria-label="' + tr('Lektion beenden') + '">' + ICON.close + '</button>' +
         '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="' + tr('Fortschritt') + '"><i style="width:0"></i></div>' +
         (L.limit ? '<div class="timer" role="timer" aria-label="' + tr('Restzeit') + '"></div>' : '') +
+        (L.hearts ? G.heartsHTML(L.hearts, L.hearts) : '') +
         '<div class="count" aria-hidden="true"></div>' +
         (testLike() || L.kind === 'cards' ? '' : '<button class="icon-btn" data-act="tip" aria-label="' + tr('Grammatik') + '">' + ICON.book + '</button>') +
       '</div>' +
@@ -318,10 +330,18 @@
     bar.setAttribute('aria-valuenow', Math.round(p * 100));
     bar.setAttribute('aria-valuetext', L.solved + '/' + L.total);
     root.querySelector('.count').textContent = L.solved + '/' + L.total;
+    if (L.hearts) {
+      var left = heartsLeft(), row = root.querySelector('.lesson-top .hearts');
+      row.setAttribute('aria-label', tr('{n} von {m} Herzen', { n: left, m: L.hearts }));
+      row.classList.toggle('last', left === 1);
+      row.querySelectorAll('.heart').forEach(function (h, i) { h.classList.toggle('lost', i >= left); });
+    }
   }
 
   function next() {
     G.sound.stop();
+    // the test ends here, not in answer(): the learner first sees the solution, and "I was right" gives the heart back
+    if (outOfHearts()) return finish();
     // adaptive placement test: the next question depends on the answers so far (app.js)
     if (L.kind === 'place' && G.placeNext && !L.queue.length && !L.finished) {
       var pn = G.placeNext(L.queueIds, L.wrongIds);
@@ -499,7 +519,7 @@
           (note ? '<p class="exp">' + esc(note) + '</p>' : '') +
         '</div>' +
       '</div>' +
-      '<button class="btn ' + (ok ? 'ok' : 'bad') + '" data-act="next">' + tr('Weiter') + '</button>';
+      '<button class="btn ' + (ok ? 'ok' : 'bad') + '" data-act="next">' + tr(outOfHearts() ? 'Zum Ergebnis' : 'Weiter') + '</button>';
     foot.querySelector('.foot-in').innerHTML = html;
     var nb = foot.querySelector('[data-act="next"]');
     nb.onclick = next;
@@ -1730,26 +1750,28 @@
     var acc = Math.round(100 * L.firstOK / unique);
     var res = S.finishLesson({ unitId: L.unit && L.unit.id, kind: L.kind, xp: xp, perfect: perfect, ms: ms, level: L.level, score: acc });
     var mastered = L.kind === 'unit' && before < G.need(L.unit) && before + 1 >= G.need(L.unit);
-    var isTest = L.kind === 'test', passed = acc >= S.PASS;
+    var isTest = L.kind === 'test', passed = !outOfHearts();
     // placement test: earlier chapters are marked done (app.js); the headline names where to go on
     var place = L.kind === 'place' && G.onPlacement ? G.onPlacement(L.queueIds, L.wrongIds) : null;
     // mock test: score by part, a short verdict and units to go back to (app.js)
     var mock = L.kind === 'mock' && G.onMock ? G.onMock(L.queueIds, L.attempted, L.wrongIds, acc, ms) : null;
     var mm = Math.floor(ms / 60000), ss = Math.floor(ms / 1000) % 60;
-    G.sound.done();
+    if (!isTest || passed) G.sound.done();
     var foot = root.querySelector('.lesson-foot');
     foot.className = 'lesson-foot';
     setResult(null);
     root.querySelector('.count').textContent = '';
+    var hr = root.querySelector('.lesson-top .hearts'); if (hr) hr.remove();   // the result card shows them
     root.querySelector('.lesson-body').innerHTML =
       '<div class="done-wrap">' +
-        '<div class="done-badge' + (isTest && !passed ? ' fail' : '') + '">' + ICON.trophy + '</div>' +
+        '<div class="done-badge' + (isTest && !passed ? ' fail' : '') + '">' + (isTest && !passed ? '<span class="heart broken"><i>' + ICON.heart + '</i><i>' + ICON.heart + '</i></span>' : ICON.trophy) + '</div>' +
         '<h2' + (isTest && !passed ? ' class="fail"' : '') + '>' + (mock ? (L.timeUp ? tr('Zeit abgelaufen') : tr('TestDaF-Probe')) + ' · ' + acc + '%' : place ? (place.start ? tr('Weiter mit {ch}', { ch: place.start }) : tr('Alles bestanden!')) : isTest ? (passed ? tr('{lv} bestanden!', { lv: L.level }) : tr('Noch nicht bestanden')) : tr(mastered ? 'Einheit gemeistert!' : perfect ? 'Fehlerfrei!' : 'Lektion geschafft!')) + '</h2>' +
-        (isTest && !passed ? '<p class="need">' + tr('ab {p}%', { p: S.PASS }) + '</p>' : '') +
+        (isTest && !passed ? '<p class="need">' + tr('Bis Frage {n} von {m}', { n: L.solved, m: L.total }) + '</p>' : '') +
         (place && place.done.length ? '<p class="need">' + tr('Als erledigt markiert: {list}', { list: place.done.join(', ') }) + '</p>' : '') +
         '<div class="result-cards">' +
           '<div class="rc"><small>' + tr('XP') + '</small><b>' + ICON.bolt + xp + '</b></div>' +
-          '<div class="rc acc"><small>' + tr('Genau') + '</small><b>' + ICON.target + acc + '%</b></div>' +
+          (L.hearts ? '<div class="rc hp"><small>' + tr('Herzen') + '</small><b>' + ICON.heart + heartsLeft() + '/' + L.hearts + '</b></div>'
+            : '<div class="rc acc"><small>' + tr('Genau') + '</small><b>' + ICON.target + acc + '%</b></div>') +
           '<div class="rc time"><small>' + tr('Zeit') + '</small><b>' + ICON.clock + mm + ':' + (ss < 10 ? '0' : '') + ss + '</b></div>' +
         '</div>' +
         '<div class="done-extra">' +
