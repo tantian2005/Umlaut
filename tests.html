@@ -641,9 +641,16 @@
       s.count = 0; s.last = null; s.freeze = 0;
       lesson();
       expect('第一次学习：连续 1 天', s.count === 1 && !s.freeze);
+      s.count = 31; s.last = D(1); s.freeze = 2; s.best = 31;
+      expect('往西飞（日期退回一天）：连续天数还在', S.streak() === 31 && S.streakActiveToday());
+      lesson();
+      expect('往西飞后再学：不重新从 1 开始，那一天也不算两次', s.count === 31 && s.last === D(1) && s.freeze === 2);
+      s.last = D(40);
+      lesson();
+      expect('时钟曾经调快很多：保留天数，从今天接着算', s.count === 31 && s.last === today);
     } catch (e) { errs.push('出错：' + (e && e.message || e)); }
     S.importJSON(saved);
-    row(errs.length ? 'fail' : 'pass', '每连续 7 天送一次补签（最多 2 次），漏掉的天数够用时自动用掉（8 项）', errs.length || '', errs);
+    row(errs.length ? 'fail' : 'pass', '每连续 7 天送一次补签（最多 2 次），漏掉的天数够用时自动用掉；往西飞不断（11 项）', errs.length || '', errs);
   })();
 
   section('合并导入');
@@ -727,6 +734,22 @@
       expect('导入：字段里的 HTML 都去掉', S.exportJSON().indexOf('<') < 0);
       S.mergeJSON(JSON.stringify(evil));
       expect('合并：字段里的 HTML 都去掉', S.exportJSON().indexOf('<') < 0);
+      // storage full: the app is told, once, and again after the next lesson
+      var told = 0, real = Storage.prototype.setItem;
+      S.onSaveError(function () { told++; });
+      Storage.prototype.setItem = function () { throw new Error('full'); };
+      lesson(1); S.flush(); S.state.xp++; S.flush();
+      var once = told;
+      lesson(1); S.flush();
+      Storage.prototype.setItem = real;
+      S.onSaveError(null);
+      expect('存不进去时提示一次，下一课后再提示（' + once + ', ' + told + '）', once === 1 && told === 2);
+      // unreadable progress: kept under another key
+      localStorage.setItem(KEY, '{"xp":5');
+      var f2 = document.createElement('iframe'); f2.hidden = true; document.body.appendChild(f2);
+      await new Promise(function (ok) { f2.onload = ok; f2.srcdoc = '<script>Object.defineProperty(window, "localStorage", { value: parent.localStorage })<\/script><script src="js/store.js"><\/script>'; });
+      expect('存档读不出来：原文另存一份', f2.contentWindow.G.store.broken && localStorage.getItem(KEY + '.broken') === '{"xp":5');
+      f2.remove(); localStorage.removeItem(KEY + '.broken'); localStorage.removeItem(KEY);
       // a normal progress survives export → import unchanged
       S.reset(); lesson(20);
       S.markItem('a:b', false); S.item('a:b').ec = 'verb'; S.markItem('c:d', true); S.markWords(['die Tür']); S.addMock({ d: S.dayKey(), s: 70, ms: 5 });
@@ -740,7 +763,7 @@
     } catch (e) { errs.push('出错：' + (e && e.message || e)); }
     S.importJSON(saved);
     if (had == null) localStorage.removeItem(KEY);
-    row(errs.length ? 'fail' : 'pass', '两个页面不互相覆盖；外来进度只留下认识的字段（6 项）', errs.length || '', errs);
+    row(errs.length ? 'fail' : 'pass', '两个页面不互相覆盖；存不进去和读不出来时有提示；外来进度只留下认识的字段（8 项）', errs.length || '', errs);
   })();
 
   section('扫码同步');

@@ -53,6 +53,9 @@
     return Math.max(0, Math.round((keyTime(to) - keyTime(from)) / DAY) - 1);
   }
 
+  // the last study day is tomorrow: a flight west (Shanghai → Berlin) went back one day. That day is already counted.
+  function ahead(last, today) { return !!last && last === shiftDay(today, 1); }
+
   function merge(base, saved) {
     for (var k in saved) {
       if (!Object.prototype.hasOwnProperty.call(saved, k)) continue;
@@ -188,14 +191,23 @@
   var state = blank();
   // Two tabs share one storage. seen: the stored text this tab last read or wrote; mine: this tab's state at that moment.
   var seen = null, mine;
-  function load(raw) { state = upgrade(merge(blank(), JSON.parse(raw))); seen = raw; mine = JSON.stringify(state); }
-  try {
-    var raw = localStorage.getItem(KEY);
-    if (raw) load(raw);
-  } catch (e) { /* storage unavailable: run in-memory */ }
+  function load(raw) {
+    var d = JSON.parse(raw);
+    if (!d || typeof d !== 'object') throw new Error('format');
+    state = upgrade(merge(blank(), d)); seen = raw; mine = JSON.stringify(state);
+  }
+  // broken: the stored progress cannot be read; the text is kept under another key before anything replaces it
+  var raw = null, broken = false;
+  try { raw = localStorage.getItem(KEY); } catch (e) { /* storage unavailable: run in-memory */ }
+  if (raw) {
+    try { load(raw); } catch (e) {
+      broken = true;
+      try { localStorage.setItem(KEY + '.broken', raw); } catch (e2) {}
+    }
+  }
   if (mine == null) mine = JSON.stringify(state);
 
-  var saveTimer = null;
+  var saveTimer = null, tellFail = true, onFail = null;
   function save() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, 50);
@@ -215,7 +227,10 @@
       }
       localStorage.setItem(KEY, json);
       seen = mine = json;
-    } catch (e) {}
+    } catch (e) {
+      // not stored (storage full or blocked): say so, at first and again after each lesson
+      if (tellFail && onFail) { tellFail = false; onFail(); }
+    }
   }
   window.addEventListener('pagehide', flush);
   // another tab has saved: take its progress over
@@ -244,13 +259,13 @@
     // a streak survives missed days while there are enough freezes for them (used at the next lesson)
     streak: function () {
       var s = state.streak, t = dayKey();
-      if (s.last === t || s.last === shiftDay(t, -1)) return s.count;
+      if (s.last === t || s.last === shiftDay(t, -1) || ahead(s.last, t)) return s.count;
       var miss = missedDays(s.last, t);
       return miss > 0 && miss <= (s.freeze || 0) ? s.count : 0;
     },
     freezes: function () { return state.streak.freeze || 0; },
     FREEZE_EVERY: FREEZE_EVERY, FREEZE_MAX: FREEZE_MAX,
-    streakActiveToday: function () { return state.streak.last === dayKey(); },
+    streakActiveToday: function () { var t = dayKey(); return state.streak.last === t || ahead(state.streak.last, t); },
 
     unit: function (id) {
       return state.units[id] || { lessons: 0, perfect: 0 };
@@ -336,6 +351,7 @@
 
     finishLesson: function (r) {
       // r: { unitId, xp, perfect, ms, kind }
+      tellFail = true;
       var t = dayKey();
       state.xp += r.xp;
       state.days[t] = (state.days[t] || 0) + r.xp;
@@ -343,7 +359,8 @@
       state.totals.ms += r.ms || 0;
       var extended = false;
       var s = state.streak;
-      if (s.last !== t) {
+      if (s.last > shiftDay(t, 1)) s.last = t;   // the clock had been wrong: keep the count, go on from today
+      if (s.last !== t && !ahead(s.last, t)) {
         var miss = s.last ? missedDays(s.last, t) : 0;
         if (s.last === shiftDay(t, -1)) s.count++;
         else if (miss > 0 && miss <= (s.freeze || 0)) {
@@ -396,6 +413,8 @@
     },
 
     flush: flush,
+    onSaveError: function (f) { onFail = f; },
+    get broken() { return broken; },
     exportJSON: function () { return JSON.stringify(state, null, 1); },
     importJSON: function (text) {
       state = parseImport(text);
