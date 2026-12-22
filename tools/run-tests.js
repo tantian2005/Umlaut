@@ -42,8 +42,8 @@ const { chromium } = require('playwright');
   console.log(report);
   // rules that only show at runtime (lesson make-up, README numbers); each failure says why the rule exists
   const fs = require('fs'), path = require('path');
-  const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
-  const inv = await page.evaluate(invariants, readme);
+  const readmes = ['README.md', 'README.en.md', 'README.de.md'].map((name) => ({ name, text: fs.readFileSync(path.join(__dirname, '..', name), 'utf8') }));
+  const inv = await page.evaluate(invariants, readmes);
   console.log('\n## 运行时规则（tools/run-tests.js）');
   inv.forEach((x) => console.log('[' + (x.ok ? '通过' : '失败') + '] ' + x.name + (x.ok ? '' : '\n    ' + x.why + (x.got ? '\n    实际：' + x.got : ''))));
   if (errors.length) console.log('\nPage errors:\n' + errors.join('\n'));
@@ -52,7 +52,7 @@ const { chromium } = require('playwright');
 })().catch((e) => { console.error(e); process.exit(1); });
 
 // Runs inside tests.html after it finished (in-memory progress, no voice needed).
-function invariants(readme) {
+function invariants(readmes) {
   const S = G.store, idx = G.itemIndex, res = [];
   const add = (name, ok, why, got) => res.push({ name, ok: !!ok, why, got });
   add('所有文本输入框都有 <label for>', !window.__unlabeled.length,
@@ -81,16 +81,22 @@ function invariants(readme) {
   // README numbers follow the data
   const base = Object.keys(idx).filter((id) => idx[id].ex.t !== 'd');
   const words = (typeof G.vocab.list === 'function' ? G.vocab.list() : G.vocab.list).length;
-  const m = readme.match(/(\d+) 个单元，(\d+) 道练习/), w = readme.match(/词汇：(\d+) 个词/);
   const wrong = [];
-  if (!m || +m[1] !== G.units.length || +m[2] !== base.length) wrong.push('单元/练习：README ' + (m ? m[1] + '/' + m[2] : '?') + '，实际 ' + G.units.length + '/' + base.length);
-  if (!w || +w[1] !== words) wrong.push('词汇：README ' + (w ? w[1] : '?') + '，实际 ' + words);
   const lvs = {};
   G.units.forEach((u) => { const c = (lvs[u.ch] = lvs[u.ch] || { u: 0, n: 0 }); c.u++; c.n += u.ids.length; });
-  readme.split('\n').forEach((l) => {
-    const r = l.match(/^\| ([ABC]\d(?:\.\d)?) \|[^|]*\| (\d+) \| (\d+) \|/);
-    if (r && lvs[r[1]] && (lvs[r[1]].u !== +r[2] || lvs[r[1]].n !== +r[3])) wrong.push(r[1] + '：README ' + r[2] + '/' + r[3] + '，实际 ' + lvs[r[1]].u + '/' + lvs[r[1]].n);
+  readmes.forEach(({ name, text }) => {
+    const m = text.match(/(\d+) (?:个单元，|units with |Einheiten mit )(\d+) (?:道练习|exercises|Übungen)/), w = text.match(/(\d+) (?:个词|words|Wörter)/);
+    if (!m || +m[1] !== G.units.length || +m[2] !== base.length) wrong.push(name + ' 单元/练习：' + (m ? m[1] + '/' + m[2] : '?') + '，实际 ' + G.units.length + '/' + base.length);
+    if (!w || +w[1] !== words) wrong.push(name + ' 词汇：' + (w ? w[1] : '?') + '，实际 ' + words);
+    const seen = {};
+    text.split('\n').forEach((l) => {
+      const r = l.match(/^\| ([ABC]\d(?:\.\d)?) \|[^|]*\| (\d+) \| (\d+) \|/);
+      if (!r || !lvs[r[1]]) return;
+      seen[r[1]] = 1;
+      if (lvs[r[1]].u !== +r[2] || lvs[r[1]].n !== +r[3]) wrong.push(name + ' ' + r[1] + '：' + r[2] + '/' + r[3] + '，实际 ' + lvs[r[1]].u + '/' + lvs[r[1]].n);
+    });
+    Object.keys(lvs).filter((ch) => !seen[ch]).forEach((ch) => wrong.push(name + ' 缺章节 ' + ch));
   });
-  add('README 里的数字和题库一致', !wrong.length, '加题、加单元、加词后更新 README 的「内容」表格和总数。', wrong.join('；'));
+  add('README 里的数字和题库一致', !wrong.length, '加题、加单元、加词后更新三个语言 README（README.md、README.en.md、README.de.md）的内容表格和总数。', wrong.join('；'));
   return res;
 }
