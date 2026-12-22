@@ -127,6 +127,10 @@ body {
   overflow-x: hidden;
 }
 body.in-lesson .shell { visibility: hidden; }
+/* iOS: a drag that the lesson body cannot take (it fits, as a matching board does: every tap moves the finger
+   a little) went to the page behind, and its rubber band shook the whole screen. A class, not :has() (iOS
+   kept :has() matching after the lesson closed) */
+html.in-lesson { overscroll-behavior: none; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: inherit; text-decoration: none; }
