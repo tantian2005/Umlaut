@@ -252,7 +252,7 @@
       note.textContent = code ? tr('Auf dem anderen Gerät: QR-Code scannen oder Code eingeben') : tr('Auf dem anderen Gerät: QR-Code scannen');
       function step() {
         qrDraw(cv, fr[k]);
-        if (many) { bar.style.width = ((k + 1) / fr.length * 100) + '%'; num.textContent = (k + 1) + ' / ' + fr.length; }
+        if (many) { bar.style.width = ((k + 1) / fr.length * 100) + '%'; num.textContent = (k + 1) + '/' + fr.length; }
         k = (k + 1) % fr.length;
       }
       clearInterval(timer);

@@ -31,7 +31,7 @@
       '<p>只否定某一个成分时，nicht 放在这个成分前面，常接 sondern：<i>Wir fahren <b>nicht</b> nach Italien, sondern nach Spanien.</i></p>' +
       '<h4>kein 还是 nicht</h4>' +
       '<ul><li>名词前是不定冠词或没有冠词：用 <b>kein</b>（像 ein 一样变格）—— <i>Ich habe <b>keine</b> Zeit. Er hat <b>kein</b> Auto.</i></li>' +
-      '<li>其他情况（动词、形容词、带定冠词或物主代词的名词）：用 <b>nicht</b> —— <i>Das ist <b>nicht</b> mein Fahrrad.</i></li></ul>',
+      '<li>其他情况（动词、形容词、带定冠词或物主冠词的名词）：用 <b>nicht</b> —— <i>Das ist <b>nicht</b> mein Fahrrad.</i></li></ul>',
     ex: [
       O('我明天坐火车去柏林。', 'Ich fahre morgen mit dem Zug nach Berlin.', 'TeKaMoLo：morgen（Te）– mit dem Zug（Mo）– nach Berlin（Lo）。', { alt: ['Morgen fahre ich mit dem Zug nach Berlin.'] }),
       O('昨天我在家看了一部电影。', 'Gestern habe ich zu Hause einen Film gesehen.', 'gestern 在第一位 → 动词 habe 第二位，主语 ich 紧随。', { alt: ['Ich habe gestern zu Hause einen Film gesehen.'] }),
@@ -54,7 +54,7 @@
   /* ---------------- Komparativ & Superlativ ---------------- */
   U.push({
     id: 'b1-komparativ', level: 'B1', n: 5.5, icon: 'trend',
-    title: 'Komparativ & Superlativ', zh: '比较级与最高级',
+    title: 'Komparativ & Superlativ', zh: '比较级和最高级',
     tip:
       '<h4>构成</h4>' +
       '<div class="tbl"><table><tr><th>原级</th><th>比较级</th><th>最高级</th></tr>' +
@@ -95,7 +95,7 @@
   /* ---------------- Futur I & werden ---------------- */
   U.push({
     id: 'b1-futur', level: 'B1', n: 7.5, icon: 'forward',
-    title: 'Futur I & werden', zh: '将来时与 werden 的三种用法',
+    title: 'Futur I & werden', zh: '将来时和 werden 的三种用法',
     tip:
       '<h4>Futur I = werden + 不定式</h4>' +
       '<div class="tbl"><table><tr><td>ich werde</td><td>wir werden</td></tr><tr><td>du <b>wirst</b></td><td>ihr werdet</td></tr><tr><td>er/sie/es <b>wird</b></td><td>sie/Sie werden</td></tr></table></div>' +
@@ -165,7 +165,7 @@
   /* ---------------- Wechselpräpositionen ---------------- */
   U.push({
     id: 'b1-wechselpraep', level: 'B1', n: 9.5, icon: 'cube',
-    title: 'Wechselpräpositionen', zh: '双向介词：Wo? 与 Wohin?',
+    title: 'Wechselpräpositionen', zh: '双向介词：Wo? 和 Wohin?',
     tip:
       '<p><b>an, auf, hinter, in, neben, über, unter, vor, zwischen</b></p>' +
       '<div class="tbl"><table><tr><th>问题</th><th>格</th><th>例句</th></tr>' +

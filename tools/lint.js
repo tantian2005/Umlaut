@@ -70,6 +70,16 @@ function rules(text) {
 }
 const R = rules(css);
 const cssLines = css.split('\n');
+// one type scale (--fs-* in :root) and one way to write labels: sizes and upper case used to drift per component
+eachLine(CSS_FILE, css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')), (l, n) => {
+  if (/(^|[\s{;])font-size:(?!\s*(?:var\(--fs-|inherit))/.test(l) || /(^|[\s{;])font:[^;]*\d(px|r?em)\b/.test(l))
+    fail('css-font-size', CSS_FILE, n, 'use a step of the type scale: font-size: var(--fs-xs … --fs-num), see :root. No other sizes.');
+  if (/text-transform:\s*uppercase/.test(l))
+    fail('css-uppercase', CSS_FILE, n, 'labels and buttons are written in sentence case in both languages (js/i18n.js), never upper-cased in CSS.');
+});
+APP_JS.forEach((f) => eachLine(f, read(f), (l, n) => {
+  if (/font-size:|\.fontSize\s*=/.test(l)) fail('css-font-size', f, n, 'no inline font sizes: use a class in css/app.css with a step of the type scale.');
+}));
 const TABLET = '(pointer: coarse) and (min-width: 701px)';
 R.forEach((r) => {
   const targetsRoot = r.sel.split(',').some((s) => /(^|\s|>)(html|body)(\.[\w-]+)*\s*$/.test(s.trim()));

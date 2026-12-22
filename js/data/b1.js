@@ -15,7 +15,7 @@
   /* ---------------- 1 Präteritum & Perfekt ---------------- */
   U.push({
     id: 'b1-praeteritum', level: 'B1', n: 1, icon: 'clock',
-    title: 'Präteritum & Perfekt', zh: '过去时：书面与口语',
+    title: 'Präteritum & Perfekt', zh: '过去时：书面和口语',
     tip:
       '<h4>什么时候用哪个？</h4>' +
       '<ul><li><b>Perfekt</b>：口语、对话、私人信件。</li>' +
@@ -99,7 +99,7 @@
   /* ---------------- 3 Temporale Nebensätze ---------------- */
   U.push({
     id: 'b1-temporal', level: 'B1', n: 3, icon: 'layers',
-    title: 'Temporalsätze', zh: '时间从句与过去完成时',
+    title: 'Temporalsätze', zh: '时间从句和过去完成时',
     tip:
       '<h4>als 还是 wenn？</h4>' +
       '<div class="tbl"><table><tr><th></th><th>一次</th><th>多次</th></tr>' +
@@ -326,7 +326,7 @@
   /* ---------------- 9 Verben mit Präpositionen ---------------- */
   U.push({
     id: 'b1-praepverben', level: 'B1', n: 9, icon: 'key',
-    title: 'Verben mit Präpositionen', zh: '介词动词与 wo(r)- / da(r)-',
+    title: 'Verben mit Präpositionen', zh: '介词动词和 wo(r)- / da(r)-',
     tip:
       '<h4>固定搭配（需要背）</h4>' +
       '<div class="tbl"><table><tr><th>动词</th><th>介词</th></tr>' +
@@ -404,7 +404,7 @@
   /* ---------------- 11 Genitiv ---------------- */
   U.push({
     id: 'b1-genitiv', level: 'B1', n: 11, icon: 'pin',
-    title: 'Genitiv', zh: '第二格与 wegen, trotz, während',
+    title: 'Genitiv', zh: '第二格和 wegen, trotz, während',
     tip:
       '<h4>形式</h4>' +
       '<div class="tbl"><table><tr><th>m / n</th><th>f / Pl</th></tr>' +
