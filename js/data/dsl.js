@@ -81,7 +81,36 @@
     return out;
   }
 
+  // Lines with the English written next to the Chinese (as in a1a2.js / topics.js):
+  //   c, i: … # <zh explanation> ~ <en explanation> ~ <zh meaning> ~ <en meaning>
+  //   c adds: ! <why wrong 1> | <2> | <3> ! <the same in English>;  o: … # <zh> ~ <en> ~ <English prompt>
+  //   m: # <zh> ~ <en>;  f, p: meanings in the | fields, # <zh> ~ <en>
+  function parseEn(text) {
+    var list = parse(text);
+    list.forEach(function (x) {
+      var w = x.e.split(' ! ');
+      x.e = w[0];
+      if (w.length === 3) {
+        G.WHY = G.WHY || {};
+        G.WHY[x.q + '|' + x.o[0]] = w[1].split(' | ');
+        x.enW = w[2].split(' | ');
+      }
+      var p = x.e.split(' ~ ').map(function (s) { return s.trim(); });
+      x.e = p[0];
+      x.en = { e: p[1] };
+      if (x.t === 'o') { x.en.zh = p[2]; x.en.s = p[2]; }
+      else if (x.t === 'f' || x.t === 'p') { x.en.zh = x.enZh; x.en.s = x.enZh; }
+      else if (x.t !== 'm') { x.zh = p[2]; x.en.zh = p[3]; x.en.s = p[3]; }
+      if (x.enW) { x.en.w = x.enW; delete x.enW; }
+      delete x.enZh;
+    });
+    return list;
+  }
+
   G.dsl = {
+    parseEn: parseEn,
+    // questions added to a unit later: more is set so they don't change how many lessons the unit needs (G.need)
+    more: function (id, text) { X.push({ id: id, ex: parseEn(text).map(function (x) { x.more = 1; return x; }) }); },
     parse: parse,
     unit: function (u, text) { if (text) u.ex = parse(text); U.push(u); },
     extend: function (id, text) { X.push({ id: id, ex: parse(text) }); },
