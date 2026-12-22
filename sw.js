@@ -1,5 +1,5 @@
 /* Offline cache, cache first: starts never wait for the network; a new CACHE version is fetched in the background */
-var CACHE = 'umlaut-v72';
+var CACHE = 'umlaut-v73';
 var ASSETS = [
   './', 'index.html', 'css/app.css',
   'js/data/dsl.js', 'js/data/b1.js', 'js/data/b2.js', 'js/data/b1x.js', 'js/data/b2x.js',
@@ -12,7 +12,8 @@ self.addEventListener('install', function (e) {
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    // only this app's old versions: other apps on the same address (Itinera) keep their caches
+    return Promise.all(keys.filter(function (k) { return /^(umlaut|grammatik)-v/.test(k) && k !== CACHE; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 // Cache first: every file of this version was stored at install, so a start needs no network at all.

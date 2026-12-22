@@ -35,7 +35,7 @@
     ex: [
       O('我明天坐火车去柏林。', 'Ich fahre morgen mit dem Zug nach Berlin.', 'TeKaMoLo：morgen（Te）– mit dem Zug（Mo）– nach Berlin（Lo）。', { alt: ['Morgen fahre ich mit dem Zug nach Berlin.'] }),
       O('昨天我在家看了一部电影。', 'Gestern habe ich zu Hause einen Film gesehen.', 'gestern 在第一位 → 动词 habe 第二位，主语 ich 紧随。', { alt: ['Ich habe gestern zu Hause einen Film gesehen.'] }),
-      C('Ich gebe ___.', ['dem Mann das Buch', 'das Buch dem Mann', 'der Mann das Buch', 'dem Mann dem Buch'], '两个名词宾语：Dat 在 Akk 前。'),
+      C('Ich gebe ___.', ['dem Mann das Buch', 'den Mann das Buch', 'der Mann das Buch', 'dem Mann dem Buch'], '两个名词宾语：Dat 在 Akk 前。'),
       C('Das Buch? Ich gebe ___ morgen.', ['es ihm', 'ihm es', 'es er', 'ihn es'], '两个代词：Akk 在 Dat 前。'),
       C('Kannst du ___ zeigen?', ['mir den Weg', 'den Weg mir', 'mich den Weg', 'den Weg mich'], '代词在名词前。'),
       C('Morgen ___ nach Hamburg.', ['fahren wir', 'wir fahren', 'fahren', 'wir fahrt'], 'Morgen 占第一位 → 动词第二位，主语随后。'),

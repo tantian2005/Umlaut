@@ -139,21 +139,92 @@
     return o;
   }
 
+  // Progress from outside (file, QR code, link): only the known fields, each with its type, so nothing in it
+  // can reach the page as HTML. New fields of the state must be added here too.
+  var TEXT = /^[^<>&"`]{1,120}$/, DATE = /^\d{4}-\d\d-\d\d$/;
+  function num(x) { return typeof x === 'number' && isFinite(x) && x > 0 ? x : 0; }
+  function obj(x) { return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; }
+  function mapOf(m, key, f) {
+    var out = {};
+    m = obj(m);
+    Object.keys(m).forEach(function (k) { if (k !== '__proto__' && key.test(k)) out[k] = f(m[k]); });
+    return out;
+  }
+  function parseImport(text) {
+    var d = JSON.parse(text);
+    if (!d || typeof d !== 'object' || !d.settings || !d.totals) throw new Error('format');
+    var o = blank(), k, s = obj(d.streak), r = obj(d.review), set = obj(d.settings);
+    o.xp = num(d.xp);
+    o.days = mapOf(d.days, DATE, num);
+    o.streak = {
+      count: num(s.count), last: DATE.test(s.last) ? s.last : null, best: num(s.best), freeze: Math.min(FREEZE_MAX, num(s.freeze)),
+      frozen: (Array.isArray(s.frozen) ? s.frozen : []).filter(function (x) { return typeof x === 'string' && DATE.test(x); })
+    };
+    o.units = mapOf(d.units, TEXT, function (u) { u = obj(u); return { lessons: num(u.lessons), perfect: num(u.perfect) }; });
+    o.tests = mapOf(d.tests, TEXT, num);
+    o.words = mapOf(d.words, TEXT, num);
+    o.items = mapOf(d.items, TEXT, function (x) {
+      x = obj(x);
+      var it = { c: num(x.c), w: num(x.w), box: Math.min(INTERVALS.length - 1, num(x.box)), due: num(x.due), last: num(x.last) };
+      if (x.k != null) { it.k = num(x.k); it.kd = num(x.kd); }
+      if (typeof x.ec === 'string' && /^[a-z]+$/.test(x.ec)) it.ec = x.ec;
+      return it;
+    });
+    o.review = { day: DATE.test(r.day) ? r.day : null, n: num(r.n) };
+    o.placed = d.placed === true;
+    o.mock = (Array.isArray(d.mock) ? d.mock : []).map(obj).filter(function (m) { return typeof m.d === 'string' && DATE.test(m.d); })
+      .map(function (m) { return { d: m.d, s: Math.min(100, num(m.s)), ms: num(m.ms) }; }).slice(-20);
+    for (k in o.totals) o.totals[k] = num(obj(d.totals)[k]);
+    for (k in o.settings) if (typeof set[k] === typeof o.settings[k]) o.settings[k] = set[k];
+    if (!/^(auto|light|dark)$/.test(o.settings.theme)) o.settings.theme = 'auto';
+    if (!/^(zh|en)$/.test(o.settings.lang)) o.settings.lang = blank().settings.lang;
+    o.settings.goal = num(o.settings.goal) || 20;
+    if (typeof set.lastUnit === 'string' && TEXT.test(set.lastUnit)) o.settings.lastUnit = set.lastUnit;
+    if (set.placeAsked === true) o.settings.placeAsked = true;
+    if (set.onboard != null) o.settings.onboard = num(set.onboard);
+    return upgrade(o);
+  }
+
   var state = blank();
+  // Two tabs share one storage. seen: the stored text this tab last read or wrote; mine: this tab's state at that moment.
+  var seen = null, mine;
+  function load(raw) { state = upgrade(merge(blank(), JSON.parse(raw))); seen = raw; mine = JSON.stringify(state); }
   try {
     var raw = localStorage.getItem(KEY);
-    if (raw) state = upgrade(merge(blank(), JSON.parse(raw)));
+    if (raw) load(raw);
   } catch (e) { /* storage unavailable: run in-memory */ }
+  if (mine == null) mine = JSON.stringify(state);
 
   var saveTimer = null;
   function save() {
     clearTimeout(saveTimer);
     saveTimer = setTimeout(flush, 50);
   }
-  function flush() {
-    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  // Nothing changed here: nothing is written, so a tab opened earlier cannot put its old progress over newer
+  // progress. Changed here and in another tab: both are merged. over: replace what is stored (import, reset).
+  function flush(over) {
+    clearTimeout(saveTimer);
+    try {
+      var json = JSON.stringify(state);
+      if (over !== true) {
+        if (json === mine) return;
+        var now = localStorage.getItem(KEY);
+        if (now && now !== seen) {
+          try { state = combine(state, upgrade(merge(blank(), JSON.parse(now)))); json = JSON.stringify(state); } catch (e) {}
+        }
+      }
+      localStorage.setItem(KEY, json);
+      seen = mine = json;
+    } catch (e) {}
   }
   window.addEventListener('pagehide', flush);
+  // another tab has saved: take its progress over
+  window.addEventListener('storage', function (e) {
+    if (e.key !== KEY || !e.newValue || e.newValue === seen) return;
+    if (JSON.stringify(state) !== mine) flush();
+    else { try { load(e.newValue); } catch (err) { return; } }
+    if (G.app && G.app.changed) G.app.changed();
+  });
 
   var listeners = [];
   function emit() { listeners.forEach(function (f) { f(state); }); }
@@ -327,16 +398,12 @@
     flush: flush,
     exportJSON: function () { return JSON.stringify(state, null, 1); },
     importJSON: function (text) {
-      var data = JSON.parse(text);
-      if (!data || typeof data !== 'object' || !data.settings || !data.totals) throw new Error('format');
-      state = upgrade(merge(blank(), data));
-      flush(); emit();
+      state = parseImport(text);
+      flush(true); emit();
     },
     // merge another device's export into this progress (never loses either side; importing the same file twice changes nothing)
     mergeJSON: function (text) {
-      var data = JSON.parse(text);
-      if (!data || typeof data !== 'object' || !data.settings || !data.totals) throw new Error('format');
-      state = upgrade(combine(state, upgrade(merge(blank(), data))));
+      state = upgrade(combine(state, parseImport(text)));
       flush(); emit();
     },
     reset: function () {
@@ -346,7 +413,7 @@
       delete keep.onboard;
       state = blank();
       state.settings = keep;
-      flush(); emit();
+      flush(true); emit();
     }
   };
 

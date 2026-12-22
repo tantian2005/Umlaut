@@ -1,7 +1,7 @@
 /* App shell: data index, routing, views */
 (function () {
   'use strict';
-  var VERSION = '0.7.9';   // shown in settings; raise it with each release (sw.js CACHE separately)
+  var VERSION = '0.7.10';   // shown in settings; raise it with each release (sw.js CACHE separately)
   G.VERSION = VERSION;
   var S = G.store, esc = G.esc, ICON = G.ICON, t = G.t;
   var view = document.getElementById('view');
@@ -606,7 +606,7 @@
         '<p>' + t('{n} Aufgaben · {m} Minuten', { n: MOCK_PARTS.reduce(function (a, p) { return a + p.n; }, 0), m: MOCK_MIN }) + (best ? ' · ' + t('Bestwert {n}%', { n: best }) : '') + '</p></div>' +
         '<button class="icon-btn" data-close aria-label="' + t('Schließen') + '">' + UI.close + '</button></div>' +
       (hist.length ? '<h3 class="mock-h">' + t('Letzte Ergebnisse') + '</h3><div class="week mock-trend">' + hist.map(function (r) {
-        return '<div class="bar' + (r.s >= S.PASS ? ' goal' : '') + '"><em>' + r.s + '</em><i style="height:' + Math.max(4, r.s) + '%"></i><span>' + r.d.slice(5).replace('-', '/') + '</span></div>';
+        return '<div class="bar' + (r.s >= S.PASS ? ' goal' : '') + '"><em>' + esc(r.s) + '</em><i style="height:' + Math.max(4, +r.s || 0) + '%"></i><span>' + esc(String(r.d).slice(5).replace('-', '/')) + '</span></div>';
       }).join('') + '</div>' : '') +
       '<button class="btn gold block" data-act="go" data-autofocus>' + t('Test starten') + '</button>', { wide: true });
     s.el.querySelector('[data-act="go"]').onclick = function () { s.close(); startMock(); };
@@ -1539,13 +1539,17 @@
       b.onclick = function () { wf[b.dataset.wf] = b.dataset.v; wf.shown = 120; viewWordList(); };
     });
     var inp = view.querySelector('.search');
-    inp.oninput = function () {
+    // the list is redrawn with its field: wait until an input method (Pinyin) has finished the word
+    inp.addEventListener('compositionend', search);
+    inp.oninput = function (e) { if (!e.isComposing) search(); };
+    function search() {
+      if (inp.value === wf.q || !inp.isConnected) return;
       wf.q = inp.value; wf.shown = 120;
       var pos = inp.selectionStart;
       viewWordList();
       var again = view.querySelector('.search');
       again.focus(); again.setSelectionRange(pos, pos);
-    };
+    }
   }
 
   // ---------- grammar reference (js/data/ref.js) ----------
@@ -1803,7 +1807,13 @@
     if (location.hash.replace(/^#\/?/, '') !== '') location.replace('#/');
     else refresh();
   }
-  G.app = { refresh: refresh, toast: toast, home: home, scroller: scroller };
+  // progress came in from another tab: redraw, but never under an open lesson, sheet or text field
+  function changed() {
+    var a = document.activeElement;
+    if (document.querySelector('.scrim, .onboard') || document.body.classList.contains('in-lesson') || a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return;
+    refresh();
+  }
+  G.app = { refresh: refresh, changed: changed, toast: toast, home: home, scroller: scroller };
   // phones: while the keyboard is open, newer iOS shrinks the page and fixed bars ride up on top of it.
   // Hide the bottom tab bar (and sticky buttons) as long as a text field outside the lesson has focus.
   (function () {

@@ -333,7 +333,7 @@ G.WHY = Object.assign(G.WHY || {}, {"Als Kind ___ ich oft bei meiner Oma.|war":[
 "Das ist etwas, ___ ich nicht gerechnet habe.|womit":["worauf 搭配 auf，rechnen 用 mit。","was 缺少介词。","damit 是指示副词，不能引导关系从句。"],
 "Ich ziehe nach Hamburg, ___ meine Familie lebt.|wo":["wohin 表示方向，“家人住在哪里”是位置。","woher 表示来源。","was 不指地点。"],
 "___ regelmäßig Sport treibt, schläft besser und ist seltener krank, zeigt eine neue Untersuchung.|Wer":["Der 需要先行词。","Was 指事物。","Welcher 是疑问词或带名词的限定词。"],
-"Ich gebe ___.|dem Mann das Buch":["两个名词宾语时 Dat 要在 Akk 前。","der Mann 是 Nom，geben 的接受者要用 Dat。","dem Buch 是 Dat，书是直接宾语，要用 Akk。"],
+"Ich gebe ___.|dem Mann das Buch":["den Mann 是 Akk，接受者要用 Dat。","der Mann 是 Nom，geben 的接受者要用 Dat。","dem Buch 是 Dat，书是直接宾语，要用 Akk。"],
 "Das Buch? Ich gebe ___ morgen.|es ihm":["两个代词时 Akk 要在 Dat 前：es ihm。","er 是 Nom。","ihn 是 Akk，接受者要用 Dat ihm。"],
 "Kannst du ___ zeigen?|mir den Weg":["代词 mir 要在名词 den Weg 前。","mich 是 Akk，zeigen 的接受者要用 Dat。","代词要在名词前，而且 mich 格也错。"],
 "Morgen ___ nach Hamburg.|fahren wir":["Morgen 已占第一位，动词必须在第二位。","fahren 后缺少主语。","wir fahrt 动词变位错误（ihr fahrt）。"],
