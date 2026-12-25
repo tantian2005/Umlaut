@@ -1837,7 +1837,9 @@
 
   function close() {
     if (!L) return;
-    var goHome = !!L.finished, after = L.after || null;
+    // lessons that move the path on (unit, chapter test, placement) end at the learning path; review, practice,
+    // cards and the mock test return to the page they were started from
+    var goHome = !!L.finished && /^(unit|test|place)$/.test(L.kind), after = L.after || null;
     clearInterval(timerId);
     L = null;
     document.body.classList.remove('in-lesson');
