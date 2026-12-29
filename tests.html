@@ -395,6 +395,18 @@
     expect('听写：名词小写算对并纠正', LZ._gradeDict('Der hund schläft.', 'Der Hund schläft.'), true, 'Hund');
     expect('听写：拼错仍是错', LZ._gradeDict('Der Hunt schläft.', 'Der Hund schläft.'), false);
     expect('听写：全对没有提示', LZ._gradeDict('Der Hund schläft', 'Der Hund schläft.'), true, null);
+    // sie/Sie sound the same: no remark where both fit, a remark where only one does
+    var bitte = 'Ich bitte Sie um eine schnelle Antwort.', part = LZ._gradeDict('Ich bitte sie um einer schnelle Antwort', bitte);
+    expect('听写：sie/Sie 听不出，不提示', LZ._gradeDict('Ich bitte sie um eine schnelle Antwort', bitte), true, null);
+    if (!part.partial || /<mark>sie/.test(part.diff) || !/<mark>einer/.test(part.diff) || !/^1 /.test(part.note) || /大小写|capital/i.test(part.note)) errs.push('听写：有别的错时 sie/Sie 也不标出  得到 ' + JSON.stringify(part));
+    expect('听写：ihnen/Ihnen 听不出', LZ._gradeDict('Darf ich ihnen eine Frage stellen?', 'Darf ich Ihnen eine Frage stellen?'), true, null);
+    expect('听写：ihren/Ihren 听不出', LZ._gradeDict('Maria ruft Ihren Vater an.', 'Maria ruft ihren Vater an.'), true, null);
+    expect('听写：Sie 旁边的名词仍要大写', LZ._gradeDict('Ich bitte sie um eine schnelle antwort', bitte), true, 'Antwort');
+    expect('听写：句首 Sie', LZ._gradeDict('sie hat Zeit.', 'Sie hat Zeit.'), true, 'Sie');
+    expect('听写：第二句句首 Sie', LZ._gradeDict('Anna ist da. sie hat Zeit.', 'Anna ist da. Sie hat Zeit.'), true, 'Sie');
+    expect('听写：命令式只能是 Sie', LZ._gradeDict('Nehmen sie bitte Platz!', 'Nehmen Sie bitte Platz!'), true, 'Sie');
+    expect('听写：单数动词只能是 sie', LZ._gradeDict('Sie lernt Deutsch, weil Sie in Wien studieren will.', 'Sie lernt Deutsch, weil sie in Wien studieren will.'), true, 'sie');
+    expect('听写：你们只能是 ihr', LZ._gradeDict('Wo wohnt Ihr?', 'Wo wohnt ihr?'), true, 'ihr');
     expect('填空：名词小写', LZ._match('stadt', ['Stadt'], false), true, 'Stadt');
     expect('填空：句首空可大写', LZ._match('Weil', ['weil'], true), true, null);
     expect('填空：句中空大写', LZ._match('Weil', ['weil'], false), true, 'weil');

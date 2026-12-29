@@ -1094,8 +1094,36 @@
   function dWords(s) {
     return String(s).replace(/[„“”"«»‚‘’]/g, '').split(/\s+/).map(function (w) { return w.replace(/^[(\[]+|[.,!?;:)\]]+$/g, ''); }).filter(Boolean);
   }
+  // sie/Sie, ihr/Ihr, ihnen/Ihnen … sound the same, and often both fit ("Ich bitte sie/Sie um Hilfe"): either is right
+  // then. The capital still counts at the start of a sentence and where grammar allows one reading only. Only clear
+  // cases are listed; in doubt there is no remark, because the learner cannot hear the difference.
+  var SIE = /^(sie|ihnen|ihr|ihre[nmrs]?)$/i;
+  var NOT_VERB = /^(nicht|jetzt|oft|erst|fast|selbst|sonst|dort|seit|mit)$/;
+  function singular(w) { return /(t|te)$/.test(w) && !NOT_VERB.test(w) || /^(sei|habe|werde|will|kann|muss|soll|darf|mag|war|wurde)$/.test(w); }
+  // for each word of the sentence: may its first letter be either way?
+  function eitherCase(ref) {
+    var raw = String(ref).split(/\s+/).filter(function (w) { return dWords(w).length; }), a = dWords(ref);
+    return a.map(function (w, i) {
+      if (!SIE.test(w) || !i || /[.!?:][“”"]?$/.test(raw[i - 1])) return false;
+      var prev = a[i - 1], next = a[i + 1] || '';
+      // "Nehmen Sie Platz!", "Bitte warten Sie."
+      if (w === 'Sie' && /en$/.test(prev) && (i === 1 && /!$/.test(ref) || i === 2 && a[0] === 'Bitte')) return false;
+      // "Wo wohnt ihr?", "Habt ihr euch …": you (plural); "Ihr" would need a noun after it
+      if (w === 'ihr' && /[td]$/.test(prev) && (!next || /^(am|euch|schon|aus)$/.test(next))) return false;
+      if (w === 'sie') {
+        // "…, sie habe keine Zeit", "aber sie spricht …": one person, "Sie" takes the plural
+        if ((/,$/.test(raw[i - 1]) || /^(aber|denn|und)$/.test(prev)) && singular(next)) return false;
+        // "weil sie in Wien studieren will": the verb closes the clause
+        if (/^(weil|dass|obwohl|nachdem|seitdem|bevor|ob|wenn|als)$/i.test(prev)) {
+          for (var k = i; k < raw.length - 1 && !/[,.;!?]$/.test(raw[k]); k++);
+          if (k > i && singular(a[k])) return false;
+        }
+      }
+      return true;
+    });
+  }
   function gradeDictation(value, ref) {
-    var u = dWords(value), a = dWords(ref);
+    var u = dWords(value), a = dWords(ref), either = eitherCase(ref);
     if (!u.length) return { ok: false };
     var loose = function (w) { return translit(w.toLowerCase()); };
     // word-level alignment (Levenshtein with backtrace)
@@ -1109,7 +1137,7 @@
     while (i > 0 || j > 0) {
       if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + (loose(a[i - 1]) === loose(u[j - 1]) ? 0 : 1)) {
         if (loose(a[i - 1]) !== loose(u[j - 1])) marks.push(j - 1);
-        else if (a[i - 1] !== u[j - 1]) {
+        else if (a[i - 1] !== u[j - 1] && !(either[i - 1] && a[i - 1].slice(1) === u[j - 1].slice(1))) {
           if (a[i - 1].toLowerCase() === u[j - 1].toLowerCase()) { caseMarks.push(j - 1); caseFix.unshift(a[i - 1]); }   // Gross-/Kleinschreibung
           else spelled = true;                                                               // ae for ä, ss for ß
         }
@@ -1892,6 +1920,6 @@
     start: start,
     get active() { return !!L; },
     pickForUnit: pickForUnit,
-    _norm: norm, _gradeTr: gradeTranslation, _gradeCard: gradeCard, _gradeDict: gradeDictation, _match: matchAnswer, _gapAtStart: gapAtStart, _capSentences: capitalizeSentences, _answerHTML: answerHTML, _answerText: answerText, _cur: function () { return L && L.cur && !L.finished ? L.cur.id : null; }
+    _norm: norm, _gradeTr: gradeTranslation, _gradeCard: gradeCard, _gradeDict: gradeDictation, _eitherCase: eitherCase, _match: matchAnswer, _gapAtStart: gapAtStart, _capSentences: capitalizeSentences, _answerHTML: answerHTML, _answerText: answerText, _cur: function () { return L && L.cur && !L.finished ? L.cur.id : null; }
   };
 })();
