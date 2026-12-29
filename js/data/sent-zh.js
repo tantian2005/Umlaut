@@ -1009,5 +1009,5 @@ G.SENT_ZH = Object.assign(G.SENT_ZH || {}, {
 "Im Folgenden werden zunächst die methodischen Grundlagen erläutert, bevor die zentralen Ergebnisse der Befragung vorgestellt werden.": "下文先阐述方法基础，然后介绍调查的主要结果。",
 "Die Kosten für Energie sind stark gestiegen, weshalb viele Haushalte gezwungen sind, ihren Verbrauch deutlich einzuschränken.": "能源费用大幅上涨，因此很多家庭被迫大幅减少用量。",
 "Die Studie hat mehrere Schwächen. Zum einen ist die Zahl der Befragten mit 120 Personen relativ gering.": "这项研究有几个不足。一是受访者只有 120 人，人数相对较少。",
-"Sowohl Bus als auch Bahn werden subventioniert; letztere erhält jedoch deutlich mehr Fördermittel.": "公交和铁路都有补贴；不过后者得到的资助经费要多得多。"
+"Sowohl Bus als auch Bahn werden subventioniert; Letztere erhält jedoch deutlich mehr Fördermittel.": "公交和铁路都有补贴；不过后者得到的资助经费要多得多。"
 });
