@@ -146,7 +146,7 @@ c {Langer Satz: Was passt?} Die Zahl der Studienplätze in der Medizin wurde zwa
 c {Langer Satz: Was passt?} Im Folgenden werden zunächst die methodischen Grundlagen erläutert, ___ die zentralen Ergebnisse der Befragung vorgestellt werden. | bevor | nachdem | indem | wobei # 先……再…… → bevor。
 c {Langer Satz: Was passt?} Die Kosten für Energie sind stark gestiegen, ___ viele Haushalte gezwungen sind, ihren Verbrauch deutlich einzuschränken. | weshalb | womit | worauf | wobei # 指代整句的结果 → weshalb。
 i {Textverweis: Ergänze.} Die Studie hat mehrere Schwächen. ___ ist die Zahl der Befragten mit 120 Personen relativ gering. | Zum einen;Erstens | 列举第一点 # 列举 → Zum einen / Erstens + 动词。
-i {Textverweis: Ergänze.} Sowohl Bus als auch Bahn werden subventioniert; ___ erhält jedoch deutlich mehr Fördermittel. | letztere;Letztere | 后者 # 后者（die Bahn，阴性）→ letztere。
+i {Textverweis: Ergänze.} Sowohl Bus als auch Bahn werden subventioniert; ___ erhält jedoch deutlich mehr Fördermittel. | Letztere | 后者 # 后者（die Bahn，阴性）→ Letztere，首字母大写。
 o 综上所述，可以说这项改革只取得了部分成功。 | Zusammenfassend lässt sich sagen, dass die Reform nur teilweise erfolgreich war. # 副词占第一位 → lässt 第二位；sich sagen lassen。
 `);
   W('Die Zahl der Studienplätze in der Medizin wurde zwar erhöht, ___ reicht sie bei Weitem nicht aus, um den wachsenden Bedarf an Ärztinnen und Ärzten zu decken.', 'dennoch',

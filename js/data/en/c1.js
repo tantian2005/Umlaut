@@ -519,7 +519,7 @@ G.EN.unit('c1-textverweise', {
   '1xodn8e': { e: `First … then … → bevor.`, w: [`nachdem reverses the order: results first, then methods.`, `indem expresses means.`, `wobei means "in the process".`], s: `Below, the methodological basis is explained first, before the main results of the survey are presented.` },
   '11dmbtn': { e: `The result of the whole clause → weshalb.`, w: [`womit means "with which".`, `worauf means "whereupon".`, `wobei means "in the process".`], s: `Energy costs have risen sharply, which is why many households are forced to cut their consumption considerably.` },
   '16j9f4f': { e: `Listing → Zum einen / Erstens + verb.`, h: `first point in a list`, s: `The study has several weaknesses. Firstly, with 120 respondents the sample is relatively small.` },
-  '1pg4e8o': { e: `The latter (die Bahn, feminine) → letztere.`, h: `the latter`, s: `Both bus and rail are subsidised; the latter, however, receives considerably more funding.` },
+  '1pg4e8o': { e: `The latter (die Bahn, feminine) → Letztere, always with a capital.`, h: `the latter`, s: `Both bus and rail are subsidised; the latter, however, receives considerably more funding.` },
   '13u90k5': { e: `Adverb in position 1 → lässt second; sich sagen lassen.`, zh: `In summary, it can be said that the reform was only partly successful.` },
   '6xa1wg': { e: `Referring back to the whole clause → the relative pronoun was.`, zh: `The number of applicants has doubled, which nobody expected.` },
   'qis8da': { e: `Referring to the whole clause + preposition → wo(r) + preposition: worüber.`, zh: `Rents keep rising, which many students complain about.` },
