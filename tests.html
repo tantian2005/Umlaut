@@ -395,6 +395,33 @@
     expect('听写：名词小写算对并纠正', LZ._gradeDict('Der hund schläft.', 'Der Hund schläft.'), true, 'Hund');
     expect('听写：拼错仍是错', LZ._gradeDict('Der Hunt schläft.', 'Der Hund schläft.'), false);
     expect('听写：全对没有提示', LZ._gradeDict('Der Hund schläft', 'Der Hund schläft.'), true, null);
+    // sie/Sie sound the same: no remark where both fit, a remark where only one does
+    var bitte = 'Ich bitte Sie um eine schnelle Antwort.', part = LZ._gradeDict('Ich bitte sie um einer schnelle Antwort', bitte);
+    expect('听写：sie/Sie 听不出，不提示', LZ._gradeDict('Ich bitte sie um eine schnelle Antwort', bitte), true, null);
+    if (!part.partial || /<mark>sie/.test(part.diff) || !/<mark>einer/.test(part.diff) || !/^1 /.test(part.note) || /大小写|capital/i.test(part.note)) errs.push('听写：有别的错时 sie/Sie 也不标出  得到 ' + JSON.stringify(part));
+    expect('听写：ihnen/Ihnen 听不出', LZ._gradeDict('Darf ich ihnen eine Frage stellen?', 'Darf ich Ihnen eine Frage stellen?'), true, null);
+    expect('听写：ihren/Ihren 听不出', LZ._gradeDict('Maria ruft Ihren Vater an.', 'Maria ruft ihren Vater an.'), true, null);
+    expect('听写：Sie 旁边的名词仍要大写', LZ._gradeDict('Ich bitte sie um eine schnelle antwort', bitte), true, 'Antwort');
+    expect('听写：句首 Sie', LZ._gradeDict('sie hat Zeit.', 'Sie hat Zeit.'), true, 'Sie');
+    expect('听写：第二句句首 Sie', LZ._gradeDict('Anna ist da. sie hat Zeit.', 'Anna ist da. Sie hat Zeit.'), true, 'Sie');
+    expect('听写：命令式只能是 Sie', LZ._gradeDict('Nehmen sie bitte Platz!', 'Nehmen Sie bitte Platz!'), true, 'Sie');
+    expect('听写：单数动词只能是 sie', LZ._gradeDict('Sie lernt Deutsch, weil Sie in Wien studieren will.', 'Sie lernt Deutsch, weil sie in Wien studieren will.'), true, 'sie');
+    expect('听写：你们只能是 ihr', LZ._gradeDict('Wo wohnt Ihr?', 'Wo wohnt ihr?'), true, 'ihr');
+    // written differently, sounds the same
+    [['Der Kurs beginnt um neun Uhr.', 'Der Kurs beginnt um 9 Uhr.'], ['Ich bin um 6 Uhr aufgestanden.', 'Ich bin um sechs Uhr aufgestanden.'],
+     ['Das Haus wurde neunzehnhundert gebaut.', 'Das Haus wurde 1900 gebaut.'], ['Sie wurde achtzehnhundertneunzig gebaut.', 'Sie wurde 1890 gebaut.'],
+     ['Er wurde zwei tausend fünfzehn veröffentlicht.', 'Er wurde 2015 veröffentlicht.'], ['Der Wert lag bei vier Komma zwei Prozent.', 'Der Wert lag bei 4,2 Prozent.'],
+     ['Der Wert lag bei 4.2 %.', 'Der Wert lag bei 4,2 Prozent.'], ['Die Zahl stieg um 900 000, also um fast 50%.', 'Die Zahl stieg um 900.000, also um fast 50 Prozent.'],
+     ['Es sind neunhunderttausend und fünfhundertzehntausend.', 'Es sind 900.000 und 510.000.'], ['Rund tausendfünfhundert Leute und eintausendfünfhundert Autos.', 'Rund 1.500 Leute und 1500 Autos.'],
+     ['Eine Zweizimmerwohnung mit Balkon.', 'Eine 2-Zimmer-Wohnung mit Balkon.'], ['Wir sind heute zuhause.', 'Wir sind heute zu Hause.'],
+     ['Es war glatt, so dass er fiel.', 'Es war glatt, sodass er fiel.'], ['Auf Grund eines Unfalls ist zu.', 'Aufgrund eines Unfalls ist zu.'],
+     ['Wir haben uns im Kurs kennen gelernt.', 'Wir haben uns im Kurs kennengelernt.'], ['Das sind die Selbständigen.', 'Das sind die Selbstständigen.'],
+     ['Es ist kalt,trotzdem kommt er', 'Es ist kalt, trotzdem kommt er.']].forEach(function (c) { expect('听写：听起来一样 ' + c[0], LZ._gradeDict(c[0], c[1]), true, null); });
+    [['Er trägt ein T Shirt.', 'Er trägt ein T-Shirt.'], ['Ich schreibe eine Email.', 'Ich schreibe eine E-Mail.'], ['Wir sind im Deutsch-Kurs.', 'Wir sind im Deutschkurs.']]
+      .forEach(function (c) { expect('听写：连字符 ' + c[0], LZ._gradeDict(c[0], c[1]), true, c[1]); });
+    [['Der Kurs beginnt um zehn Uhr.', 'Der Kurs beginnt um 9 Uhr.'], ['Der Wert lag bei 42 Prozent.', 'Der Wert lag bei 4,2 Prozent.'], ['Sie wurde 1980 gebaut.', 'Sie wurde 1890 gebaut.'],
+     ['Ich glaube, das er kommt.', 'Ich glaube, dass er kommt.'], ['Kinder, seit leise!', 'Kinder, seid leise!'], ['Wir sind im Deutsch Kurs.', 'Wir sind im Deutschkurs.']]
+      .forEach(function (c) { expect('听写：仍是错 ' + c[0], LZ._gradeDict(c[0], c[1]), false); });
     expect('填空：名词小写', LZ._match('stadt', ['Stadt'], false), true, 'Stadt');
     expect('填空：句首空可大写', LZ._match('Weil', ['weil'], true), true, null);
     expect('填空：句中空大写', LZ._match('Weil', ['weil'], false), true, 'weil');

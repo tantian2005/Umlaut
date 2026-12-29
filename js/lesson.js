@@ -1094,22 +1094,93 @@
   function dWords(s) {
     return String(s).replace(/[„“”"«»‚‘’]/g, '').split(/\s+/).map(function (w) { return w.replace(/^[(\[]+|[.,!?;:)\]]+$/g, ''); }).filter(Boolean);
   }
+  // sie/Sie, ihr/Ihr, ihnen/Ihnen … sound the same, and often both fit ("Ich bitte sie/Sie um Hilfe"): either is right
+  // then. The capital still counts at the start of a sentence and where grammar allows one reading only. Only clear
+  // cases are listed; in doubt there is no remark, because the learner cannot hear the difference.
+  var SIE = /^(sie|ihnen|ihr|ihre[nmrs]?)$/i;
+  var NOT_VERB = /^(nicht|jetzt|oft|erst|fast|selbst|sonst|dort|seit|mit)$/;
+  function singular(w) { return /(t|te)$/.test(w) && !NOT_VERB.test(w) || /^(sei|habe|werde|will|kann|muss|soll|darf|mag|war|wurde)$/.test(w); }
+  // for each word of the sentence: may its first letter be either way?
+  function eitherCase(ref) {
+    var raw = String(ref).split(/\s+/).filter(function (w) { return dWords(w).length; }), a = dWords(ref);
+    return a.map(function (w, i) {
+      if (!SIE.test(w) || !i || /[.!?:][“”"]?$/.test(raw[i - 1])) return false;
+      var prev = a[i - 1], next = a[i + 1] || '';
+      // "Nehmen Sie Platz!", "Bitte warten Sie."
+      if (w === 'Sie' && /en$/.test(prev) && (i === 1 && /!$/.test(ref) || i === 2 && a[0] === 'Bitte')) return false;
+      // "Wo wohnt ihr?", "Habt ihr euch …": you (plural); "Ihr" would need a noun after it
+      if (w === 'ihr' && /[td]$/.test(prev) && (!next || /^(am|euch|schon|aus)$/.test(next))) return false;
+      if (w === 'sie') {
+        // "…, sie habe keine Zeit", "aber sie spricht …": one person, "Sie" takes the plural
+        if ((/,$/.test(raw[i - 1]) || /^(aber|denn|und)$/.test(prev)) && singular(next)) return false;
+        // "weil sie in Wien studieren will": the verb closes the clause
+        if (/^(weil|dass|obwohl|nachdem|seitdem|bevor|ob|wenn|als)$/i.test(prev)) {
+          for (var k = i; k < raw.length - 1 && !/[,.;!?]$/.test(raw[k]); k++);
+          if (k > i && singular(a[k])) return false;
+        }
+      }
+      return true;
+    });
+  }
+  // Numbers sound the same as digits or words: "1990" = "neunzehnhundertneunzig", "2,9" = "zwei Komma neun".
+  var ONES = ['null', 'eins', 'zwei', 'drei', 'vier', 'fuenf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwoelf', 'dreizehn', 'vierzehn', 'fuenfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn'];
+  var TENS = ['', '', 'zwanzig', 'dreissig', 'vierzig', 'fuenfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig'];
+  function numWord(n, hundreds) {   // hundreds: "fünfzehnhundert" instead of "tausendfünfhundert"
+    if (n < 20) return ONES[n];
+    if (n < 100) return (n % 10 ? (n % 10 === 1 ? 'ein' : ONES[n % 10]) + 'und' : '') + TENS[Math.floor(n / 10)];
+    var by = n < 1000 || hundreds ? 100 : 1000, h = Math.floor(n / by);
+    return (h === 1 ? '' : numWord(h).replace(/eins$/, 'ein')) + (by === 100 ? 'hundert' : 'tausend') + (n % by ? numWord(n % by) : '');
+  }
+  function spoken(s, hundreds) {
+    return s.replace(/(\d)\.(?=\d{3}(?!\d))/g, '$1').replace(/(\d)[:.]00$/, '$1').replace(/(\d)[.,](\d+)/g, function (x, a, b) {
+      return a + 'komma' + b.split('').map(function (c) { return ONES[+c]; }).join('');
+    }).replace(/\d+/g, function (d) { var n = +d; return n < 1e6 ? numWord(n, hundreds && n >= 1100 && n < 2000) : d; })
+      .replace(/(^|tausend)ein(hundert|tausend)/g, '$1$2').replace(/-/g, '');
+  }
+  // two official spellings of the same words
+  var TWO_WAYS = /^(zuhause|nachhause|sodass|aufgrund|mithilfe|infrage|zugunsten|zulasten|kennen(zu)?(ge)?lernt?(en)?)$/;
+  // Do these words of the sentence and of the learner sound the same though they are written differently?
+  // null = no, '' = both spellings are fine, 'spell' = right, but show the spelling (missing or extra hyphen)
+  function soundsSame(as, us) {
+    var A = translit(as.join('').toLowerCase()), U = translit(us.join('').toLowerCase());
+    if (as.length > 1 || us.length > 1 && !/[-\d]/.test(A)) return A === U && TWO_WAYS.test(A) ? '' : null;
+    if (/\d/.test(A + U)) {
+      var u1 = spoken(U), u2 = spoken(U, true), a1 = spoken(A), a2 = spoken(A, true);
+      return u1 === a1 || u1 === a2 || u2 === a2 ? (/-/.test(A) && us.length > 1 ? 'spell' : '') : null;
+    }
+    if (/-/.test(A + U)) return A.replace(/-/g, '') === U.replace(/-/g, '') ? 'spell' : null;
+    return A.replace('selbststaend', 'selbstaend') === U.replace('selbststaend', 'selbstaend') ? '' : null;
+  }
   function gradeDictation(value, ref) {
-    var u = dWords(value), a = dWords(ref);
+    value = String(value).replace(/\s*%/g, ' Prozent').replace(/\s*€/g, ' Euro').replace(/([^\d\s]),(?=[^\d\s])/g, '$1, ').replace(/(^|\s)[-–—]+(?=\s|$)/g, '$1');
+    var u = dWords(value), a = dWords(ref), either = eitherCase(ref);
     if (!u.length) return { ok: false };
     var loose = function (w) { return translit(w.toLowerCase()); };
+    // block[i][j] = [words of the sentence, words of the learner, remark] ending at i, j that sound the same
+    var block = a.map(function () { return []; });
+    function findBlock(i, j) {
+      for (var p = 1; p <= 2 && p <= i; p++) for (var q = 1; q <= 6 && q <= j; q++) {
+        if (p === 2 && q > 2) break;
+        var how = soundsSame(a.slice(i - p, i), u.slice(j - q, j));
+        if (how !== null && !(p === 1 && q === 1 && loose(a[i - 1]) === loose(u[j - 1])) && d[i - p][j - q] < d[i][j]) { d[i][j] = d[i - p][j - q]; block[i - 1][j - 1] = [p, q, how]; }
+      }
+    }
     // word-level alignment (Levenshtein with backtrace)
     var m = a.length, n = u.length, d = [], i, j;
     for (i = 0; i <= m; i++) { d[i] = [i]; }
     for (j = 0; j <= n; j++) d[0][j] = j;
-    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++)
+    for (i = 1; i <= m; i++) for (j = 1; j <= n; j++) {
       d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (loose(a[i - 1]) === loose(u[j - 1]) ? 0 : 1));
+      findBlock(i, j);
+    }
     var marks = [], missing = [], caseMarks = [], caseFix = [], spelled = false;
     i = m; j = n;
     while (i > 0 || j > 0) {
-      if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + (loose(a[i - 1]) === loose(u[j - 1]) ? 0 : 1)) {
+      var b = i > 0 && j > 0 && block[i - 1][j - 1];
+      if (b) { if (b[2]) spelled = true; i -= b[0]; j -= b[1]; }
+      else if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + (loose(a[i - 1]) === loose(u[j - 1]) ? 0 : 1)) {
         if (loose(a[i - 1]) !== loose(u[j - 1])) marks.push(j - 1);
-        else if (a[i - 1] !== u[j - 1]) {
+        else if (a[i - 1] !== u[j - 1] && !(either[i - 1] && a[i - 1].slice(1) === u[j - 1].slice(1))) {
           if (a[i - 1].toLowerCase() === u[j - 1].toLowerCase()) { caseMarks.push(j - 1); caseFix.unshift(a[i - 1]); }   // Gross-/Kleinschreibung
           else spelled = true;                                                               // ae for ä, ss for ß
         }
@@ -1124,7 +1195,7 @@
     var all = marks.concat(caseMarks);
     var shown = u.map(function (w, k) { return all.indexOf(k) >= 0 ? '<mark>' + esc(w) + '</mark>' : esc(w); }).join(' ');
     var notes = [];
-    if (marks.length) notes.push(tr('{n} Fehler', { n: marks.length }));
+    if (marks.length) notes.push(tr(marks.length === 1 ? '1 Fehler' : '{n} Fehler', { n: marks.length }));
     if (missing.length) notes.push(tr('Es fehlt: {a}', { a: missing.join(', ') }));
     if (caseMarks.length) notes.push(tr('Groß- und Kleinschreibung prüfen.'));
     return { ok: false, partial: true, note: notes.join(' '), diff: shown, strict: true };
@@ -1892,6 +1963,6 @@
     start: start,
     get active() { return !!L; },
     pickForUnit: pickForUnit,
-    _norm: norm, _gradeTr: gradeTranslation, _gradeCard: gradeCard, _gradeDict: gradeDictation, _match: matchAnswer, _gapAtStart: gapAtStart, _capSentences: capitalizeSentences, _answerHTML: answerHTML, _answerText: answerText, _cur: function () { return L && L.cur && !L.finished ? L.cur.id : null; }
+    _norm: norm, _gradeTr: gradeTranslation, _gradeCard: gradeCard, _gradeDict: gradeDictation, _eitherCase: eitherCase, _match: matchAnswer, _gapAtStart: gapAtStart, _capSentences: capitalizeSentences, _answerHTML: answerHTML, _answerText: answerText, _cur: function () { return L && L.cur && !L.finished ? L.cur.id : null; }
   };
 })();
