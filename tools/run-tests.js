@@ -46,10 +46,46 @@ const { chromium } = require('playwright');
   const inv = await page.evaluate(invariants, readmes);
   console.log('\n## 运行时规则（tools/run-tests.js）');
   inv.forEach((x) => console.log('[' + (x.ok ? '通过' : '失败') + '] ' + x.name + (x.ok ? '' : '\n    ' + x.why + (x.got ? '\n    实际：' + x.got : ''))));
+  const nav = await browser.newPage({ serviceWorkers: 'block' });
+  nav.on('pageerror', (e) => errors.push(String(e)));
+  inv.push(...await afterLesson(nav, base));
+  inv.slice(-1).forEach((x) => console.log('[' + (x.ok ? '通过' : '失败') + '] ' + x.name + (x.ok ? '' : '\n    ' + x.why + '\n    实际：' + x.got)));
   if (errors.length) console.log('\nPage errors:\n' + errors.join('\n'));
   await browser.close();
   if (done.error || done.fail || errors.length || inv.some((x) => !x.ok)) process.exit(1);
 })().catch((e) => { console.error(e); process.exit(1); });
+
+// Finishes a one-question lesson of each kind in the real app and looks at the page it ends on.
+async function afterLesson(page, base) {
+  await page.goto(base + '/index.html#/review');
+  await page.waitForFunction(() => window.G && G.app && G.lesson);
+  const wrong = [];
+  for (const [kind, from, want] of [
+    ['review', '#/review', '#/review'], ['practice', '#/words', '#/words'], ['cards', '#/review', '#/review'],
+    ['review', '#/', '#/'], ['unit', '#/review', '#/'], ['test', '#/review', '#/'],
+  ]) {
+    const got = await page.evaluate(async ([kind, from]) => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const wait = async (f) => { for (let i = 0; i < 100 && !f(); i++) await sleep(20); };
+      document.querySelectorAll('.onboard, .scrim').forEach((x) => x.remove());
+      location.hash = from; await sleep(50);
+      const id = Object.keys(G.itemIndex).find((k) => G.itemIndex[k].ex.t === 'c'), ex = G.itemIndex[id].ex;
+      G.lesson.start({ kind, ids: [id], level: 'B1.1', unit: kind === 'unit' ? G.itemIndex[id].unit : null });
+      const root = document.getElementById('lesson'), q = (s) => root.querySelector(s);
+      const opt = [...root.querySelectorAll('.opt')].find((o) => [...o.querySelectorAll('*'), o].some((e) => e.textContent.trim() === ex.o[0]));
+      opt.click();
+      if (q('[data-act="check"]')) q('[data-act="check"]').click();
+      await wait(() => q('[data-act="next"]')); q('[data-act="next"]').click();
+      await wait(() => q('[data-act="end"]')); q('[data-act="end"]').click();
+      await sleep(400);
+      const nav = document.querySelector('.nav-link.active');
+      return { hash: location.hash || '#/', nav: nav && nav.dataset.nav, open: G.lesson.active || document.body.className };
+    }, [kind, from]);
+    if (got.hash !== want || got.nav !== (want.slice(2) || 'learn') || got.open) wrong.push(kind + ' ' + from + ' → ' + JSON.stringify(got));
+  }
+  return [{ name: '复习、练习、卡片结束后回到开始的页面；单元课和测试回到学习路径', ok: !wrong.length,
+    why: '复习完被带到主界面，还得自己点回复习页（lesson.js close()）。', got: wrong.join(' | ') }];
+}
 
 // Runs inside tests.html after it finished (in-memory progress, no voice needed).
 function invariants(readmes) {
